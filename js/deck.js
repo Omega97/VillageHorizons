@@ -1,0 +1,45 @@
+const CARD_TEMPLATES = {
+  Food:    {name:"Food",    effect:"+5 Food",    ap:1, gold:2, type:"resource"},
+  Gold:    {name:"Gold",    effect:"+2 Gold",    ap:1, gold:2, type:"resource"},
+  Wood:    {name:"Wood",    effect:"+1 Wood",    ap:1, gold:2, type:"resource"},
+  Stone:   {name:"Stone",   effect:"+1 Stone",   ap:1, gold:2, type:"resource"},
+  Citizen: {name:"Citizen", effect:"+1 Citizen", ap:1, gold:4, type:"other"},
+  House:   {name:"House",   effect:"Place House",ap:1, gold:3, type:"structure"},
+  Field:   {name:"Field",   effect:"Place Field",ap:1, gold:3, type:"structure"},
+  // ... add more later
+};
+
+class Deck {
+  constructor() {
+    this.deck = [];
+    this.hand = [];
+    this.discard = [];
+    this.reset();
+  }
+
+  reset() {
+    this.deck = [
+      'Food','Food','Gold','Wood','Stone','Expand','Field','House','Draw 3','Citizen'
+    ];
+    this.shuffle();
+    this.draw(5);
+  }
+
+  shuffle() {
+    for (let i = this.deck.length-1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i+1));
+      [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]];
+    }
+  }
+
+  draw(n = 1) {
+    for (let i = 0; i < n; i++) {
+      if (this.deck.length === 0) {
+        this.deck = this.discard;
+        this.discard = [];
+        this.shuffle();
+      }
+      if (this.deck.length > 0) this.hand.push(this.deck.pop());
+    }
+  }
+}

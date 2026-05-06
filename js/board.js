@@ -1,6 +1,8 @@
 class Board {
   constructor() {
-    this.tiles = new Map(); // key = "q,r" → tile
+    // Tiles
+    this.tiles = new Map(); // position: key = "q,r" → tile
+    // Structures
     this.structures = new Map();
     this.generateStartingIsland();
   }
@@ -24,5 +26,38 @@ class Board {
 
   getTile(q, r) {
     return this.tiles.get(`${q},${r}`);
+  }
+}
+
+// 2D hex tiles board
+function renderHexGrid(board, container) {
+  container.innerHTML = '';
+  const size = 40;
+  // Dynamic centering prevents the map from being clipped or pushed off-screen
+  const offsetX = container.clientWidth / 2;
+  const offsetY = container.clientHeight / 2;
+
+  for (let q = -4; q <= 4; q++) {
+    for (let r = -4; r <= 4; r++) {
+      const tile = board.getTile(q, r);
+      if (!tile && Math.abs(q) + Math.abs(r) > 5) continue;
+
+      const key = `${q},${r}`;
+      const hex = document.createElement('div');
+      hex.className = 'hex';
+
+      const pixel = hexToPixel(q, r, size);
+      hex.style.left = `${offsetX + pixel.x}px`;
+      hex.style.top = `${offsetY + pixel.y}px`;
+
+      let content = tile ? tile.type[0] : '?';
+      if (board.structures.has(key)) {
+        content += board.structures.get(key) === 'House' ? '🏠' : '🌾';
+        hex.classList.add('placed');
+      }
+      hex.innerHTML = `<div class="label">${content}</div>`;
+      hex.onclick = () => tryPlaceStructure(q, r);
+      container.appendChild(hex);
+    }
   }
 }

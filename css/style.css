@@ -1,24 +1,112 @@
 body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:#ddd; }
-#game-container { display:flex; flex-direction:column; height:100vh; }
-#top-bar { background:#1a2a3a; padding:10px; display:flex; gap:20px; font-size:1.1em; }
-.hex-grid {
-  flex:1; display:grid; gap:4px; padding:20px;
-  background: #0f2a1f;
-  overflow:auto;
+
+#game-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: relative;
 }
+
+#top-bar { background:#1a2a3a; padding:10px; display:flex; gap:20px; font-size:1.1em; }
+
+.hex-grid {
+  position: relative;
+  flex: 1;
+  background: #0f2a1f;
+  overflow: visible; /* Prevent edge clipping */
+}
+
 .hex {
-  width: 60px; height: 70px;
+  position: absolute;
+  width: 60px;
+  height: 70px;
   background: #2a5c3d;
   clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
-  display:flex; align-items:center; justify-content:center;
-  font-size:10px; cursor:pointer; position:relative;
-  border:1px solid #1a3f2a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  cursor: pointer;
+  border: 1px solid #1a3f2a;
 }
-.hex.placed { background:#3a7c55; }
+
+/* stagger every other row to simulate hex grid */
+.hex.offset {
+  margin-left: 32px; /* half-width offset */
+}
+
 .card {
-  width:120px; height:160px; background:#3a2a1f; border:2px solid #d4a017;
-  padding:8px; border-radius:8px; cursor:pointer; display:inline-block;
-  margin:5px; text-align:center; vertical-align:top;
+  width:120px;
+  height:160px;
+  background:#3a2a1f;
+  border:2px solid #d4a017;
+  padding:8px;
+  border-radius:8px;
+  cursor:pointer;
+  display:inline-block;
+  margin:5px;
+  text-align:center;
+  vertical-align:top;
 }
+
 .card:hover { transform:scale(1.1); }
-#hand { display:flex; flex-wrap:wrap; justify-content:center; padding:10px; }
+
+/* Hand */
+#hand {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  padding:10px;
+}
+
+/* Re-enable clicks on interactive children */
+#hand, .card, .controls, .deck-pile, #deck-info {
+  pointer-events: auto;
+}
+
+/* keep deck info bottom-left */
+#bottom-ui {
+  position: absolute;   /* Was: relative */
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  z-index: 20;          /* Ensure hand floats above map */
+  pointer-events: none; /* Let clicks pass through empty areas to map */
+}
+
+#deck-info {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+}
+
+/* Deck pile */
+.deck-pile {
+  position: absolute;
+  left: 15px;
+  bottom: 15px;
+  width: 100px;
+  height: 140px;
+  background: linear-gradient(135deg, #3a2a1f, #2a1a0f);
+  border: 3px solid #d4a017;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: #d4a017;
+  cursor: pointer;
+  z-index: 10;
+}
+
+/* === Pointer Events Layering === */
+#bottom-ui {
+  pointer-events: none; /* Default: pass clicks to map */
+}
+#hand, .card, .controls, .deck-pile, #deck-info {
+  pointer-events: auto; /* Override: these elements receive clicks */
+}

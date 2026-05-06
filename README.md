@@ -38,18 +38,18 @@ At the bottom of the screen you have: Deck, cards in hand, and a discard pile. C
 
 #### Resource
 
-| Name    | Effect      | Resources | AP Cost | Gold Cost |
-| ------- | ----------- | --------- | ------- | --------- |
-| Gold    |             | +2 Gold   | 1       | 2         |
-| Wood    |             | +1 Wood   | 1       | 2         |
-| Stone   |             | +1 Stone  | 1       | 2         |
-| Food    |             | +5 Food   | 1       | 2         |
+| Name  | Effect | Resources | AP Cost | Gold Cost |
+|-------|--------|-----------|---------|-----------|
+| Gold  |        | +2 Gold   | 1       | 2         |
+| Wood  |        | +1 Wood   | 1       | 2         |
+| Stone |        | +1 Stone  | 1       | 2         |
+| Food  |        | +5 Food   | 1       | 2         |
 
 
 #### Structure 
 
 | Name    | Effect          | Resources            | AP Cost | Gold Cost |
-| ------- | --------------- | -------------------- | ------- | --------- |
+|---------|-----------------|----------------------|---------|-----------|
 | House   | place a house   | -1 Stone<br>- 1 Wood | 1       | 3         |
 | Field   | place a field   | -1 Wood              | 1       | 3         |
 | Granary | place a Granary | -1 Stone<br>- 2 Wood | 3       | 5         |
@@ -57,7 +57,7 @@ At the bottom of the screen you have: Deck, cards in hand, and a discard pile. C
 #### Other
 
 | Name    | Effect                                    | Resources | AP Cost | Gold Cost |
-| ------- | ----------------------------------------- | --------- | ------- | --------- |
+|---------|-------------------------------------------|-----------|---------|-----------|
 | Citizen | +1 Citizens                               |           | 1       | 4         |
 | Axe     | turn a Woods tile <br>into a Prairie tile | +2 Wood   | 1       | 2         |
 | Expand  | unlock 5 tiles                            |           | 3       | 5         |

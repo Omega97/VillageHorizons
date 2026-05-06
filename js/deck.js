@@ -6,7 +6,7 @@ const CARD_TEMPLATES = {
   Citizen: {name:"Citizen", effect:"+1 Citizen", ap:1, gold:4, type:"other"},
   House:   {name:"House",   effect:"Place House",ap:1, gold:3, type:"structure"},
   Field:   {name:"Field",   effect:"Place Field",ap:1, gold:3, type:"structure"},
-  // ... add more later
+  // todo add more later
 };
 
 class Deck {

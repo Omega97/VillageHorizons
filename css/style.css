@@ -18,7 +18,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 .hex {
   position: absolute;
-  width: 60px;
+  width: 76px;
   height: 70px;
   background: #2a5c3d;
   clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);

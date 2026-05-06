@@ -27,13 +27,19 @@
       <div id="hand" class="card-hand"></div>
 
       <div class="controls">
-        <button id="btn-draw">Draw (1 AP)</button>
+
+        <!-- Deck (click to draw) -->
+        <div id="deck-pile" class="deck-pile">
+          DECK
+          <span id="deck-count">0</span>
+          <small>1 AP</small>
+        </div>
+
+        <!-- End Turn button -->
         <button id="btn-end-turn">End Turn</button>
+
       </div>
 
-      <div id="deck-info">
-        Deck: <span id="deck-count">10</span> | Discard: <span id="discard-count">0</span>
-      </div>
     </div>
   </div>
 

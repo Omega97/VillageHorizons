@@ -36,15 +36,19 @@ function renderHand() {
 }
 
 function renderAll() {
-  document.getElementById('year').textContent = game.year;
-  document.getElementById('citizens').textContent = game.citizens;
-  document.getElementById('ap').textContent = game.ap;
-  document.getElementById('food').textContent = game.food;
-  document.getElementById('gold').textContent = game.gold;
-  document.getElementById('wood').textContent = game.wood;
-  document.getElementById('stone').textContent = game.stone;
-  document.getElementById('deck-count').textContent = game.deck.deck.length;
-  document.getElementById('discard-count').textContent = game.deck.discard.length;
+  // Safe updates
+  const setIfFound = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+
+  setIfFound('year', game.year);
+  setIfFound('citizens', game.citizens);
+  setIfFound('ap', game.ap);
+  setIfFound('food', game.food);
+  setIfFound('gold', game.gold);
+  setIfFound('wood', game.wood);
+  setIfFound('stone', game.stone);
+  setIfFound('deck-count', game.deck.deck.length);
+  setIfFound('discard-count', game.deck.discard.length);
+
   renderBoard();
   renderHand();
 }

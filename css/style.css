@@ -7,7 +7,17 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   position: relative;
 }
 
-#top-bar { background:#1a2a3a; padding:10px; display:flex; gap:20px; font-size:1.1em; }
+/* Resource top bar */
+#top-bar {
+  background:#1a2a3a;
+  padding:10px;
+  display:flex;
+  gap:20px;
+  font-size:1.1em;
+  position: relative; /* Required for z-index to work */
+  z-index: 100;       /* Forces it above the hex grid */
+  flex-shrink: 0;     /* Prevents it from squishing on small screens */
+}
 
 .hex-grid {
   position: relative;
@@ -66,7 +76,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 /* keep deck info bottom-left */
 #bottom-ui {
-  position: absolute;   /* Was: relative */
+  position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
@@ -109,4 +119,43 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 }
 #hand, .card, .controls, .deck-pile, #deck-info {
   pointer-events: auto; /* Override: these elements receive clicks */
+}
+
+/* Round Card-Style End Turn Button */
+#btn-end-turn {
+  position: fixed;       /* Detaches from #bottom-ui, locks to viewport */
+  bottom: 20px;
+  right: 20px;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;    /* Makes it perfectly round */
+  background: linear-gradient(145deg, #3a2a1f, #2a1a0f);
+  border: 3px solid #d4a017;
+  color: #f0c050;
+  font-family: inherit;
+  font-weight: bold;
+  font-size: 11px;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 8px 16px rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.1;
+  z-index: 30;
+  pointer-events: auto;  /* Overrides #bottom-ui's pointer-events: none */
+  transition: all 0.2s ease;
+  padding: 0;            /* Removes default browser button padding */
+}
+
+#btn-end-turn:hover {
+  transform: translateY(-4px) scale(1.05);
+  box-shadow: 0 12px 24px rgba(212, 160, 23, 0.4);
+  background: linear-gradient(145deg, #4a3a2f, #3a2a1f);
+}
+
+#btn-end-turn:active {
+  transform: scale(0.95);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5);
 }

@@ -1,12 +1,13 @@
 class Game {
   constructor() {
+    // Initial values for resources
     this.year = 1;
     this.citizens = 5;
     this.ap = this.citizens;
-    this.food = 20;
-    this.gold = 10;
-    this.wood = 5;
-    this.stone = 5;
+    this.food = 0;
+    this.gold = 0;
+    this.wood = 0;
+    this.stone = 0;
     this.board = new Board();
     this.deck = new Deck();
   }

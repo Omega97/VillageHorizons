@@ -159,3 +159,12 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   transform: scale(0.95);
   box-shadow: 0 4px 10px rgba(0,0,0,0.5);
 }
+
+/* Terrain Colors */
+.hex.prairie { background: #6f9c7f; } /* Soft green */
+.hex.woods   { background: #2e5e3f; } /* Dark forest green */
+.hex.beach   { background: #f4e99b; } /* Sand yellow */
+.hex.sea     { background: #4a8fb8; } /* Ocean blue */
+
+/* Keep structure highlight visible on colored tiles */
+.hex.placed { border: 2px solid #d4a017 !important; }

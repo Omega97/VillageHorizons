@@ -29,7 +29,7 @@ class Board {
   }
 }
 
-// 2D hex tiles board
+// 2D hex tiles board - NO FOG OF WAR
 function renderHexGrid(board, container) {
   container.innerHTML = '';
   const size = 40;
@@ -37,20 +37,24 @@ function renderHexGrid(board, container) {
   const offsetX = container.clientWidth / 2;
   const offsetY = container.clientHeight / 2;
 
-  for (let q = -4; q <= 4; q++) {
-    for (let r = -4; r <= 4; r++) {
-      const tile = board.getTile(q, r);
-      if (!tile && Math.abs(q) + Math.abs(r) > 5) continue;
+  for (let q = -12; q <= 12; q++) {
+    for (let r = -10; r <= 10; r++) {
 
+      const tile = board.getTile(q, r);
       const key = `${q},${r}`;
       const hex = document.createElement('div');
       hex.className = 'hex';
+
+      // Apply terrain-specific CSS class (default to 'sea' for undefined tiles)
+      const terrainType = tile ? tile.type.toLowerCase() : 'sea';
+      hex.classList.add(terrainType);
 
       const pixel = hexToPixel(q, r, size);
       hex.style.left = `${offsetX + pixel.x}px`;
       hex.style.top = `${offsetY + pixel.y}px`;
 
-      let content = tile ? tile.type[0] : '?';
+      // Show terrain letter or '~' for Sea/undefined
+      let content = tile ? tile.type[0] : '~';
       if (board.structures.has(key)) {
         content += board.structures.get(key) === 'House' ? '🏠' : '🌾';
         hex.classList.add('placed');

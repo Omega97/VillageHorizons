@@ -2,11 +2,11 @@
 # Village Horizons
 
 
-> I want to make a deck-building roguelike indie game with city-building mechanics. The player has to manage resources to create a beautiful, prosperous medieval rural kingdom on an island.
+> A deck-building roguelike indie game with city-building mechanics. The player has to manage resources to create a beautiful, prosperous medieval rural kingdom on an island.
 
 ---
 
-## The game 👾
+## The game
 
 Actions cost Action Points (AP). **Each citizen grants you 1 AP** to spend during each turn.
 The game is divided in turns (years), and every turn is divided in 3 phases. 
@@ -21,7 +21,7 @@ The game is divided in turns (years), and every turn is divided in 3 phases.
 
 ---
 
-## The UI 🏝
+## The UI
 
 The board is a *procedurally generated* hexagonal grid, and the user can see it from above at an angle (like Civ). The tiles are: 
 - Prairie 
@@ -33,17 +33,17 @@ At the bottom of the screen you have: Deck, cards in hand, and a discard pile. C
 
 ---
 
-## The cards 🃏
+## The cards
 
 
 #### Resource
 
 | Name  | Effect | Resources | AP Cost | Gold Cost |
 |-------|--------|-----------|---------|-----------|
-| Gold  |        | +2 Gold   | 1       | 2         |
-| Wood  |        | +1 Wood   | 1       | 2         |
-| Stone |        | +1 Stone  | 1       | 2         |
-| Food  |        | +5 Food   | 1       | 2         |
+| Gold  | -      | +2 Gold   | 1       | 2         |
+| Wood  | -      | +1 Wood   | 1       | 2         |
+| Stone | -      | +1 Stone  | 1       | 2         |
+| Food  | -      | +5 Food   | 1       | 2         |
 
 
 #### Structure 
@@ -58,10 +58,10 @@ At the bottom of the screen you have: Deck, cards in hand, and a discard pile. C
 
 | Name    | Effect                                    | Resources | AP Cost | Gold Cost |
 |---------|-------------------------------------------|-----------|---------|-----------|
-| Citizen | +1 Citizens                               |           | 1       | 4         |
+| Citizen | +1 Citizens                               | -         | 1       | 4         |
 | Axe     | turn a Woods tile <br>into a Prairie tile | +2 Wood   | 1       | 2         |
-| Expand  | unlock 5 tiles                            |           | 3       | 5         |
-| Draw 3  | Draw 3 cards                              |           | 1       | 10        |
+| Expand  | unlock 5 tiles                            | -         | 3       | 5         |
+| Draw 3  | Draw 3 cards                              | -         | 1       | 10        |
 
 At the beginning of the turn, the player drows 5 cards. The deck starts with 10 cards:
 - 2x Food

@@ -73,3 +73,25 @@ function renderHexGrid(board, container) {
     }
   }
 }
+
+// Place structures on tiles
+function tryPlaceStructure(q, r) {
+  // Check if a card was previously clicked
+  if (!selectedCard) return;
+
+  const cardName = selectedCard.name;
+  const cardData = CARD_TEMPLATES[cardName];
+
+  // 2. Click a tile & 3. Place the field on that tile
+  // We use game.playCard which already handles AP costs and placement
+  const success = game.playCard(cardName, q, r);
+
+  if (success) {
+    // 4. Discard the card (already handled by game.playCard internal logic )
+    selectedCard = null; // Clear the selection
+    renderAll();        // Refresh the UI to show the new structure
+  } else {
+    alert("Cannot place structure! Not enough AP or resources.");
+    selectedCard = null;
+  }
+}

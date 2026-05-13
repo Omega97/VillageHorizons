@@ -15,22 +15,28 @@ function renderBoard() {
 function renderHand() {
   const handEl = document.getElementById('hand');
   handEl.innerHTML = '';
-  game.deck.hand.forEach((cardName, i) => { // FIXED: arrow syntax
+  game.deck.hand.forEach((cardName, i) => {
     const div = document.createElement('div');
     div.className = 'card';
-    // FIXED: proper template literal
     div.innerHTML = `<strong>${cardName}</strong><br><small>${CARD_TEMPLATES[cardName]?.effect || ''}</small>`;
 
-    div.onclick = () => { // FIXED: arrow syntax
+    div.onclick = () => {
       if (['House', 'Field'].includes(cardName)) {
-        selectedCard = cardName;
-        alert(`Selected ${cardName}. Click a tile on the map to place it.`);
+        // 1. Click on the card to activate it
+        selectedCard = { name: cardName, index: i };
+        console.log(`Selected ${cardName}. Now click a tile.`);
+
+        // Optional: Add a visual cue to the UI
+        const allCards = document.querySelectorAll('.card');
+        allCards.forEach(c => c.style.borderColor = '#d4a017'); // Reset others
+        div.style.borderColor = '#f4e99b'; // Highlight selected
       } else {
         if (game.playCard(cardName)) {
           renderAll();
         }
       }
     };
+
     handEl.appendChild(div);
   });
 }

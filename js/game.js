@@ -27,6 +27,7 @@ class Game {
     return false;
   }
 
+  // Play a card
   playCard(cardName, q = null, r = null) {
     const card = CARD_TEMPLATES[cardName] || {ap:1};
     if (!this.spendAP(card.ap)) return false;
@@ -44,7 +45,7 @@ class Game {
     }
 
     // Structure placement
-    if (['House','Field'].includes(cardName) && q !== null) {
+    if (['House', 'Field'].includes(cardName) && q !== null) {
       this.board.placeStructure(q, r, cardName);
     }
 

@@ -168,3 +168,19 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 /* Keep structure highlight visible on colored tiles */
 .hex.placed { border: 2px solid #d4a017 !important; }
+
+/* Tile info */
+#tile-info {
+  position: absolute;
+  top: 0px;               /* Sits below the #top-bar  */
+  right: 20px;
+  background: #1a2a3a;     /* Matches top-bar color  */
+  border: 2px solid #d4a017; /* Matches card/button borders  */
+  padding: 10px;
+  border-radius: 8px;
+  color: #f0c050;          /* Matches end-turn button text  */
+  z-index: 110;            /* Higher than top-bar (100)  */
+  min-width: 120px;
+  pointer-events: none;    /* Clicks pass through to the map  */
+  font-size: 0.9em;
+}

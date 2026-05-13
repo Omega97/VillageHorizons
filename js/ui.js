@@ -73,3 +73,18 @@ function endPlayPhase() {
   game.deck.draw(5);
   renderAll();
 }
+
+// Tile info
+function updateTileInfoDisplay(q, r) {
+  // Get tile data from the board
+  const tile = game.board.getTile(q, r);
+  const terrainType = tile ? tile.type : 'Sea';
+
+  const infoEl = document.getElementById('tile-info');
+  if (infoEl) {
+    infoEl.innerHTML = `
+      <strong>Hex: ${q}, ${r}</strong><br>
+      Type: ${terrainType}
+    `;
+  }
+}

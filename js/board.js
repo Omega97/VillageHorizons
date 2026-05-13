@@ -60,7 +60,15 @@ function renderHexGrid(board, container) {
         hex.classList.add('placed');
       }
       hex.innerHTML = `<div class="label">${content}</div>`;
-      hex.onclick = () => tryPlaceStructure(q, r);
+
+      // Tile info
+      hex.onclick = () => {
+        updateTileInfoDisplay(q, r);
+        if (typeof tryPlaceStructure === 'function') {
+           tryPlaceStructure(q, r);
+        }
+      };
+
       container.appendChild(hex);
     }
   }

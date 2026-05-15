@@ -8,7 +8,7 @@ const CARD_TEMPLATES = {
   Citizen: {name:"Citizen", effect:"+1 Citizen", ap:1, gold:4, type:"other"},
   House:   {name:"House",   effect:"Place House",ap:1, gold:3, type:"structure"},
   Field:   {name:"Field",   effect:"Place Field",ap:1, gold:3, type:"structure"},
-  Draw_3:  {name:"Draw 3",  effect:"Draw 3 cards", ap:1, gold:10, type:"action"}
+  "Draw 3":  {name:"Draw 3",  effect:"Draw 3 cards", ap:1, gold:10, type:"action"}
   // todo add more later
 };
 

@@ -4,7 +4,6 @@ let selectedCard = null; // Tracks which structure card is ready to place
 function renderBoard() {
   const container = document.getElementById('board');
   container.innerHTML = '';
-  // REMOVED: container.style.gridTemplateColumns (causes layout conflict)
 
   // DELEGATE to board.js which already handles absolute positioning correctly
   if (typeof renderHexGrid === 'function') {

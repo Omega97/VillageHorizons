@@ -32,13 +32,21 @@ class Board {
 // 2D hex tiles board - NO FOG OF WAR
 function renderHexGrid(board, container) {
   container.innerHTML = '';
-  const size = 40;
+
+  // Board size
+  const board_size = 15;
+  const tile_size = 40;
+
   // Dynamic centering prevents the map from being clipped or pushed off-screen
   const offsetX = container.clientWidth / 2;
   const offsetY = container.clientHeight / 2;
 
-  for (let q = -12; q <= 12; q++) {
-    for (let r = -10; r <= 10; r++) {
+  for (let q = -board_size; q <= board_size; q++) {
+    for (let r = -board_size; r <= board_size; r++) {
+
+      if (Math.abs(r) > board_size || Math.abs(q) > board_size || Math.abs(q + r) > board_size) {
+          continue;
+        }
 
       const tile = board.getTile(q, r);
       const key = `${q},${r}`;
@@ -49,7 +57,7 @@ function renderHexGrid(board, container) {
       const terrainType = tile ? tile.type.toLowerCase() : 'sea';
       hex.classList.add(terrainType);
 
-      const pixel = hexToPixel(q, r, size);
+      const pixel = hexToPixel(q, r, tile_size);
       hex.style.left = `${offsetX + pixel.x}px`;
       hex.style.top = `${offsetY + pixel.y}px`;
 

@@ -28,8 +28,8 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 .hex {
   position: absolute;
-  width: 76px;
-  height: 70px;
+  width: 97px; /* tile size */
+  height: 84px;
   background: #2a5c3d;
   clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
   display: flex;

@@ -34,17 +34,19 @@ function renderHexGrid(board, container) {
   container.innerHTML = '';
 
   // Board size
-  const board_size = 15;
-  const tile_size = 40;
+  const board_size = 5;
+  const s = board_size - 1;
+  const tile_distance = 50;
 
   // Dynamic centering prevents the map from being clipped or pushed off-screen
   const offsetX = container.clientWidth / 2;
   const offsetY = container.clientHeight / 2;
 
-  for (let q = -board_size; q <= board_size; q++) {
-    for (let r = -board_size; r <= board_size; r++) {
+  for (let q = -s; q <= s; q++) {
+    for (let r = -s; r <= s; r++) {
 
-      if (Math.abs(r) > board_size || Math.abs(q) > board_size || Math.abs(q + r) > board_size) {
+      // Make the map hexagonal
+      if (Math.abs(r) > s || Math.abs(q) > s || Math.abs(q + r) > s) {
           continue;
         }
 
@@ -57,9 +59,27 @@ function renderHexGrid(board, container) {
       const terrainType = tile ? tile.type.toLowerCase() : 'sea';
       hex.classList.add(terrainType);
 
-      const pixel = hexToPixel(q, r, tile_size);
-      hex.style.left = `${offsetX + pixel.x}px`;
-      hex.style.top = `${offsetY + pixel.y}px`;
+      // ===== Matrix transformation =====
+      const pixel = hexToPixel(q, r, tile_distance);
+
+      // Define perspective matrix:
+      const m11 = 1.0;
+      const m12 = -0.10;
+      const m21 = 0.06;
+      const m22 = 0.7;
+
+      // 1. Transform the 2D layout coordinate of the hex position
+      const transformedX = (m11 * pixel.x) + (m12 * pixel.y);
+      const transformedY = (m21 * pixel.x) + (m22 * pixel.y);
+
+      // Apply coordinates to top-left positioning
+      hex.style.left = `${offsetX + transformedX}px`;
+      hex.style.top = `${offsetY + transformedY}px`;
+
+      // 2. Deform the physical hex shape using the CSS transformation matrix
+      // CSS matrix mapping order: matrix(m11, m21, m12, m22, translationX, translationY)
+      hex.style.transform = `matrix(${m11}, ${m21}, ${m12}, ${m22}, 0, 0)`;
+      hex.style.transformOrigin = 'center';
 
       // Show terrain letter or '~' for Sea/undefined
       let content = tile ? tile.type[0] : '~';

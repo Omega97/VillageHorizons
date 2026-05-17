@@ -36,11 +36,11 @@ function renderHexGrid(board, container) {
   // Board size
   const board_size = 5;
   const s = board_size - 1;
-  const tile_distance = 50;
+  const tile_distance = 51;
 
   // Dynamic centering prevents the map from being clipped or pushed off-screen
-  const offsetX = container.clientWidth / 2;
-  const offsetY = container.clientHeight / 2;
+  const offsetX = container.clientWidth / 2 - 50;
+  const offsetY = container.clientHeight / 2 - 100; // Extra offset upwards
 
   for (let q = -s; q <= s; q++) {
     for (let r = -s; r <= s; r++) {

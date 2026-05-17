@@ -40,6 +40,11 @@ class Game {
     if (cardName === 'Citizen') this.citizens++;
 
     // Only draw if deck has cards
+    if (cardName === 'Draw_2') {
+      this.deck.draw(2);
+    }
+
+    // Only draw if deck has cards
     if (cardName === 'Draw_3') {
       this.deck.draw(3);
     }

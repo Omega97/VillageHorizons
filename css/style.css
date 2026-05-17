@@ -67,6 +67,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 /* Hand */
 #hand {
   display:flex;
+  flex-direction: row-reverse;
   flex-wrap:wrap;
   justify-content:center;
   padding:10px;

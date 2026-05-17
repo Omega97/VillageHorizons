@@ -14,21 +14,30 @@ function renderBoard() {
 function renderHand() {
   const handEl = document.getElementById('hand');
   handEl.innerHTML = '';
+
   game.deck.hand.forEach((cardName, i) => {
     const div = document.createElement('div');
     div.className = 'card';
-    div.innerHTML = `<strong>${cardName}</strong><br><small>${CARD_TEMPLATES[cardName]?.effect || ''}</small>`;
+
+    // Fetch data and AP cost
+    const cardData = CARD_TEMPLATES[cardName];
+    const apCost = cardData ? cardData.ap : 1;
+
+    // Display Name (Cost) and Effect
+    div.innerHTML = `
+      <strong>${cardName} (${apCost})</strong><br>
+      <small>${cardData?.effect || ''}</small>
+    `;
 
     div.onclick = () => {
       if (['House', 'Field'].includes(cardName)) {
         // 1. Click on the card to activate it
         selectedCard = { name: cardName, index: i };
-        console.log(`Selected ${cardName}. Now click a tile.`);
 
-        // Optional: Add a visual cue to the UI
+        // Visual feedback for selection
         const allCards = document.querySelectorAll('.card');
-        allCards.forEach(c => c.style.borderColor = '#d4a017'); // Reset others
-        div.style.borderColor = '#f4e99b'; // Highlight selected
+        allCards.forEach(c => c.style.borderColor = '#d4a017');
+        div.style.borderColor = '#f4e99b';
       } else {
         if (game.playCard(cardName)) {
           renderAll();

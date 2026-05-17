@@ -8,7 +8,8 @@ const CARD_TEMPLATES = {
   Citizen: {name:"Citizen", effect:"+1 Citizen", ap:1, gold:4, type:"other"},
   House:   {name:"House",   effect:"Place House",ap:1, gold:3, type:"structure"},
   Field:   {name:"Field",   effect:"Place Field",ap:1, gold:3, type:"structure"},
-  "Draw 3":  {name:"Draw 3",  effect:"Draw 3 cards", ap:1, gold:10, type:"action"}
+  Draw_3:  {name:"Draw 3",  effect:"Draw 3 cards", ap:1, gold:10, type:"action"},
+  Expand:  {name:"Expand",  effect:"Unlock 5 tiles", ap:3, gold:5, type:"action"}
   // todo add more later
 };
 
@@ -22,7 +23,7 @@ class Deck {
 
   reset() {
     this.deck = [
-      'Food','Food','Gold','Wood','Stone','Expand','Field','House','Draw 3','Citizen'
+      'Food','Food','Gold','Wood','Stone','Expand','Field','House','Draw_3','Citizen'
     ];
     this.shuffle();
     this.draw(5);

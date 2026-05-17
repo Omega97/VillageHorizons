@@ -15,7 +15,7 @@ class Game {
 
     // Starting deck
     this.player_cards = [
-      'Food','Food','Gold','Wood','Stone','Expand','Field','House','Draw 3','Citizen'
+      'Food','Food','Gold','Wood','Stone','Expand','Field','House','Draw_3','Citizen'
     ];
   }
 
@@ -40,7 +40,7 @@ class Game {
     if (cardName === 'Citizen') this.citizens++;
 
     // Only draw if deck has cards
-    if (cardName === 'Draw 3') {
+    if (cardName === 'Draw_3') {
       this.deck.draw(3);
     }
 

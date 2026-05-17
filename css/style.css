@@ -19,13 +19,15 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   flex-shrink: 0;     /* Prevents it from squishing on small screens */
 }
 
+/* Hex grid and background */
 .hex-grid {
   position: relative;
   flex: 1;
-  background: #0f2a1f;
+  background: #254659; /* Actual background color */
   overflow: visible; /* Prevent edge clipping */
 }
 
+/* Tile */
 .hex {
   position: absolute;
   width: 97px; /* tile size */
@@ -45,6 +47,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   margin-left: 32px; /* half-width offset */
 }
 
+/* Card */
 .card {
   width:120px;
   height:160px;
@@ -87,6 +90,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   pointer-events: none; /* Let clicks pass through empty areas to map */
 }
 
+/* Deck info */
 #deck-info {
   position: absolute;
   left: 10px;
@@ -113,7 +117,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   z-index: 10;
 }
 
-/* === Pointer Events Layering === */
+/* Pointer Events Layering */
 #bottom-ui {
   pointer-events: none; /* Default: pass clicks to map */
 }
@@ -155,6 +159,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   background: linear-gradient(145deg, #4a3a2f, #3a2a1f);
 }
 
+/* End-turn button */
 #btn-end-turn:active {
   transform: scale(0.95);
   box-shadow: 0 4px 10px rgba(0,0,0,0.5);

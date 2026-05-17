@@ -107,34 +107,54 @@ class Game {
 
   // MAIN: End current turn → upkeep → advance year → start next turn
   endTurn() {
-  // 1. Upkeep: Food consumption & starvation
-  this.food -= this.citizens;
-  if (this.food < 0) {
-    alert("Your villagers starved! Game Over.");
-    return false;
-  }
 
-  // 2. Passive income from structures
-  let extraFood = 0, extraGold = 0;
-  this.board.structures.forEach(type => {
-    if (type === 'Field') extraFood += 2;
-    if (type === 'House') extraGold += 2;
-  });
-  this.food += extraFood;
-  this.gold += extraGold;
+    // Save the initial consumption amount for the visual summary report
+    const foodConsumed = this.citizens;
 
-  // 3. Recycle unplayed hand cards to discard
-  this.deck.discard.push(...this.deck.hand);
-  this.deck.hand = [];
+    // 1. Upkeep: Food consumption & starvation
+    this.food -= this.citizens;
+    if (this.food < 0) {
+      const starvedCount = Math.abs(this.food);
+      this.citizens = Math.max(0, this.citizens - starvedCount);
+      this.food = 0;
 
-  // 4. Advance turn
-  this.year++;
-  this.ap = this.citizens;
+      if (this.citizens > 0) {
+        alert(`⚠️ Food shortage! ${starvedCount} villager(s) starved to death.`);
+      } else {
+        alert("🏚️ Game Over! All your villagers have starved and your village has perished.");
+        location.reload();
+        return false;
+      }
+    }
 
-  // 5. Draw fresh hand (Deck.draw() auto-reshuffles if deck empty)
-  this.deck.draw(5);
+    // 2. Passive income from structures
+    let extraFood = 0, extraGold = 0;
+    this.board.structures.forEach(type => {
+      if (type === 'Field') extraFood += 2;
+      if (type === 'House') extraGold += 2;
+    });
+    this.food += extraFood;
+    this.gold += extraGold;
 
-  return true;
+    // NEW FEATURE: Explicitly show the player the upkeep breakdown before redrawing
+    alert(
+      `📋 YEAR ${this.year} UPKEEP REPORT:\n` +
+      `• Villagers consumed: -${foodConsumed} Food\n` +
+      `• Fields harvested: +${extraFood} Food\n` +
+      `• Houses taxed: +${extraGold} Gold`
+    );
+
+    // 3. Recycle unplayed hand cards to discard
+    this.deck.discard.push(...this.deck.hand);
+    this.deck.hand = [];
+
+    // 4. Advance turn
+    this.year++;
+    this.ap = this.citizens;
+
+    // 5. Draw fresh hand (Deck.draw() auto-reshuffles if deck empty)
+    this.deck.draw(5);
+    return true;
   }
 
 }

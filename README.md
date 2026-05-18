@@ -1,7 +1,6 @@
 
 # Village Horizons
 
-
 > A deck-building roguelike indie game with city-building mechanics. The player has to manage resources to create a beautiful, prosperous medieval rural kingdom on an island.
 
 ---
@@ -11,12 +10,9 @@
 Actions cost Action Points (AP). **Each citizen grants you 1 AP** to spend during each turn.
 The game is divided in turns (years), and every turn is divided in 3 phases. 
 
-- Play phase: draw cards from your deck (1 AP), play cards (each one costs AP), and get resources (Food, Gold, Wood, Stone), until you burn all your AP. 
-    
-- Upkeep phase: At the end of the turn, each villager consumes 1 unit of Food. If they can't, they die. If the village has 0 villagers, you lose. 
-    
+- Play phase: draw cards from your deck (1 AP), play cards (each one costs AP), and get resources (Food, Gold, Wood, Stone), until you burn all your AP.  
+- Upkeep phase: At the end of the turn, each villager consumes 1 unit of Food. If they can't, they die. If the village has 0 villagers, you lose.
 - Market phase: Spend gold to add cards to your deck, or sell the cards from your deck.
-    
 - Event phase: A roulette samples a random event, among disasters, discoveries, and special events.
 
 ---
@@ -54,6 +50,7 @@ At the bottom of the screen you have: Deck, cards in hand, and a discard pile. C
 | Field   | place a field   | -1 Wood              | 1       | 3         |
 | Granary | place a Granary | -1 Stone<br>- 2 Wood | 3       | 5         |
 
+
 #### Other
 
 | Name    | Effect                                    | Resources | AP Cost | Gold Cost |
@@ -61,9 +58,10 @@ At the bottom of the screen you have: Deck, cards in hand, and a discard pile. C
 | Citizen | +1 Citizens                               | -         | 1       | 4         |
 | Axe     | turn a Woods tile <br>into a Prairie tile | +2 Wood   | 1       | 2         |
 | Expand  | unlock 5 tiles                            | -         | 3       | 5         |
+| Draw 2  | Draw 2 cards                              | -         | 1       | 5         |
 | Draw 3  | Draw 3 cards                              | -         | 1       | 10        |
 
-At the beginning of the turn, the player drows 5 cards. The deck starts with 10 cards:
+At the beginning of the turn, the player draws 5 cards. The deck starts with 10 cards:
 - 2x Food
 - Gold
 - Wood
@@ -71,7 +69,7 @@ At the beginning of the turn, the player drows 5 cards. The deck starts with 10 
 - Expand
 - Field
 - House
-- Draw 3
+- Draw 2
 - Citizen
 
 ---
@@ -94,6 +92,5 @@ The player starts with 7 tiles; one House and 6 surrounding tiles, one with a Fi
 
 This is the basic version of the game. Later we will enrich the game with more interesting features...
 
----
 
-PROMPT: Make a basic working version of this game for the browser. Write a project structure for the repo, and write down the most important files, and how to make it work.
+#cozy #strategy #city-builder #deck-building #roguelike

@@ -167,10 +167,10 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 }
 
 /* Terrain Colors */
-.hex.prairie { background: #6f9c7f; } /* Soft green */
-.hex.woods   { background: #2e5e3f; } /* Dark forest green */
+.hex.prairie { background: #70c080; } /* Soft green */
+.hex.woods   { background: #208000; } /* Dark forest green */
 .hex.beach   { background: #f4e99b; } /* Sand yellow */
-.hex.sea     { background: #4a8fb8; } /* Ocean blue */
+.hex.sea     { background: #40a0f0; } /* Ocean blue */
 
 /* Keep structure highlight visible on colored tiles */
 .hex.placed { border: 2px solid #d4a017 !important; }

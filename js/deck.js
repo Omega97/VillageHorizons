@@ -1,7 +1,7 @@
 // Card pool
 // name, effect, AP cost, gold cost (when purchasing from the market), type
 const CARD_TEMPLATES = {
-  Food:    { name: "Food",    effect: "+5 Food",      ap: 1, gold: 2, type: "resource" },
+  Food:    { name: "Food",    effect: "+3 Food",      ap: 1, gold: 2, type: "resource" },
   Gold:    { name: "Gold",    effect: "+2 Gold",      ap: 1, gold: 2, type: "resource" },
   Wood:    { name: "Wood",    effect: "+1 Wood",      ap: 1, gold: 2, type: "resource" },
   Stone:   { name: "Stone",   effect: "+1 Stone",     ap: 1, gold: 2, type: "resource" },

@@ -37,8 +37,8 @@ class Game {
     const card = CARD_TEMPLATES[cardName] || { ap: 1 };
     if (!this.spendAP(card.ap)) return false;
 
-    // Simple resource cards
-    if (cardName === 'Food') this.food += 5;
+    // ===== Simple resource cards =====
+    if (cardName === 'Food') this.food += 3;
     if (cardName === 'Gold') this.gold += 2;
     if (cardName === 'Wood') this.wood += 1;
     if (cardName === 'Stone') this.stone += 1;

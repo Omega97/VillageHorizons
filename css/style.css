@@ -49,17 +49,21 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 /* Card */
 .card {
-  width:120px;
-  height:160px;
-  background:#3a2a1f;
-  border:2px solid #d4a017;
-  padding:8px;
-  border-radius:8px;
-  cursor:pointer;
-  display:inline-block;
-  margin:5px;
-  text-align:center;
-  vertical-align:top;
+  width: 120px;
+  height: 160px;
+  background: #3a2a1f; /* Fallback if image fails */
+  border: 2px solid #d4a017;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-block;
+  margin: 5px;
+  text-align: center;
+  vertical-align: top;
+  background-size: cover;
+  background-position: center;
+  color: #ffffff;
+  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9), -1px -1px 3px rgba(0, 0, 0, 0.9);
 }
 
 .card:hover { transform:scale(1.1); }
@@ -166,11 +170,19 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   box-shadow: 0 4px 10px rgba(0,0,0,0.5);
 }
 
-/* Terrain Colors */
+/* ===== Terrain Colors ====== */
 .hex.prairie { background: #70c080; } /* Soft green */
-.hex.woods   { background: #208000; } /* Dark forest green */
 .hex.beach   { background: #f4e99b; } /* Sand yellow */
 .hex.sea     { background: #40a0f0; } /* Ocean blue */
+
+/* Woods tile */
+.hex.woods {
+  background-color: #2e5e3f; /* Base forest green */
+  background-image: url('../assets/board/tree.png');
+  background-size: 55%;      /* Scales tree to leave room for text */
+  background-position: center;
+  background-repeat: no-repeat;
+}
 
 /* Keep structure highlight visible on colored tiles */
 .hex.placed { border: 2px solid #d4a017 !important; }
@@ -200,6 +212,25 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   background-color: #3a2a1f; /* Fallback color if image fails to load */
 }
 
+/* Base overlay icon layer (sits above hexes, ignores skew) */
+.tile-icon {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  transform: translate(-50%, -50%); /* Perfect centering on the coordinate */
+  pointer-events: none;             /* Clicks pass through to the hex below */
+  z-index: 10;                      /* Renders above hex tiles */
+}
+
+/* Tree specific texture */
+.tree-icon {
+  background-image: url('../assets/board/tree.png');
+}
+
+
 /* Explicit texture mappings for every card */
 .card.texture-food    { background-image: url('../assets/card_food.png'); }
 .card.texture-gold    { background-image: url('../assets/card_gold.png'); }
@@ -211,3 +242,11 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 .card.texture-draw_2  { background-image: url('../assets/card_draw_2.png'); }
 .card.texture-draw_3  { background-image: url('../assets/card_draw_3.png'); }
 .card.texture-expand  { background-image: url('../assets/card_expand.png'); }
+
+.house-icon {
+  background-image: url('../assets/board/japanese_house.png');
+}
+
+.field-icon {
+  background-image: url('../assets/board/wheat_field.png');
+}

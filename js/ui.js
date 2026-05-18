@@ -1,5 +1,6 @@
 let game;
 let selectedCard = null;
+const CARD_ASSETS_PATH = 'assets/cards/';
 
 /**
  * Converts a card name into a CSS-safe texture identifier.
@@ -17,13 +18,9 @@ function getTextureName(cardName) {
  * Render the hexagonal board.
  */
 function renderBoard() {
-
   const container = document.getElementById('board');
-
   if (!container) return;
-
   container.innerHTML = '';
-
   if (typeof renderHexGrid === 'function') {
     renderHexGrid(game.board, container);
   }
@@ -33,24 +30,22 @@ function renderBoard() {
  * Render the player's hand.
  */
 function renderHand() {
-
   const handEl = document.getElementById('hand');
-
   if (!handEl) return;
-
   handEl.innerHTML = '';
 
   game.deck.hand.forEach((cardName, index) => {
-
     const cardData = CARD_TEMPLATES[cardName];
-
     if (!cardData) return;
 
-    const textureClass = `texture-${getTextureName(cardName)}`;
-
+    const textureName = getTextureName(cardName);
     const cardEl = document.createElement('div');
 
-    cardEl.className = `card ${textureClass}`;
+    // Keep base .card class, remove dynamic texture-xxx class
+    cardEl.className = 'card';
+
+    // 👈 Concatenate path dynamically
+    cardEl.style.backgroundImage = `url('${CARD_ASSETS_PATH}card_${textureName}.png')`;
 
     cardEl.innerHTML = `
       <strong>${cardName} (${cardData.ap})</strong><br>
@@ -58,32 +53,14 @@ function renderHand() {
     `;
 
     cardEl.onclick = () => {
-
-      // Structure cards require tile placement
       if (['House', 'Field'].includes(cardName)) {
-
-        selectedCard = {
-          name: cardName,
-          index
-        };
-
-        // Reset all borders
-        document.querySelectorAll('.card').forEach(card => {
-          card.style.borderColor = '#d4a017';
-        });
-
-        // Highlight selected card
+        selectedCard = { name: cardName, index };
+        document.querySelectorAll('.card').forEach(c => c.style.borderColor = '#d4a017');
         cardEl.style.borderColor = '#f4e99b';
-
         return;
       }
-
-      // Immediate-use cards
       const success = game.playCard(cardName);
-
-      if (success) {
-        renderAll();
-      }
+      if (success) renderAll();
     };
 
     handEl.appendChild(cardEl);

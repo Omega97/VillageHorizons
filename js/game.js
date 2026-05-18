@@ -10,6 +10,9 @@ class Game {
     this.wood = 0;
     this.stone = 0;
 
+    // Initial hand size
+    const HAND_SIZE = 5;
+
     this.board = new Board();
     this.deck = new Deck();
 
@@ -103,8 +106,8 @@ class Game {
     this.deck.discard = [];
     this.deck.shuffle();
 
-    // 3. Draw starting hand of 5 cards
-    this.deck.draw(5);
+    // 3. Draw starting hand
+    this.deck.draw(HAND_SIZE);
 
     // 4. Reset AP to citizen count
     this.ap = this.citizens;
@@ -158,7 +161,7 @@ class Game {
     this.ap = this.citizens;
 
     // 5. Draw fresh hand (Deck.draw() auto-reshuffles if deck empty)
-    this.deck.draw(5);
+    this.deck.draw(HAND_SIZE);
     return true;
   }
 

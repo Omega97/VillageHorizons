@@ -227,7 +227,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 /* Tree specific texture */
 .tree-icon {
-  background-image: url('../assets/board/tree.png');
+  background-image: url('../assets/board/forest.png');
 }
 
 
@@ -244,7 +244,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 .card.texture-expand  { background-image: url('../assets/card_expand.png'); }
 
 .house-icon {
-  background-image: url('../assets/board/japanese_house.png');
+  background-image: url('../assets/board/house.png');
 }
 
 .field-icon {

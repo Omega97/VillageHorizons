@@ -7,6 +7,7 @@ class Board {
     this.generateStartingIsland();
   }
 
+  // World Generation
   generateStartingIsland() {
     // Center house
     this.placeStructure(0, 0, 'House');

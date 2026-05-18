@@ -8,9 +8,8 @@
 ## The game
 
 Actions cost Action Points (AP). **Each citizen grants you 1 AP** to spend during each turn.
-The game is divided in turns (years), and every turn is divided in 3 phases. 
-
-- Play phase: draw cards from your deck (1 AP), play cards (each one costs AP), and get resources (Food, Gold, Wood, Stone), until you burn all your AP.  
+The game is divided in turns (years), and every turn is divided in phases:
+- City-building phase: draw cards from your deck (1 AP), play cards (each one costs AP), and get resources (Food, Gold, Wood, Stone), until you burn all your AP.  
 - Upkeep phase: At the end of the turn, each villager consumes 1 unit of Food. If they can't, they die. If the village has 0 villagers, you lose.
 - Market phase: Spend gold to add cards to your deck, or sell the cards from your deck.
 - Event phase: A roulette samples a random event, among disasters, discoveries, and special events.

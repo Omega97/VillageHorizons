@@ -91,11 +91,20 @@ class Game {
     this.ap = this.citizens;
   }
 
-  // MAIN: End current turn → upkeep → advance year → prepare next turn
+  // ===== UPKEEP PHASE =====
   endTurn() {
-    const foodConsumed = this.citizens;
 
-    // 1. Upkeep: Food consumption & starvation
+    // 1. Passive income from structures (HARVEST FIRST)
+    let extraFood = 0, extraGold = 0;
+    this.board.structures.forEach(type => {
+      if (type === 'Field') extraFood += 2;
+      if (type === 'House') extraGold += 2;
+    });
+    this.food += extraFood;
+    this.gold += extraGold;
+
+    // 2. Food consumption & starvation (CONSUME SECOND)
+    const foodConsumed = this.citizens;
     this.food -= this.citizens;
     if (this.food < 0) {
       const starvedCount = Math.abs(this.food);
@@ -110,30 +119,22 @@ class Game {
       }
     }
 
-    // 2. Passive income from structures
-    let extraFood = 0, extraGold = 0;
-    this.board.structures.forEach(type => {
-      if (type === 'Field') extraFood += 2;
-      if (type === 'House') extraGold += 2;
-    });
-    this.food += extraFood;
-    this.gold += extraGold;
-
-    // Upkeep report
+    // Upkeep report (updated to match chronological order)
     alert(
       `📋 YEAR ${this.year} UPKEEP REPORT:\n` +
-      `• Villagers consumed: -${foodConsumed} Food\n` +
       `• Fields harvested: +${extraFood} Food\n` +
-      `• Houses taxed: +${extraGold} Gold`
+      `• Houses taxed: +${extraGold} Gold\n` +
+      `• Villagers consumed: -${foodConsumed} Food`
     );
 
     // 3. Advance year
     this.year++;
 
-    // 4. Prepare next turn (clears hand, rebuilds deck, shuffles, draws free hand)
+    // 4. Prepare next turn (scratches hand, rebuilds deck, shuffles, draws free hand)
     this._prepareTurn();
 
     return true;
+
   }
 
 }

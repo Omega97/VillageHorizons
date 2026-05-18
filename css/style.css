@@ -49,8 +49,8 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 /* Card */
 .card {
-  width: 120px;
-  height: 160px;
+  width: 100px; /* Card size */
+  height: 140px;
   background: #3a2a1f; /* Fallback if image fails */
   border: 2px solid #d4a017;
   padding: 8px;

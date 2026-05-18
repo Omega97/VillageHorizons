@@ -57,8 +57,9 @@ function renderHexGrid(board, container) {
         hex.classList.add(`has-${structType.toLowerCase()}`);
       }
 
+      // Tile size and orientation modifier
+      const m11 = .9, m12 = -0.09, m21 = 0.054, m22 = 0.63;
       const pixel = hexToPixel(q, r, tile_distance);
-      const m11 = 1.0, m12 = -0.10, m21 = 0.06, m22 = 0.7;
       const transformedX = (m11 * pixel.x) + (m12 * pixel.y);
       const transformedY = (m21 * pixel.x) + (m22 * pixel.y);
 

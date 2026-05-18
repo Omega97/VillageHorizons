@@ -15,9 +15,9 @@ class Game {
     this.board = new Board();
     this.deck = new Deck();
 
-    // Starting owned cards (the player's permanent collection)
+    // Starting owned cards (initial cards, the player's permanent collection)
     this.player_cards = [
-      'Food', 'Food', 'Gold', 'Wood', 'Stone', 'Expand', 'Field', 'House', 'Draw_2', 'Citizen'
+      'Food', 'Food', 'Gold', 'Wood', 'Stone', 'Expand', 'Field', 'House', 'Draw_3', 'Citizen'
     ];
 
     // Manual initialization for Turn 1

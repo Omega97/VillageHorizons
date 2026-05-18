@@ -58,7 +58,6 @@ At the bottom of the screen you have: Deck, cards in hand, and a discard pile. C
 | Citizen | +1 Citizens                               | -         | 1       | 4         |
 | Axe     | turn a Woods tile <br>into a Prairie tile | +2 Wood   | 1       | 2         |
 | Expand  | unlock 5 tiles                            | -         | 3       | 5         |
-| Draw 2  | Draw 2 cards                              | -         | 1       | 5         |
 | Draw 3  | Draw 3 cards                              | -         | 1       | 10        |
 
 At the beginning of the turn, the player draws 5 cards. The deck starts with 10 cards:
@@ -69,7 +68,7 @@ At the beginning of the turn, the player draws 5 cards. The deck starts with 10 
 - Expand
 - Field
 - House
-- Draw 2
+- Draw_3
 - Citizen
 
 ---

@@ -170,10 +170,21 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   box-shadow: 0 4px 10px rgba(0,0,0,0.5);
 }
 
-/* ===== Terrain Colors ====== */
+/* ===== Terrain Colors ===== */
 .hex.prairie { background: #70c080; } /* Soft green */
 .hex.beach   { background: #f4e99b; } /* Sand yellow */
 .hex.sea     { background: #40a0f0; } /* Ocean blue */
+.hex.woods   {
+  background-color: #2e5e3f; /* Base forest green */
+  background-image: url('../assets/board/tree.png');
+  background-size: 55%;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Structure Background Overrides (MUST be after ALL terrain rules) */
+.hex.has-field { background-color: #e6c229; } /* Bright yellow */
+.hex.has-house { background-color: #8c5a35; } /* Warm brown */
 
 /* Woods tile */
 .hex.woods {

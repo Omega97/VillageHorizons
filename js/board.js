@@ -50,6 +50,12 @@ function renderHexGrid(board, container) {
       const terrainType = tile ? tile.type.toLowerCase() : 'sea';
       hex.classList.add(terrainType);
 
+      // Apply structure background override
+      if (board.structures.has(key)) {
+        const structType = board.structures.get(key);
+        hex.classList.add(`has-${structType.toLowerCase()}`);
+      }
+
       const pixel = hexToPixel(q, r, tile_distance);
       const m11 = 1.0, m12 = -0.10, m21 = 0.06, m22 = 0.7;
       const transformedX = (m11 * pixel.x) + (m12 * pixel.y);
@@ -60,11 +66,6 @@ function renderHexGrid(board, container) {
       hex.style.top = `${offsetY + transformedY}px`;
       hex.style.transform = `matrix(${m11}, ${m21}, ${m12}, ${m22}, 0, 0)`;
       hex.style.transformOrigin = 'center';
-
-      // Structure highlight border
-      if (board.structures.has(key)) {
-        hex.classList.add('placed');
-      }
 
       // Clean surface (no labels)
       hex.innerHTML = '';

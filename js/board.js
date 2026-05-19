@@ -30,6 +30,12 @@ class Board {
   }
 }
 
+// Camera angles configuration (tweak these to adjust the POV)
+const CAMERA_AX = 0.9;   // X-axis tilt
+const CAMERA_AY = 0.;   // Y-axis tilt (0.0)
+const CAMERA_AZ = -0.1;  // Z-axis rotation
+const CAMERA_ZOOM = 1.; // Overall scale
+
 // 2D hex tiles board
 function renderHexGrid(board, container) {
   container.innerHTML = '';
@@ -38,6 +44,9 @@ function renderHexGrid(board, container) {
   const tile_distance = 51;
   const offsetX = container.clientWidth / 2 - 50;
   const offsetY = container.clientHeight / 2 - 100;
+
+  // 🔢 Compute perspective matrix ONCE per render
+  const { m11, m12, m21, m22 } = getPerspectiveMatrix(CAMERA_AX, CAMERA_AY, CAMERA_AZ, CAMERA_ZOOM);
 
   for (let q = -s; q <= s; q++) {
     for (let r = -s; r <= s; r++) {
@@ -51,14 +60,13 @@ function renderHexGrid(board, container) {
       const terrainType = tile ? tile.type.toLowerCase() : 'sea';
       hex.classList.add(terrainType);
 
-      // Apply structure background override
+      // Structure background override & border
       if (board.structures.has(key)) {
         const structType = board.structures.get(key);
         hex.classList.add(`has-${structType.toLowerCase()}`);
+        hex.classList.add('placed');
       }
 
-      // Tile size and orientation modifier
-      const m11 = .9, m12 = -0.09, m21 = 0.054, m22 = 0.63;
       const pixel = hexToPixel(q, r, tile_distance);
       const transformedX = (m11 * pixel.x) + (m12 * pixel.y);
       const transformedY = (m21 * pixel.x) + (m22 * pixel.y);
@@ -68,8 +76,6 @@ function renderHexGrid(board, container) {
       hex.style.top = `${offsetY + transformedY}px`;
       hex.style.transform = `matrix(${m11}, ${m21}, ${m12}, ${m22}, 0, 0)`;
       hex.style.transformOrigin = 'center';
-
-      // Clean surface (no labels)
       hex.innerHTML = '';
 
       // Click handler
@@ -79,33 +85,30 @@ function renderHexGrid(board, container) {
       };
       container.appendChild(hex);
 
-      // UPRIGHT TREE OVERLAY (only on Woods tiles)
+      // 🌲 UPRIGHT TREE OVERLAY
       if (terrainType === 'woods') {
         const tree = document.createElement('div');
         tree.className = 'tile-icon tree-icon';
-        // Place at hex center coordinates
-        tree.style.left = `${offsetX + transformedX + 48.5}px`; // 97px / 2
-        tree.style.top = `${offsetY + transformedY + 42}px`;    // 84px / 2
+        tree.style.left = `${offsetX + transformedX + 48.5}px`;
+        tree.style.top = `${offsetY + transformedY + 42}px`;
         container.appendChild(tree);
       }
 
-      // UPRIGHT STRUCTURE OVERLAYS
+      // 🏠🌾 UPRIGHT STRUCTURE OVERLAYS
       if (board.structures.has(key)) {
         const structType = board.structures.get(key);
         const icon = document.createElement('div');
-        icon.className = 'tile-icon'; // Inherits base overlay styling
+        icon.className = 'tile-icon';
         if (structType === 'House') icon.classList.add('house-icon');
         if (structType === 'Field') icon.classList.add('field-icon');
-
-        // Position at exact hex center
         icon.style.left = `${offsetX + transformedX + 48.5}px`;
         icon.style.top = `${offsetY + transformedY + 42}px`;
         container.appendChild(icon);
       }
-
     }
   }
 }
+
 
 // Place structures on tiles
 function tryPlaceStructure(q, r) {

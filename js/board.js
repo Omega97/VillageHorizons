@@ -4,7 +4,7 @@ class Board {
   constructor(seed = 42) {
     this.tiles = new Map();
     this.structures = new Map();
-    this.visibleRadius = 7; // default = 3
+    this.visibleRadius = 100; // FoW, default = 3
     this.noise = createNoise(seed);
     this.generateTerrain(19); // Matches board_size - 1 in renderer
     this.setupStartingArea();
@@ -12,16 +12,27 @@ class Board {
 
   /** Procedurally generates island → archipelago → ocean */
   generateTerrain(maxRadius) {
-    const noiseScale = 0.18;      // Lower = larger biomes (default = 0.18)
-    const falloffPower = 1.11;     // Higher = sharper island edges (default = 1.10)
+
+    // World generation hyperparameters
+    const noiseScale = 0.18;  // Lower = larger biomes (default = 0.18)
+    const falloffPower = 1.30;  // Higher = sharper island edges (default = 1.30)
+    const islandRadius = 1.40;  // Normalized island radius in [0, 1] (default = 1.40)
+
+    const mountainElevation = 0.65;  // default = 0.65
+    const mountainWoods = 0.40;  // default = 0.40
+    const mountainPrairie = 0.25;  // default = 0.25
+    const mountainBeach = 0.20;  // default = 0.20
 
     for (let q = -maxRadius; q <= maxRadius; q++) {
       for (let r = -maxRadius; r <= maxRadius; r++) {
         if (Math.abs(q + r) > maxRadius) continue;
 
         // Hex distance from center (0,0)
-        const dist = (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
-        const normalizedDist = dist / maxRadius;
+        // const dist = hexDistance(q, r, 0, 0)
+        const dist = hexL2DistancePointy(q, r, 0, 0)
+
+        // Normalized distance
+        const normalizedDist = dist / maxRadius / islandRadius;
 
         // Radial falloff: 1.0 at center → 0.0 at map edge
         const falloff = Math.max(0, 1 - Math.pow(normalizedDist, falloffPower));
@@ -34,10 +45,10 @@ class Board {
 
         // Map elevation to terrain types
         let type = 'Sea';
-        if (elevation > 0.62) type = 'Mountain';
-        else if (elevation > 0.44) type = 'Woods';
-        else if (elevation > 0.28) type = 'Prairie';
-        else if (elevation > 0.20) type = 'Beach';
+        if (elevation > mountainElevation) type = 'Mountain';
+        else if (elevation > mountainWoods) type = 'Woods';
+        else if (elevation > mountainPrairie) type = 'Prairie';
+        else if (elevation > mountainBeach) type = 'Beach';
 
         this.tiles.set(`${q},${r}`, { type, owned: false, visible: false });
       }
@@ -113,7 +124,7 @@ class Board {
 const CAMERA_AX = 0.91;
 const CAMERA_AY = 0.0;
 const CAMERA_AZ = 0.1;
-const CAMERA_ZOOM = .8;  // Camera zoom
+const CAMERA_ZOOM = .4;  // Camera zoom
 
 
 // 2D hex tiles board

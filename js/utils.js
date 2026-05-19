@@ -39,12 +39,23 @@ function getPerspectiveMatrix(ax, ay, az, lambda) {
   };
 }
 
-/**
- * Calculates the distance between two hex tiles in axial coordinates.
- */
+
+// Calculates the distance between two hex tiles in axial coordinates.
 function hexDistance(q1, r1, q2, r2) {
   return (Math.abs(q1 - q2) + Math.abs(q1 + r1 - q2 - r2) + Math.abs(r1 - r2)) / 2;
 }
+
+
+// Calculates the distance between two hex tiles in cartesian coordinates.
+function hexL2DistancePointy(q1, r1, q2, r2) {
+  const h = Math.sqrt(3);
+  const x1 = h * q1 + h/2 * r1;
+  const y1 = 3/2 * r1;
+  const x2 = h * q2 + h/2 * r2;
+  const y2 = 3/2 * r2;
+  return Math.hypot(x2 - x1, y2 - y1);
+}
+
 
 /**
  * Creates a seedable 2D Perlin noise function.

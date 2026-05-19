@@ -184,7 +184,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 /* Structure Background Overrides (MUST be after ALL terrain rules) */
 .hex.has-field { background-color: #e6c229; } /* Bright yellow */
-.hex.has-house { background-color: #8c5a35; } /* Warm brown */
+.hex.has-house { background-color: #70c080; } /* Prairie green */
 
 /* Woods tile */
 .hex.woods {
@@ -194,9 +194,6 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   background-position: center;
   background-repeat: no-repeat;
 }
-
-/* Keep structure highlight visible on colored tiles */
-.hex.placed { border: 2px solid #d4a017 !important; }
 
 /* Tile info */
 #tile-info {
@@ -260,4 +257,28 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 .field-icon {
   background-image: url('../assets/board/wheat_field.png');
+}
+
+/* ===== Fog of War ===== */
+.hex.fogged {
+  background: #1a2a3a !important; /* Dark base matching UI */
+  cursor: default;
+}
+.hex.fogged::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255, 255, 255, .7); /* Semi-transparent white */
+  z-index: 5;
+  pointer-events: auto; /* Blocks clicks on fogged tiles */
+}
+
+/* Mountain terrain base (color only) */
+.hex.mountain {
+  background-color: #6b7280; /* Neutral gray */
+}
+
+/* Upright mountain icon */
+.mount-icon {
+  background-image: url('../assets/board/mountain.png');
 }

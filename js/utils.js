@@ -15,7 +15,7 @@ function randInt(min, max) {
 /**
  * Calculates the 2x2 matrix for 3D rotations (X, Y, Z) projected orthographically to 2D + zoom.
  * @param {number} ax - Rotation around X axis (radians)
- * @param {number} ay - Rotation around Y axis (radians)  ← NEW
+ * @param {number} ay - Rotation around Y axis (radians)
  * @param {number} az - Rotation around Z axis (radians)
  * @param {number} lambda - Zoom / scale factor
  * @returns {Object} { m11, m12, m21, m22 }

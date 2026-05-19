@@ -4,7 +4,7 @@ class Board {
   constructor(seed = 42) {
     this.tiles = new Map();
     this.structures = new Map();
-    this.visibleRadius = 30; // default = 3
+    this.visibleRadius = 7; // default = 3
     this.noise = createNoise(seed);
     this.generateTerrain(19); // Matches board_size - 1 in renderer
     this.setupStartingArea();
@@ -12,8 +12,8 @@ class Board {
 
   /** Procedurally generates island → archipelago → ocean */
   generateTerrain(maxRadius) {
-    const noiseScale = 0.3;      // Lower = larger biomes
-    const falloffPower = 1.5;     // Higher = sharper island edges
+    const noiseScale = 0.18;      // Lower = larger biomes (default = 0.18)
+    const falloffPower = 1.11;     // Higher = sharper island edges (default = 1.10)
 
     for (let q = -maxRadius; q <= maxRadius; q++) {
       for (let r = -maxRadius; r <= maxRadius; r++) {
@@ -110,10 +110,10 @@ class Board {
 
 
 // ===== Camera angles configuration =====
-const CAMERA_AX = 0.9;
+const CAMERA_AX = 0.91;
 const CAMERA_AY = 0.0;
 const CAMERA_AZ = 0.1;
-const CAMERA_ZOOM = .5;
+const CAMERA_ZOOM = .8;  // Camera zoom
 
 
 // 2D hex tiles board
@@ -170,21 +170,26 @@ function renderHexGrid(board, container) {
 
       // Overlays (only render if tile is visible)
       if (isVisible) {
+        // 👈 Combine centering + camera zoom into one transform
+        const iconTransform = `translate(-50%, -50%) scale(${CAMERA_ZOOM})`;
+
         // 🌲 Woods
         if (terrainType === 'woods') {
           const tree = document.createElement('div');
           tree.className = 'tile-icon tree-icon';
           tree.style.left = `${offsetX + transformedX + 48.5}px`;
           tree.style.top = `${offsetY + transformedY + 42}px`;
+          tree.style.transform = iconTransform;
           container.appendChild(tree);
         }
 
-        // ⛰️ Mountain (NEW)
+        // ⛰️ Mountain
         if (terrainType === 'mountain') {
           const mountain = document.createElement('div');
           mountain.className = 'tile-icon mount-icon';
           mountain.style.left = `${offsetX + transformedX + 48.5}px`;
           mountain.style.top = `${offsetY + transformedY + 42}px`;
+          mountain.style.transform = iconTransform;
           container.appendChild(mountain);
         }
 
@@ -197,6 +202,7 @@ function renderHexGrid(board, container) {
           if (structType === 'Field') icon.classList.add('field-icon');
           icon.style.left = `${offsetX + transformedX + 48.5}px`;
           icon.style.top = `${offsetY + transformedY + 42}px`;
+          icon.style.transform = iconTransform;
           container.appendChild(icon);
         }
       }

@@ -53,12 +53,17 @@ function renderHand() {
     `;
 
     cardEl.onclick = () => {
-      if (['House', 'Field'].includes(cardName)) {
+      // Add 'Expand' to placement-mode cards
+      if (['House', 'Field', 'Expand'].includes(cardName)) {
         selectedCard = { name: cardName, index };
         document.querySelectorAll('.card').forEach(c => c.style.borderColor = '#d4a017');
         cardEl.style.borderColor = '#f4e99b';
+        renderBoard(); // 👈 Re-render board to show Expand highlights
         return;
       }
+
+      // Clear any active selection before playing instant cards
+      selectedCard = null;
       const success = game.playCard(cardName);
       if (success) renderAll();
     };

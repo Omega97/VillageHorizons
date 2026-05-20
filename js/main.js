@@ -21,8 +21,10 @@ window.onload = () => {
 
   // END TURN BUTTON
   document.getElementById('btn-end-turn').onclick = () => {
+    selectedCard = null;  //  Clear placement mode
     if (game.endTurn()) {
       renderAll();
     }
   };
+
 };

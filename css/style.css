@@ -282,3 +282,10 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 .mount-icon {
   background-image: url('../assets/board/mountain.png');
 }
+
+/* Expand Card Targets  */
+.hex.expand-target {
+  box-shadow: 0 0 0 3px #7090ff inset, 0 0 12px #7090ff;
+  cursor: crosshair;
+  z-index: 6; /* Sits above normal tiles & fog */
+}

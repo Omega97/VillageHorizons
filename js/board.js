@@ -19,7 +19,7 @@ const mountainBeach = 0.20;  // default = 0.20
 const CAMERA_AX = 0.9;  // (default = 0.9)
 const CAMERA_AY = 0.0;  // (default = 0.0)
 const CAMERA_AZ = 0.1;  // (default = 0.1)
-const CAMERA_ZOOM = 0.75;  // Camera zoom (default = 0.75)
+const CAMERA_ZOOM = 0.80;  // Camera zoom (default = 0.80)
 
 
 // ----------------------------------------------------------------
@@ -82,7 +82,7 @@ class Board {
         tile.owned = true;
         tile.visible = true;
       }
-    this.tiles.set('0,-1', { type: 'Woods', owned: false, visible: false });
+    this.tiles.set('0,-1', { type: 'Woods', owned: true, visible: true });
     });
 
     // Reveal surrounding area
@@ -136,6 +136,11 @@ class Board {
 }
 
 
+// Helper: Get axial neighbors of a hex
+function getHexNeighbors(q, r) {
+  return HEX_DIRECTIONS.map(([dq, dr]) => `${q + dq},${r + dr}`);
+}
+
 // 2D hex tiles board
 function renderHexGrid(board, container) {
   container.innerHTML = '';
@@ -146,6 +151,20 @@ function renderHexGrid(board, container) {
   const offsetY = container.clientHeight / 2 - 100;
 
   const { m11, m12, m21, m22 } = getPerspectiveMatrix(CAMERA_AX, CAMERA_AY, CAMERA_AZ, CAMERA_ZOOM);
+
+  // 🌍 Compute valid Expand targets if card is selected
+  let expandTargets = new Set();
+  if (selectedCard && selectedCard.name === 'Expand') {
+    for (const [key, tile] of board.tiles.entries()) {
+      if (tile.owned) {
+        const [q, r] = key.split(',').map(Number);
+        getHexNeighbors(q, r).forEach(nKey => {
+          const nTile = board.tiles.get(nKey);
+          if (nTile && !nTile.owned) expandTargets.add(nKey);
+        });
+      }
+    }
+  }
 
   for (let q = -s; q <= s; q++) {
     for (let r = -s; r <= s; r++) {
@@ -160,10 +179,9 @@ function renderHexGrid(board, container) {
       const terrainType = isVisible ? tile.type.toLowerCase() : 'sea';
       hex.classList.add(terrainType);
 
-      // Apply fog class if not visible
       if (!isVisible) hex.classList.add('fogged');
+      if (expandTargets.has(key)) hex.classList.add('expand-target');
 
-      // Structure override & border (only on visible tiles)
       if (isVisible && board.structures.has(key)) {
         const structType = board.structures.get(key);
         hex.classList.add(`has-${structType.toLowerCase()}`);
@@ -180,20 +198,39 @@ function renderHexGrid(board, container) {
       hex.style.transformOrigin = 'center';
       hex.innerHTML = '';
 
-      // Click handler (blocks interaction with fog)
+      // Click handler
       hex.onclick = () => {
         if (!isVisible) return;
         updateTileInfoDisplay(q, r);
+
+        // EXPAND CARD LOGIC
+        if (selectedCard && selectedCard.name === 'Expand') {
+          if (expandTargets.has(key)) {
+            if (game.spendAP(CARD_TEMPLATES.Expand.ap)) {
+              board.claimTile(q, r);
+              const idx = game.deck.hand.indexOf('Expand');
+              if (idx !== -1) game.deck.hand.splice(idx, 1);
+              game.deck.discard.push('Expand');
+              selectedCard = null; // 👈 Critical: clear state
+              renderAll();
+            } else {
+              alert("Not enough AP to expand!");
+            }
+          } else {
+            alert("⚠️ Can only expand to unowned tiles adjacent to your territory!");
+          }
+          return; // Stop here
+        }
+
+        // Structure placement
         if (typeof tryPlaceStructure === 'function') tryPlaceStructure(q, r);
       };
+
       container.appendChild(hex);
 
       // Overlays (only render if tile is visible)
       if (isVisible) {
-        // 👈 Combine centering + camera zoom into one transform
         const iconTransform = `translate(-50%, -50%) scale(${CAMERA_ZOOM})`;
-
-        // 🌲 Woods
         if (terrainType === 'woods') {
           const tree = document.createElement('div');
           tree.className = 'tile-icon tree-icon';
@@ -202,8 +239,6 @@ function renderHexGrid(board, container) {
           tree.style.transform = iconTransform;
           container.appendChild(tree);
         }
-
-        // ⛰️ Mountain
         if (terrainType === 'mountain') {
           const mountain = document.createElement('div');
           mountain.className = 'tile-icon mount-icon';
@@ -212,8 +247,6 @@ function renderHexGrid(board, container) {
           mountain.style.transform = iconTransform;
           container.appendChild(mountain);
         }
-
-        // 🏠🌾 Structures
         if (board.structures.has(key)) {
           const structType = board.structures.get(key);
           const icon = document.createElement('div');
@@ -226,21 +259,22 @@ function renderHexGrid(board, container) {
           container.appendChild(icon);
         }
       }
-
     }
   }
 }
+
 
 // Place structures on tiles
 function tryPlaceStructure(q, r) {
   if (!selectedCard) return;
   const cardName = selectedCard.name;
   const success = game.playCard(cardName, q, r);
+
   if (success) {
     selectedCard = null;
     renderAll();
   } else {
-    alert("Cannot place structure! Not enough AP or resources.");
+    // Validation failed. playCard() already showed the specific error.
     selectedCard = null;
   }
 }

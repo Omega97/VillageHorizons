@@ -32,9 +32,37 @@ class Game {
     return false;
   }
 
-  // Play a card
+
+    // Play a card
   playCard(cardName, q = null, r = null) {
     const card = CARD_TEMPLATES[cardName] || { ap: 1 };
+
+    // 🔒 PRE-VALIDATION: Structure placement rules (checked BEFORE spending AP)
+    if (['House', 'Field'].includes(cardName)) {
+      if (q === null || r === null) return false;
+
+      const tile = this.board.getTile(q, r);
+
+      // 1️⃣ Check ownership first
+      if (!tile || !tile.owned) {
+        alert(`⚠️ You do not own this tile! Expand your territory first.`);
+        return false;
+      }
+
+      // 2️⃣ Check terrain type second
+      if (tile.type !== 'Prairie') {
+        alert(`⚠️ ${cardName} can only be built on Prairie tiles!`);
+        return false;
+      }
+
+      // 3️⃣ Check if tile is already occupied
+      if (this.board.structures.has(`${q},${r}`)) {
+        alert(`⚠️ This tile already has a structure!`);
+        return false;
+      }
+    }
+
+    // 💰 Spend AP only after all validation passes
     if (!this.spendAP(card.ap)) return false;
 
     // ===== Simple resource cards =====
@@ -52,8 +80,8 @@ class Game {
       this.deck.draw(3);
     }
 
-    // Structure placement
-    if (['House', 'Field'].includes(cardName) && q !== null) {
+    // Structure placement (already validated above)
+    if (['House', 'Field'].includes(cardName)) {
       this.board.placeStructure(q, r, cardName);
     }
 
@@ -64,6 +92,7 @@ class Game {
     }
     return true;
   }
+
 
   /**
    * Centralized turn preparation:

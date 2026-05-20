@@ -1,27 +1,43 @@
 
+// Random seed
+const RANDOM_SEED = 42
+
+// FoW (default = 10)
+const FOW_RADIUS = 10
+
+// World generation hyperparameters
+const BOARD_SIZE = 20  // (tiny=5, small=10, medium=20, large=40)
+const noiseScale = 0.18;  // Lower = larger biomes (default = 0.18)
+const falloffPower = 1.30;  // Higher = sharper island edges (default = 1.30)
+const islandRadius = 1.40;  // Normalized island radius in [0, 1] (default = 1.40)
+const mountainElevation = 0.65;  // default = 0.65
+const mountainWoods = 0.45;  // default = 0.45
+const mountainPrairie = 0.25;  // default = 0.25
+const mountainBeach = 0.20;  // default = 0.20
+
+// ===== Camera angles configuration =====
+const CAMERA_AX = 0.9;  // (default = 0.9)
+const CAMERA_AY = 0.0;  // (default = 0.0)
+const CAMERA_AZ = 0.1;  // (default = 0.1)
+const CAMERA_ZOOM = 0.75;  // Camera zoom (default = 0.75)
+
+
+// ----------------------------------------------------------------
+
+
 // Board - all the tiles that constitute the world terrain
 class Board {
-  constructor(seed = 42) {
+  constructor(seed = RANDOM_SEED) {
     this.tiles = new Map();
     this.structures = new Map();
-    this.visibleRadius = 100; // FoW, default = 3
+    this.visibleRadius = FOW_RADIUS;
     this.noise = createNoise(seed);
-    this.generateTerrain(19); // Matches board_size - 1 in renderer
+    this.generateTerrain(BOARD_SIZE-1); // Matches board_size - 1 in renderer
     this.setupStartingArea();
   }
 
   /** Procedurally generates island → archipelago → ocean */
   generateTerrain(maxRadius) {
-
-    // World generation hyperparameters
-    const noiseScale = 0.18;  // Lower = larger biomes (default = 0.18)
-    const falloffPower = 1.30;  // Higher = sharper island edges (default = 1.30)
-    const islandRadius = 1.40;  // Normalized island radius in [0, 1] (default = 1.40)
-
-    const mountainElevation = 0.65;  // default = 0.65
-    const mountainWoods = 0.40;  // default = 0.40
-    const mountainPrairie = 0.25;  // default = 0.25
-    const mountainBeach = 0.20;  // default = 0.20
 
     for (let q = -maxRadius; q <= maxRadius; q++) {
       for (let r = -maxRadius; r <= maxRadius; r++) {
@@ -120,17 +136,10 @@ class Board {
 }
 
 
-// ===== Camera angles configuration =====
-const CAMERA_AX = 0.91;
-const CAMERA_AY = 0.0;
-const CAMERA_AZ = 0.1;
-const CAMERA_ZOOM = .4;  // Camera zoom
-
-
 // 2D hex tiles board
 function renderHexGrid(board, container) {
   container.innerHTML = '';
-  const board_size = 20;  // Board size (tiny=5, small=10, medium=20, large=40)
+  const board_size = BOARD_SIZE;
   const s = board_size - 1;
   const tile_distance = 51;
   const offsetX = container.clientWidth / 2 - 50;

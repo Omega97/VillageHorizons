@@ -47,34 +47,43 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   margin-left: 32px; /* half-width offset */
 }
 
-/* Card */
+/* Card: flexible width, allows shrinking & overlapping */
 .card {
-  width: 100px; /* Card size */
-  height: 140px;
-  background: #3a2a1f; /* Fallback if image fails */
+  flex: 0 1 120px;           /* Base width, shrinks proportionally when space runs out */
+  min-width: 100px;           /* Prevents unreadable squish */
+  height: 160px;
+  background: #3a2a1f;
   border: 2px solid #d4a017;
   padding: 8px;
   border-radius: 8px;
   cursor: pointer;
-  display: inline-block;
-  margin: 5px;
+  margin: 0 -6px;           /* Creates overlap when 9+ cards */
   text-align: center;
   vertical-align: top;
   background-size: cover;
   background-position: center;
   color: #ffffff;
   text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9), -1px -1px 3px rgba(0, 0, 0, 0.9);
+  position: relative;        /* Required for z-index stacking */
+  transition: all 0.2s ease;
 }
 
-.card:hover { transform:scale(1.1); }
+/* Hover: pops out, expands spacing, always on top */
+.card:hover {
+  transform: translateY(-20px) scale(1.1);
+  margin: 0 8px;             /* Pushes neighbors apart on hover */
+  z-index: 999 !important;   /* Hovered card breaks overlap */
+}
 
-/* Hand */
+/* Hand container: single row, no wrapping, centered */
 #hand {
-  display:flex;
-  flex-direction: row-reverse;
-  flex-wrap:wrap;
-  justify-content:center;
-  padding:10px;
+  display: flex;
+  flex-direction: row;       /* Left-to-right order */
+  flex-wrap: nowrap;         /* Force single line */
+  justify-content: center;
+  align-items: flex-end;
+  padding: 10px 20px;
+  overflow: visible;
 }
 
 /* Re-enable clicks on interactive children */
@@ -288,4 +297,17 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   box-shadow: 0 0 0 3px #7090ff inset, 0 0 12px #7090ff;
   cursor: crosshair;
   z-index: 6; /* Sits above normal tiles & fog */
+}
+
+
+/* ===== AP Zero Button Animation ===== */
+@keyframes inflate-deflate {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.20); } /* Inflate peak */
+  100% { transform: scale(1); }    /* Deflate back */
+}
+
+#btn-end-turn.pulse-ap-zero {
+  animation: inflate-deflate 0.3s ease-in-out forwards;
+  box-shadow: 0 0 14px rgba(240, 192, 80, 0.5); /* Subtle glow on trigger */
 }

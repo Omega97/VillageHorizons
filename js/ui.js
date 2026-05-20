@@ -76,30 +76,34 @@ function renderHand() {
  * Render all UI.
  */
 function renderAll() {
-
   const setText = (id, value) => {
-
     const el = document.getElementById(id);
-
-    if (el) {
-      el.textContent = value;
-    }
+    if (el) el.textContent = value;
   };
 
   setText('year', game.year);
   setText('citizens', game.citizens);
   setText('ap', game.ap);
-
   setText('food', game.food);
   setText('gold', game.gold);
   setText('wood', game.wood);
   setText('stone', game.stone);
-
   setText('deck-count', game.deck.deck.length);
+
+  // 👇 AP Zero Animation Trigger
+  const endTurnBtn = document.getElementById('btn-end-turn');
+  if (endTurnBtn) {
+    if (game.ap === 0 && !endTurnBtn.classList.contains('pulse-ap-zero')) {
+      endTurnBtn.classList.add('pulse-ap-zero');
+    } else if (game.ap > 0) {
+      endTurnBtn.classList.remove('pulse-ap-zero');
+    }
+  }
 
   renderBoard();
   renderHand();
 }
+
 
 /**
  * Updates the tile information panel.

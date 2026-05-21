@@ -10,7 +10,8 @@ const CARD_TEMPLATES = {
   Citizen: { name: "Citizen", effect: "+1 Citizen",   ap: 1, gold: 4, type: "other" },
   Draw_2:  { name: "Draw 2",  effect: "Draw 2 cards", ap: 1, gold: 5, type: "action" },
   Draw_3:  { name: "Draw 3",  effect: "Draw 3 cards", ap: 1, gold: 10, type: "action" },
-  Expand:  { name: "Expand",  effect: "Unlock 5 tiles", ap: 3, gold: 5, type: "action" }
+  Expand:  { name: "Expand",  effect: "Unlock 5 tiles", ap: 3, gold: 5, type: "action" },
+  Axe:  { name: "Axe",     effect: "Clear Woods", ap: 2, gold: 2, type: "action" },
   // todo add more later
 };
 

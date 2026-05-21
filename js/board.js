@@ -170,6 +170,16 @@ function renderHexGrid(board, container) {
     }
   }
 
+  // Compute valid Axe targets if card is selected
+  let axeTargets = new Set();
+  if (selectedCard && selectedCard.name === 'Axe') {
+    for (const [key, tile] of board.tiles.entries()) {
+      if (tile.owned && tile.type === 'Woods') {
+        axeTargets.add(key);
+      }
+    }
+  }
+
   for (let q = -s; q <= s; q++) {
     for (let r = -s; r <= s; r++) {
       if (Math.abs(r) > s || Math.abs(q) > s || Math.abs(q + r) > s) continue;
@@ -185,6 +195,7 @@ function renderHexGrid(board, container) {
 
       if (!isVisible) hex.classList.add('fogged');
       if (expandTargets.has(key)) hex.classList.add('expand-target');
+      if (axeTargets.has(key)) hex.classList.add('axe-target'); // axe
 
       if (isVisible && board.structures.has(key)) {
         const structType = board.structures.get(key);

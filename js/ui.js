@@ -44,7 +44,7 @@ function renderHand() {
     // Keep base .card class, remove dynamic texture-xxx class
     cardEl.className = 'card';
 
-    // 👈 Concatenate path dynamically
+    // Concatenate path dynamically
     cardEl.style.backgroundImage = `url('${CARD_ASSETS_PATH}card_${textureName}.png')`;
 
     cardEl.innerHTML = `
@@ -53,12 +53,13 @@ function renderHand() {
     `;
 
     cardEl.onclick = () => {
+
       // Add 'Expand' to placement-mode cards
-      if (['House', 'Field', 'Expand'].includes(cardName)) {
+      if (['House', 'Field', 'Expand', 'Axe'].includes(cardName)) {
         selectedCard = { name: cardName, index };
         document.querySelectorAll('.card').forEach(c => c.style.borderColor = '#d4a017');
         cardEl.style.borderColor = '#f4e99b';
-        renderBoard(); // 👈 Re-render board to show Expand highlights
+        renderBoard(); // Re-render board to show highlights
         return;
       }
 

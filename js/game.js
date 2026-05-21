@@ -1,7 +1,10 @@
 
-// Centralized hand size constant
+// Initial deck and hand size
 const HAND_SIZE = 5;
+const STARTING_DECK = ['Food', 'Food', 'Gold', 'Wood', 'Stone', 'Expand', 'Field', 'House', 'Draw_3', 'Citizen', 'Axe'];
 
+
+// ===== Game =====
 class Game {
   constructor() {
     // Initial values for resources
@@ -16,9 +19,7 @@ class Game {
     this.deck = new Deck();
 
     // Starting owned cards (initial cards, the player's permanent collection)
-    this.player_cards = [
-      'Food', 'Food', 'Gold', 'Wood', 'Stone', 'Expand', 'Field', 'House', 'Draw_3', 'Citizen'
-    ];
+    this.player_cards = STARTING_DECK
 
     // Manual initialization for Turn 1
     this._prepareTurn();
@@ -33,34 +34,50 @@ class Game {
   }
 
 
-    // Play a card
+  // Play a card
   playCard(cardName, q = null, r = null) {
     const card = CARD_TEMPLATES[cardName] || { ap: 1 };
 
-    // 🔒 PRE-VALIDATION: Structure placement rules (checked BEFORE spending AP)
+    // PRE-VALIDATION: Structure placement rules (checked BEFORE spending AP)
     if (['House', 'Field'].includes(cardName)) {
       if (q === null || r === null) return false;
 
       const tile = this.board.getTile(q, r);
 
-      // 1️⃣ Check ownership first
+      // Check ownership first
       if (!tile || !tile.owned) {
         alert(`⚠️ You do not own this tile! Expand your territory first.`);
         return false;
       }
 
-      // 2️⃣ Check terrain type second
+      // Check terrain type second
       if (tile.type !== 'Prairie') {
         alert(`⚠️ ${cardName} can only be built on Prairie tiles!`);
         return false;
       }
 
-      // 3️⃣ Check if tile is already occupied
+      // Check if tile is already occupied
       if (this.board.structures.has(`${q},${r}`)) {
         alert(`⚠️ This tile already has a structure!`);
         return false;
       }
+
     }
+
+    // PRE-VALIDATION: Axe card rules
+    if (cardName === 'Axe') {
+      if (q === null || r === null) return false;
+      const tile = this.board.getTile(q, r);
+      if (!tile || !tile.owned) {
+        alert(`⚠️ You do not own this tile!`);
+        return false;
+      }
+      if (tile.type !== 'Woods') {
+        alert(`⚠️ Axe can only be used on Woods tiles!`);
+        return false;
+      }
+    }
+
 
     // 💰 Spend AP only after all validation passes
     if (!this.spendAP(card.ap)) return false;
@@ -83,6 +100,13 @@ class Game {
     // Structure placement (already validated above)
     if (['House', 'Field'].includes(cardName)) {
       this.board.placeStructure(q, r, cardName);
+    }
+
+    // Axe effect: Convert Woods to Prairie & grant Wood
+    if (cardName === 'Axe') {
+      const tile = this.board.getTile(q, r);
+      tile.type = 'Prairie';
+      this.wood += 3;
     }
 
     // Move played card from hand to discard

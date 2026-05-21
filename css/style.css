@@ -1,5 +1,9 @@
 body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:#ddd; }
 
+
+/* ===== UI ===== */
+
+/* Game container*/
 #game-container {
   display: flex;
   flex-direction: column;
@@ -19,33 +23,8 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   flex-shrink: 0;  /* Prevents it from squishing on small screens */
 }
 
-/* Hex grid and background */
-.hex-grid {
-  position: relative;
-  flex: 1;
-  background: #254659; /* Actual background color */
-  overflow: visible; /* Prevent edge clipping */
-}
 
-/* Tile */
-.hex {
-  position: absolute;
-  width: 97px; /* tile size */
-  height: 84px;
-  background: #2a5c3d;
-  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  cursor: pointer;
-  border: 1px solid #1a3f2a;
-}
-
-/* stagger every other row to simulate hex grid */
-.hex.offset {
-  margin-left: 32px; /* half-width offset */
-}
+/* ===== Cards ===== */
 
 /* Card: flexible width, allows shrinking & overlapping */
 .card {
@@ -75,6 +54,41 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   z-index: 999 !important;  /* Hovered card breaks overlap */
 }
 
+/* Pointer Events Layering */
+#bottom-ui {
+  pointer-events: none; /* Default: pass clicks to map */
+}
+
+
+/* Expand Card Targets */
+.hex.expand-target {
+  box-shadow: 0 0 0 3px #7090ff inset, 0 0 12px #7090ff;
+  cursor: crosshair;
+  z-index: 6; /* Sits above normal tiles & fog */
+}
+
+/* Axe Card Targets */
+.hex.axe-target {
+  box-shadow: 0 0 0 3px #d97706 inset, 0 0 12px #d97706;
+  cursor: crosshair;
+  z-index: 6;
+}
+
+/* Explicit texture mappings for every card */
+.card.texture-food    { background-image: url('../assets/card_food.png'); }
+.card.texture-gold    { background-image: url('../assets/card_gold.png'); }
+.card.texture-wood    { background-image: url('../assets/card_wood.png'); }
+.card.texture-stone   { background-image: url('../assets/card_stone.png'); }
+.card.texture-house   { background-image: url('../assets/card_house.png'); }
+.card.texture-field   { background-image: url('../assets/card_field.png'); }
+.card.texture-citizen { background-image: url('../assets/card_citizen.png'); }
+.card.texture-draw_2  { background-image: url('../assets/card_draw_2.png'); }
+.card.texture-draw_3  { background-image: url('../assets/card_draw_3.png'); }
+.card.texture-expand  { background-image: url('../assets/card_expand.png'); }
+
+
+/* ===== Hand ===== */
+
 /* Hand container: single row, no wrapping, centered */
 #hand {
   display: flex;
@@ -86,10 +100,9 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   overflow: visible;
 }
 
-/* Re-enable clicks on interactive children */
-#hand, .card, .controls, .deck-pile, #deck-info {
-  pointer-events: auto;
-}
+
+/* ===== Deck ===== */
+
 
 /* keep deck info bottom-left */
 #bottom-ui {
@@ -131,12 +144,29 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   z-index: 10;
 }
 
-/* Pointer Events Layering */
-#bottom-ui {
-  pointer-events: none; /* Default: pass clicks to map */
+/* Re-enable clicks on interactive children */
+#hand, .card, .controls, .deck-pile, #deck-info {
+  pointer-events: auto;
 }
+
+/* Deck pile*/
 #hand, .card, .controls, .deck-pile, #deck-info {
   pointer-events: auto; /* Override: these elements receive clicks */
+}
+
+
+/* ===== Button ===== */
+
+/* AP Zero Button Animation */
+@keyframes inflate-deflate {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.20); } /* Inflate peak */
+  100% { transform: scale(1); }    /* Deflate back */
+}
+
+#btn-end-turn.pulse-ap-zero {
+  animation: inflate-deflate 0.5s ease-in-out forwards;
+  box-shadow: 0 0 14px rgba(240, 192, 80, 0.5); /* Subtle glow on trigger */
 }
 
 /* Round Card-Style End Turn Button */
@@ -167,6 +197,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   padding: 0;  /* Removes default browser button padding */
 }
 
+/* End-turn button hover */
 #btn-end-turn:hover {
   transform: translateY(-4px) scale(1.05);
   box-shadow: 0 12px 24px rgba(212, 160, 23, 0.4);
@@ -179,7 +210,25 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   box-shadow: 0 4px 10px rgba(0,0,0,0.5);
 }
 
-/* ===== Terrain Colors ===== */
+
+/* ===== Tiles ===== */
+
+/* Tile */
+.hex {
+  position: absolute;
+  width: 97px; /* tile size */
+  height: 84px;
+  background: #2a5c3d;
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  cursor: pointer;
+  border: 1px solid #1a3f2a;
+}
+
+/* Terrain Colors */
 .hex.prairie { background: #70c080; } /* Soft green */
 .hex.beach   { background: #f4e99b; } /* Sand yellow */
 .hex.sea      { background: #40a0f0; } /* Ocean blue */
@@ -191,10 +240,6 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   background-position: center;
   background-repeat: no-repeat;
 }
-
-/* Structure Background Overrides (MUST be after ALL terrain rules) */
-.hex.has-field { background-color: #e6c229; } /* Bright yellow */
-.hex.has-house { background-color: #70c080; } /* Prairie green */
 
 /* Woods tile */
 .hex.woods {
@@ -248,28 +293,32 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   background-image: url('../assets/board/forest.png');
 }
 
-
-/* Explicit texture mappings for every card */
-.card.texture-food    { background-image: url('../assets/card_food.png'); }
-.card.texture-gold    { background-image: url('../assets/card_gold.png'); }
-.card.texture-wood    { background-image: url('../assets/card_wood.png'); }
-.card.texture-stone   { background-image: url('../assets/card_stone.png'); }
-.card.texture-house   { background-image: url('../assets/card_house.png'); }
-.card.texture-field   { background-image: url('../assets/card_field.png'); }
-.card.texture-citizen { background-image: url('../assets/card_citizen.png'); }
-.card.texture-draw_2  { background-image: url('../assets/card_draw_2.png'); }
-.card.texture-draw_3  { background-image: url('../assets/card_draw_3.png'); }
-.card.texture-expand  { background-image: url('../assets/card_expand.png'); }
-
-.house-icon {
-  background-image: url('../assets/board/house.png');
+/* Mountain terrain base (color only) */
+.hex.mountain {
+  background-color: #6b7280; /* Neutral gray */
 }
 
-.field-icon {
-  background-image: url('../assets/board/wheat_field.png');
+/* Upright mountain icon */
+.mount-icon {
+  background-image: url('../assets/board/mountain.png');
 }
+
+/* Hex grid and background */
+.hex-grid {
+  position: relative;
+  flex: 1;
+  background: #254659; /* Actual background color */
+  overflow: visible; /* Prevent edge clipping */
+}
+
+/* Stagger every other row to simulate hex grid */
+.hex.offset {
+  margin-left: 32px; /* half-width offset */
+}
+
 
 /* ===== Fog of War ===== */
+
 .hex.fogged {
   background: #1a2a3a !important; /* Dark base matching UI */
   cursor: default;
@@ -283,32 +332,18 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   pointer-events: auto; /* Blocks clicks on fogged tiles */
 }
 
-/* Mountain terrain base (color only) */
-.hex.mountain {
-  background-color: #6b7280; /* Neutral gray */
+
+/* ===== Structures ===== */
+
+/* Structure Background Overrides (MUST be after ALL terrain rules) */
+.hex.has-field { background-color: #e6c229; } /* Bright yellow */
+.hex.has-house { background-color: #70c080; } /* Prairie green */
+
+
+.house-icon {
+  background-image: url('../assets/board/house.png');
 }
 
-/* Upright mountain icon */
-.mount-icon {
-  background-image: url('../assets/board/mountain.png');
-}
-
-/* Expand Card Targets */
-.hex.expand-target {
-  box-shadow: 0 0 0 3px #7090ff inset, 0 0 12px #7090ff;
-  cursor: crosshair;
-  z-index: 6; /* Sits above normal tiles & fog */
-}
-
-
-/* AP Zero Button Animation */
-@keyframes inflate-deflate {
-  0%   { transform: scale(1); }
-  50%  { transform: scale(1.20); } /* Inflate peak */
-  100% { transform: scale(1); }    /* Deflate back */
-}
-
-#btn-end-turn.pulse-ap-zero {
-  animation: inflate-deflate 0.5s ease-in-out forwards;
-  box-shadow: 0 0 14px rgba(240, 192, 80, 0.5); /* Subtle glow on trigger */
+.field-icon {
+  background-image: url('../assets/board/wheat_field.png');
 }

@@ -15,8 +15,8 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   gap:20px;
   font-size:1.1em;
   position: relative; /* Required for z-index to work */
-  z-index: 100;       /* Forces it above the hex grid */
-  flex-shrink: 0;     /* Prevents it from squishing on small screens */
+  z-index: 100;  /* Forces it above the hex grid */
+  flex-shrink: 0;  /* Prevents it from squishing on small screens */
 }
 
 /* Hex grid and background */
@@ -49,37 +49,37 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 /* Card: flexible width, allows shrinking & overlapping */
 .card {
-  flex: 0 1 120px;           /* Base width, shrinks proportionally when space runs out */
-  min-width: 100px;           /* Prevents unreadable squish */
+  flex: 0 1 120px;  /* Base width, shrinks proportionally when space runs out */
+  min-width: 100px;  /* Prevents unreadable squish */
   height: 160px;
   background: #3a2a1f;
   border: 2px solid #d4a017;
   padding: 8px;
   border-radius: 8px;
   cursor: pointer;
-  margin: 0 -6px;           /* Creates overlap when 9+ cards */
+  margin: 0 -6px;  /* Creates overlap when 9+ cards */
   text-align: center;
   vertical-align: top;
   background-size: cover;
   background-position: center;
   color: #ffffff;
   text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9), -1px -1px 3px rgba(0, 0, 0, 0.9);
-  position: relative;        /* Required for z-index stacking */
+  position: relative;  /* Required for z-index stacking */
   transition: all 0.2s ease;
 }
 
 /* Hover: pops out, expands spacing, always on top */
 .card:hover {
   transform: translateY(-20px) scale(1.1);
-  margin: 0 8px;             /* Pushes neighbors apart on hover */
-  z-index: 999 !important;   /* Hovered card breaks overlap */
+  margin: 0 8px; /* Pushes neighbors apart on hover */
+  z-index: 999 !important;  /* Hovered card breaks overlap */
 }
 
 /* Hand container: single row, no wrapping, centered */
 #hand {
   display: flex;
-  flex-direction: row;       /* Left-to-right order */
-  flex-wrap: nowrap;         /* Force single line */
+  flex-direction: row;  /* Left-to-right order */
+  flex-wrap: nowrap;  /* Force single line */
   justify-content: center;
   align-items: flex-end;
   padding: 10px 20px;
@@ -100,8 +100,8 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  z-index: 20;          /* Ensure hand floats above map */
-  pointer-events: none; /* Let clicks pass through empty areas to map */
+  z-index: 20;  /* Ensure hand floats above map */
+  pointer-events: none;  /* Let clicks pass through empty areas to map */
 }
 
 /* Deck info */
@@ -141,12 +141,12 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 /* Round Card-Style End Turn Button */
 #btn-end-turn {
-  position: fixed;       /* Detaches from #bottom-ui, locks to viewport */
+  position: fixed;  /* Detaches from #bottom-ui, locks to viewport */
   bottom: 20px;
   right: 20px;
   width: 70px;
   height: 70px;
-  border-radius: 50%;    /* Makes it perfectly round */
+  border-radius: 50%;  /* Makes it perfectly round */
   background: linear-gradient(145deg, #3a2a1f, #2a1a0f);
   border: 3px solid #d4a017;
   color: #f0c050;
@@ -164,7 +164,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   z-index: 30;
   pointer-events: auto;  /* Overrides #bottom-ui's pointer-events: none */
   transition: all 0.2s ease;
-  padding: 0;            /* Removes default browser button padding */
+  padding: 0;  /* Removes default browser button padding */
 }
 
 #btn-end-turn:hover {
@@ -182,7 +182,8 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 /* ===== Terrain Colors ===== */
 .hex.prairie { background: #70c080; } /* Soft green */
 .hex.beach   { background: #f4e99b; } /* Sand yellow */
-.hex.sea     { background: #40a0f0; } /* Ocean blue */
+.hex.sea      { background: #40a0f0; } /* Ocean blue */
+.hex.deep-sea { background: #2068b0; } /* Dark deep blue */
 .hex.woods   {
   background-color: #2e5e3f; /* Base forest green */
   background-image: url('../assets/board/tree.png');
@@ -199,7 +200,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 .hex.woods {
   background-color: #2e5e3f; /* Base forest green */
   background-image: url('../assets/board/tree.png');
-  background-size: 55%;      /* Scales tree to leave room for text */
+  background-size: 55%; /* Scales tree to leave room for text */
   background-position: center;
   background-repeat: no-repeat;
 }
@@ -207,16 +208,16 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 /* Tile info */
 #tile-info {
   position: absolute;
-  top: 0px;               /* Sits below the #top-bar  */
+  top: 0px;  /* Sits below the #top-bar  */
   right: 20px;
-  background: #1a2a3a;     /* Matches top-bar color  */
+  background: #1a2a3a;  /* Matches top-bar color  */
   border: 2px solid #d4a017; /* Matches card/button borders  */
   padding: 10px;
   border-radius: 8px;
-  color: #f0c050;          /* Matches end-turn button text  */
-  z-index: 110;            /* Higher than top-bar (100)  */
+  color: #f0c050;  /* Matches end-turn button text  */
+  z-index: 110;  /* Higher than top-bar (100)  */
   min-width: 120px;
-  pointer-events: none;    /* Clicks pass through to the map  */
+  pointer-events: none;  /* Clicks pass through to the map  */
   font-size: 0.9em;
 }
 
@@ -238,8 +239,8 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   background-repeat: no-repeat;
   background-position: center;
   transform: translate(-50%, -50%); /* Perfect centering on the coordinate */
-  pointer-events: none;             /* Clicks pass through to the hex below */
-  z-index: 10;                      /* Renders above hex tiles */
+  pointer-events: none;  /* Clicks pass through to the hex below */
+  z-index: 10;  /* Renders above hex tiles */
 }
 
 /* Tree specific texture */
@@ -292,7 +293,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   background-image: url('../assets/board/mountain.png');
 }
 
-/* Expand Card Targets  */
+/* Expand Card Targets */
 .hex.expand-target {
   box-shadow: 0 0 0 3px #7090ff inset, 0 0 12px #7090ff;
   cursor: crosshair;
@@ -300,7 +301,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 }
 
 
-/* ===== AP Zero Button Animation ===== */
+/* AP Zero Button Animation */
 @keyframes inflate-deflate {
   0%   { transform: scale(1); }
   50%  { transform: scale(1.20); } /* Inflate peak */
@@ -308,6 +309,6 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 }
 
 #btn-end-turn.pulse-ap-zero {
-  animation: inflate-deflate 0.3s ease-in-out forwards;
+  animation: inflate-deflate 0.5s ease-in-out forwards;
   box-shadow: 0 0 14px rgba(240, 192, 80, 0.5); /* Subtle glow on trigger */
 }

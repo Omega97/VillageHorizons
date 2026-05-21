@@ -10,16 +10,19 @@ const BOARD_SIZE = 20  // (tiny=5, small=10, medium=20, large=40)
 const noiseScale = 0.18;  // Lower = larger biomes (default = 0.18)
 const falloffPower = 1.30;  // Higher = sharper island edges (default = 1.30)
 const islandRadius = 1.40;  // Normalized island radius in [0, 1] (default = 1.40)
+
+// Elevations
 const mountainElevation = 0.65;  // default = 0.65
-const mountainWoods = 0.45;  // default = 0.45
-const mountainPrairie = 0.25;  // default = 0.25
-const mountainBeach = 0.20;  // default = 0.20
+const woodsElevation = 0.45;  // default = 0.45
+const prairieElevation = 0.25;  // default = 0.25
+const beachElevation = 0.20;  // default = 0.20
+const deepSeaElevation = 0.10; // Tiles below this become Deep Sea (default = 0.10)
 
 // ===== Camera angles configuration =====
 const CAMERA_AX = 0.9;  // (default = 0.9)
 const CAMERA_AY = 0.0;  // (default = 0.0)
-const CAMERA_AZ = 0.1;  // (default = 0.1)
-const CAMERA_ZOOM = 0.80;  // Camera zoom (default = 0.80)
+const CAMERA_AZ = 0.2;  // (default = 0.2) try also -0.2
+const CAMERA_ZOOM = 0.70;  // Camera zoom (default = 0.70)
 
 
 // ----------------------------------------------------------------
@@ -60,11 +63,12 @@ class Board {
         const elevation = n * falloff;
 
         // Map elevation to terrain types
-        let type = 'Sea';
+        let type = 'Deep Sea';  // Default to deepest water
         if (elevation > mountainElevation) type = 'Mountain';
-        else if (elevation > mountainWoods) type = 'Woods';
-        else if (elevation > mountainPrairie) type = 'Prairie';
-        else if (elevation > mountainBeach) type = 'Beach';
+        else if (elevation > woodsElevation) type = 'Woods';
+        else if (elevation > prairieElevation) type = 'Prairie';
+        else if (elevation > beachElevation) type = 'Beach';
+        else if (elevation > deepSeaElevation) type = 'Sea';
 
         this.tiles.set(`${q},${r}`, { type, owned: false, visible: false });
       }
@@ -152,7 +156,7 @@ function renderHexGrid(board, container) {
 
   const { m11, m12, m21, m22 } = getPerspectiveMatrix(CAMERA_AX, CAMERA_AY, CAMERA_AZ, CAMERA_ZOOM);
 
-  // 🌍 Compute valid Expand targets if card is selected
+  // Compute valid Expand targets if card is selected
   let expandTargets = new Set();
   if (selectedCard && selectedCard.name === 'Expand') {
     for (const [key, tile] of board.tiles.entries()) {
@@ -176,7 +180,7 @@ function renderHexGrid(board, container) {
       const hex = document.createElement('div');
       hex.className = 'hex';
 
-      const terrainType = isVisible ? tile.type.toLowerCase() : 'sea';
+      const terrainType = isVisible ? tile.type.toLowerCase().replace(/\s+/g, '-') : 'sea';
       hex.classList.add(terrainType);
 
       if (!isVisible) hex.classList.add('fogged');
@@ -211,7 +215,7 @@ function renderHexGrid(board, container) {
               const idx = game.deck.hand.indexOf('Expand');
               if (idx !== -1) game.deck.hand.splice(idx, 1);
               game.deck.discard.push('Expand');
-              selectedCard = null; // 👈 Critical: clear state
+              selectedCard = null;
               renderAll();
             } else {
               alert("Not enough AP to expand!");

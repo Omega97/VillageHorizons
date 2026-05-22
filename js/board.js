@@ -8,21 +8,23 @@ const FOW_RADIUS = 100
 // World generation hyperparameters
 const BOARD_SIZE = 20  // (tiny=5, small=10, medium=20, large=40)
 const noiseScale = 0.18;  // Lower = larger biomes (default = 0.18)
+const woodsNoiseScale = 0.35; // Controls patch size of woods clusters (default = 0.35)
 const falloffPower = 1.30;  // Higher = sharper island edges (default = 1.30)
 const islandRadius = 1.40;  // Normalized island radius in [0, 1] (default = 1.40)
 
 // Elevations
 const mountainElevation = 0.65;  // default = 0.65
-const woodsElevation = 0.45;  // default = 0.45
+const woodsElevation = 0.30;  // default = 0.30
 const prairieElevation = 0.25;  // default = 0.25
 const beachElevation = 0.20;  // default = 0.20
 const deepSeaElevation = 0.10; // Tiles below this become Deep Sea (default = 0.10)
+
 
 // ===== Camera angles configuration =====
 const CAMERA_AX = 0.9;  // (default = 0.9)
 const CAMERA_AY = 0.0;  // (default = 0.0)
 const CAMERA_AZ = 0.2;  // (default = 0.2) try also -0.2
-const CAMERA_ZOOM = 0.60;  // Camera zoom (default = 0.70)
+const CAMERA_ZOOM = 0.60;  // Camera zoom (default = 0.60)
 
 
 // ----------------------------------------------------------------
@@ -35,40 +37,45 @@ class Board {
     this.structures = new Map();
     this.visibleRadius = FOW_RADIUS;
     this.noise = createNoise(seed);
-    this.generateTerrain(BOARD_SIZE-1); // Matches board_size - 1 in renderer
+    this.woodsNoise = createNoise(seed + 999); // 👈 Separate noise map for Woods
+    this.generateTerrain(BOARD_SIZE-1);
     this.setupStartingArea();
   }
 
   /** Procedurally generates island → archipelago → ocean */
   generateTerrain(maxRadius) {
-
     for (let q = -maxRadius; q <= maxRadius; q++) {
       for (let r = -maxRadius; r <= maxRadius; r++) {
         if (Math.abs(q + r) > maxRadius) continue;
 
-        // Hex distance from center (0,0)
-        // const dist = hexDistance(q, r, 0, 0)
-        const dist = hexL2DistancePointy(q, r, 0, 0)
-
-        // Normalized distance
+        const dist = hexL2DistancePointy(q, r, 0, 0);
         const normalizedDist = dist / maxRadius / islandRadius;
-
-        // Radial falloff: 1.0 at center → 0.0 at map edge
         const falloff = Math.max(0, 1 - Math.pow(normalizedDist, falloffPower));
 
-        // Sample Perlin noise & normalize to [0, 1]
+        // Primary elevation map
         const n = (this.noise(q * noiseScale, r * noiseScale) + 1) / 2;
-
-        // Combine noise with falloff to shape the island
         const elevation = n * falloff;
 
-        // Map elevation to terrain types
-        let type = 'Deep Sea';  // Default to deepest water
-        if (elevation > mountainElevation) type = 'Mountain';
-        else if (elevation > woodsElevation) type = 'Woods';
-        else if (elevation > prairieElevation) type = 'Prairie';
-        else if (elevation > beachElevation) type = 'Beach';
-        else if (elevation > deepSeaElevation) type = 'Sea';
+        // 1️⃣ Base terrain assignment
+        let type = 'Deep Sea';
+        if (elevation > mountainElevation) {
+          type = 'Mountain';
+        } else if (elevation > prairieElevation) {
+          type = 'Prairie'; // Covers 0.25 → 0.65
+        } else if (elevation > beachElevation) {
+          type = 'Beach';
+        } else if (elevation > deepSeaElevation) {
+          type = 'Sea';
+        }
+
+        // 2️⃣ Conditionally replace Prairie with Woods
+        // Woods can only spawn if elevation > threshold, noise map allows it, AND base tile is Prairie
+        if (type === 'Prairie' && elevation > woodsElevation) {
+          const wVal = (this.woodsNoise(q * woodsNoiseScale, r * woodsNoiseScale) + 1) / 2;
+          if (wVal > 0.5) { // Threshold controls woods density/clumping
+            type = 'Woods';
+          }
+        }
 
         this.tiles.set(`${q},${r}`, { type, owned: false, visible: false });
       }

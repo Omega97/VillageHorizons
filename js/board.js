@@ -3,7 +3,7 @@
 const RANDOM_SEED = 42
 
 // FoW (default = 10)
-const FOW_RADIUS = 10
+const FOW_RADIUS = 100
 
 // World generation hyperparameters
 const BOARD_SIZE = 20  // (tiny=5, small=10, medium=20, large=40)
@@ -22,7 +22,7 @@ const deepSeaElevation = 0.10; // Tiles below this become Deep Sea (default = 0.
 const CAMERA_AX = 0.9;  // (default = 0.9)
 const CAMERA_AY = 0.0;  // (default = 0.0)
 const CAMERA_AZ = 0.2;  // (default = 0.2) try also -0.2
-const CAMERA_ZOOM = 0.70;  // Camera zoom (default = 0.70)
+const CAMERA_ZOOM = 0.60;  // Camera zoom (default = 0.70)
 
 
 // ----------------------------------------------------------------
@@ -86,7 +86,7 @@ class Board {
         tile.owned = true;
         tile.visible = true;
       }
-    this.tiles.set('0,-1', { type: 'Woods', owned: true, visible: true });
+    // this.tiles.set('0,-1', { type: 'Woods', owned: true, visible: true });
     });
 
     // Reveal surrounding area
@@ -94,6 +94,7 @@ class Board {
 
     // Place initial structures
     this.placeStructure(0, 0, 'House');
+    this.placeStructure(0, -1, 'Field');
     this.placeStructure(1, -1, 'Field');
   }
 

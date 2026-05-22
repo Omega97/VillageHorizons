@@ -26,15 +26,15 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 /* ===== Cards ===== */
 
-/* Card: flexible width, allows shrinking & overlapping */
+/* Card: flexible width, allows shrinking & overlapping (left-to-right) */
 .card {
   flex: 0 1 120px;  /* Base width, shrinks proportionally when space runs out */
-  min-width: 100px;  /* Prevents unreadable squish */
-  height: 160px;
+  min-width: 92px;  /* Prevents unreadable squish */
+  height: 135px;
   background: #3a2a1f;
   border: 2px solid #d4a017;
   padding: 8px;
-  border-radius: 8px;
+  border-radius: 9px;
   cursor: pointer;
   margin: 0 -6px;  /* Creates overlap when 9+ cards */
   text-align: center;
@@ -45,7 +45,11 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9), -1px -1px 3px rgba(0, 0, 0, 0.9);
   position: relative;  /* Required for z-index stacking */
   transition: all 0.2s ease;
+  margin-right: 0px;
+  margin-left: 0px;
+  z-index: 1;
 }
+.card:last-child { margin-right: 0; } /* Don't pull the right edge */
 
 /* Hover: pops out, expands spacing, always on top */
 .card:hover {
@@ -233,13 +237,6 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 .hex.beach   { background: #f4e99b; } /* Sand yellow */
 .hex.sea      { background: #40a0f0; } /* Ocean blue */
 .hex.deep-sea { background: #2068b0; } /* Dark deep blue */
-.hex.woods   {
-  background-color: #2e5e3f; /* Base forest green */
-  background-image: url('../assets/board/tree.png');
-  background-size: 55%;
-  background-position: center;
-  background-repeat: no-repeat;
-}
 
 /* Woods tile */
 .hex.woods {
@@ -338,6 +335,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 /* Structure Background Overrides (MUST be after ALL terrain rules) */
 .hex.has-field { background-color: #e6c229; } /* Bright yellow */
 .hex.has-house { background-color: #70c080; } /* Prairie green */
+/* .hex.placed    { border: 2px solid #d4a017; } */
 
 
 .house-icon {

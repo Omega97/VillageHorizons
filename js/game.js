@@ -1,7 +1,7 @@
 
 // Initial deck and hand size
 const HAND_SIZE = 5;
-const STARTING_DECK = ['Food', 'Food', 'Gold', 'Wood', 'Stone', 'Expand', 'Field', 'House', 'Draw_3', 'Citizen', 'Axe'];
+const STARTING_DECK = ['Food', 'Gold', 'Wood', 'Stone', 'Expand', 'Field', 'House', 'Draw_3', 'Citizen'];
 
 
 // ===== Game =====

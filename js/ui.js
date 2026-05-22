@@ -34,18 +34,21 @@ function renderHand() {
   if (!handEl) return;
   handEl.innerHTML = '';
 
-  game.deck.hand.forEach((cardName, index) => {
+  // 👇 Reverse the array so the LAST card drawn is rendered FIRST (on the left)
+  const reversedHand = [...game.deck.hand].reverse();
+
+  reversedHand.forEach((cardName, i) => {
+    const originalIndex = game.deck.hand.length - 1 - i; // Keep track of original position
     const cardData = CARD_TEMPLATES[cardName];
     if (!cardData) return;
 
     const textureName = getTextureName(cardName);
     const cardEl = document.createElement('div');
-
-    // Keep base .card class, remove dynamic texture-xxx class
     cardEl.className = 'card';
-
-    // Concatenate path dynamically
     cardEl.style.backgroundImage = `url('${CARD_ASSETS_PATH}card_${textureName}.png')`;
+
+    // 👇 Higher z-index for newer cards (which are now on the left)
+    cardEl.style.zIndex = originalIndex + 1;
 
     cardEl.innerHTML = `
       <strong>${cardName} (${cardData.ap})</strong><br>
@@ -53,17 +56,13 @@ function renderHand() {
     `;
 
     cardEl.onclick = () => {
-
-      // Add 'Expand' to placement-mode cards
       if (['House', 'Field', 'Expand', 'Axe'].includes(cardName)) {
-        selectedCard = { name: cardName, index };
+        selectedCard = { name: cardName, index: originalIndex };
         document.querySelectorAll('.card').forEach(c => c.style.borderColor = '#d4a017');
         cardEl.style.borderColor = '#f4e99b';
-        renderBoard(); // Re-render board to show highlights
+        renderBoard();
         return;
       }
-
-      // Clear any active selection before playing instant cards
       selectedCard = null;
       const success = game.playCard(cardName);
       if (success) renderAll();
@@ -72,6 +71,7 @@ function renderHand() {
     handEl.appendChild(cardEl);
   });
 }
+
 
 /**
  * Render all UI.

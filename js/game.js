@@ -72,8 +72,8 @@ class Game {
         alert(`⚠️ You do not own this tile!`);
         return false;
       }
-      if (tile.type !== 'Woods') {
-        alert(`⚠️ Axe can only be used on Woods tiles!`);
+      if (tile.type !== 'Woods' && tile.type !== 'Oak') {
+        alert(`⚠️ Axe can only be used on forest tiles (Woods or Oak)!`);
         return false;
       }
     }

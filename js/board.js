@@ -13,8 +13,9 @@ const falloffPower = 1.30;  // Higher = sharper island edges (default = 1.30)
 const islandRadius = 1.40;  // Normalized island radius in [0, 1] (default = 1.40)
 
 // Elevations
-const mountainElevation = 0.65;  // default = 0.65
+const mountainElevation = 0.62;  // default = 0.65
 const woodsElevation = 0.30;  // default = 0.30
+const oakElevation = 0.22;
 const prairieElevation = 0.25;  // default = 0.25
 const beachElevation = 0.20;  // default = 0.20
 const deepSeaElevation = 0.10; // Tiles below this become Deep Sea (default = 0.10)
@@ -23,7 +24,7 @@ const deepSeaElevation = 0.10; // Tiles below this become Deep Sea (default = 0.
 const CAMERA_AX = 0.9;  // (default = 0.9)
 const CAMERA_AY = 0.0;  // (default = 0.0)
 const CAMERA_AZ = 0.2;  // (default = 0.2) try also -0.2
-const CAMERA_ZOOM = 0.56;  // Camera zoom (default = 0.64)
+const CAMERA_ZOOM = 0.64;  // Camera zoom (default = 0.64)
 
 // Board Panning State
 const boardPan = {
@@ -75,12 +76,16 @@ class Board {
           type = 'Sea';
         }
 
-        // 2️⃣ Conditionally replace Prairie with Woods
+        // 2️⃣ Forest generation (two types)
         // Woods can only spawn if elevation > threshold, noise map allows it, AND base tile is Prairie
-        if (type === 'Prairie' && elevation > woodsElevation) {
+        if (type === 'Prairie') {
           const wVal = (this.woodsNoise(q * woodsNoiseScale, r * woodsNoiseScale) + 1) / 2;
-          if (wVal > 0.5) { // Threshold controls woods density/clumping
-            type = 'Woods';
+
+          if (elevation > woodsElevation && wVal > 0.5) {
+            type = 'Woods';           // Dark Spruce forest (higher elevation)
+          }
+          else if (elevation > oakElevation && wVal > 0.45) {
+            type = 'Oak';             // 👈 NEW: Lighter Oak forest (lower elevation)
           }
         }
 
@@ -196,7 +201,7 @@ function renderHexGrid(board, container) {
   let axeTargets = new Set();
   if (selectedCard && selectedCard.name === 'Axe') {
     for (const [key, tile] of board.tiles.entries()) {
-      if (tile.owned && tile.type === 'Woods') {
+      if (tile.owned && (tile.type === 'Woods' || tile.type === 'Oak')) {
         axeTargets.add(key);
       }
     }
@@ -277,11 +282,17 @@ function renderHexGrid(board, container) {
         const iconCenterY = centerY + transformedY;
         const iconTransform = `translate(-50%, -50%) scale(${CAMERA_ZOOM})`;
 
-        if (terrainType === 'woods') {
+        if (terrainType === 'woods' || terrainType === 'oak') {
           const tree = document.createElement('div');
           tree.className = 'tile-icon tree-icon';
-          tree.style.left = `${iconCenterX}px`; // ✅ Removed - halfW
-          tree.style.top = `${iconCenterY}px`;  // ✅ Removed - halfH
+
+          // Use different icon for Oak
+          if (terrainType === 'oak') {
+            tree.classList.add('oak-icon');
+          }
+
+          tree.style.left = `${iconCenterX}px`;
+          tree.style.top = `${iconCenterY}px`;
           tree.style.transform = iconTransform;
           container.appendChild(tree);
         }

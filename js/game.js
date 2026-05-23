@@ -34,34 +34,31 @@ class Game {
   }
 
 
-  // Play a card
+  // Play a card - now validates ALL costs (AP + resources)
   playCard(cardName, q = null, r = null) {
-    const card = CARD_TEMPLATES[cardName] || { ap: 1 };
+    const card = CARD_TEMPLATES[cardName];
+    if (!card) {
+      console.error(`Card not found: ${cardName}`);
+      return false;
+    }
 
-    // PRE-VALIDATION: Structure placement rules (checked BEFORE spending AP)
+    // PRE-VALIDATION: Structure placement rules
     if (['House', 'Field'].includes(cardName)) {
       if (q === null || r === null) return false;
 
       const tile = this.board.getTile(q, r);
-
-      // Check ownership first
       if (!tile || !tile.owned) {
         alert(`⚠️ You do not own this tile! Expand your territory first.`);
         return false;
       }
-
-      // Check terrain type second
       if (tile.type !== 'Prairie') {
         alert(`⚠️ ${cardName} can only be built on Prairie tiles!`);
         return false;
       }
-
-      // Check if tile is already occupied
       if (this.board.structures.has(`${q},${r}`)) {
         alert(`⚠️ This tile already has a structure!`);
         return false;
       }
-
     }
 
     // PRE-VALIDATION: Axe card rules
@@ -78,43 +75,82 @@ class Game {
       }
     }
 
+    // === Check resource costs BEFORE spending anything ===
+    if (!this.canAffordCard(card)) {
+      return false;
+    }
 
-    // 💰 Spend AP only after all validation passes
-    if (!this.spendAP(card.ap)) return false;
+    // Spend AP
+    if (!this.spendAP(card.ap)) {
+      alert(`Not enough AP! Need ${card.ap}`);
+      return false;
+    }
 
-    // ===== Simple resource cards =====
+    // Deduct resource costs
+    this.payCardCost(card);
+
+    // ===== Card effects =====
     if (cardName === 'Food') this.food += 3;
     if (cardName === 'Gold') this.gold += 2;
     if (cardName === 'Wood') this.wood += 1;
     if (cardName === 'Stone') this.stone += 1;
     if (cardName === 'Citizen') this.citizens++;
 
-    // Draw cards (only if deck has cards remaining)
-    if (cardName === 'Draw_2' && this.deck.deck.length > 0) {
-      this.deck.draw(2);
-    }
-    if (cardName === 'Draw_3' && this.deck.deck.length > 0) {
-      this.deck.draw(3);
-    }
+    // Draw cards
+    if (cardName === 'Draw_2' && this.deck.deck.length > 0) this.deck.draw(2);
+    if (cardName === 'Draw_3' && this.deck.deck.length > 0) this.deck.draw(3);
 
-    // Structure placement (already validated above)
+    // Structure placement
     if (['House', 'Field'].includes(cardName)) {
       this.board.placeStructure(q, r, cardName);
     }
 
-    // Axe effect: Convert Woods to Prairie & grant Wood
+    // Axe effect
     if (cardName === 'Axe') {
       const tile = this.board.getTile(q, r);
       tile.type = 'Prairie';
       this.wood += 3;
     }
 
-    // Move played card from hand to discard
+    // Move card to discard
     const idx = this.deck.hand.indexOf(cardName);
     if (idx !== -1) {
       this.deck.discard.push(this.deck.hand.splice(idx, 1)[0]);
     }
+
     return true;
+  }
+
+  /** Check if player can afford card's resource costs */
+  canAffordCard(card) {
+    const cost = card.cost || {};
+
+    if ((cost.food || 0) > this.food) {
+      alert(`Not enough Food! Need ${cost.food}`);
+      return false;
+    }
+    if ((cost.gold || 0) > this.gold) {
+      alert(`Not enough Gold! Need ${cost.gold}`);
+      return false;
+    }
+    if ((cost.wood || 0) > this.wood) {
+      alert(`Not enough Wood! Need ${cost.wood}`);
+      return false;
+    }
+    if ((cost.stone || 0) > this.stone) {
+      alert(`Not enough Stone! Need ${cost.stone}`);
+      return false;
+    }
+    return true;
+  }
+
+  /** Deduct resource costs from player */
+  payCardCost(card) {
+    const cost = card.cost || {};
+    if (cost.food) this.food -= cost.food;
+    if (cost.gold) this.gold -= cost.gold;
+    if (cost.wood) this.wood -= cost.wood;
+    if (cost.stone) this.stone -= cost.stone;
   }
 
 

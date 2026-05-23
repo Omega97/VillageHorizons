@@ -39,7 +39,7 @@ function renderHand() {
 
   reversedHand.forEach((cardName, i) => {
     const originalIndex = game.deck.hand.length - 1 - i; // Keep track of original position
-    const cardData = CARD_TEMPLATES[cardName];
+    const cardData = CARD_TEMPLATES[cardName] || { ap: 1, effect: '' };
     if (!cardData) return;
 
     const textureName = getTextureName(cardName);

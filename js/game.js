@@ -1,9 +1,3 @@
-
-// Initial deck and hand size
-const HAND_SIZE = 5;
-const STARTING_DECK = ['Food', 'Gold', 'Wood', 'Stone', 'Expand', 'Field', 'House', 'Draw_3', 'Citizen'];
-
-
 // ===== Game =====
 class Game {
   constructor() {
@@ -15,11 +9,12 @@ class Game {
     this.gold = 0;
     this.wood = 0;
     this.stone = 0;
+
     this.board = new Board();
     this.deck = new Deck();
 
-    // Starting owned cards (initial cards, the player's permanent collection)
-    this.player_cards = STARTING_DECK
+    // Use data loaded from JSON
+    this.player_cards = [...STARTING_DECK];
 
     // Manual initialization for Turn 1
     this._prepareTurn();
@@ -32,7 +27,6 @@ class Game {
     }
     return false;
   }
-
 
   // Play a card - now validates ALL costs (AP + resources)
   playCard(cardName, q = null, r = null) {
@@ -124,7 +118,6 @@ class Game {
   /** Check if player can afford card's resource costs */
   canAffordCard(card) {
     const cost = card.cost || {};
-
     if ((cost.food || 0) > this.food) {
       alert(`Not enough Food! Need ${cost.food}`);
       return false;
@@ -152,7 +145,6 @@ class Game {
     if (cost.wood) this.wood -= cost.wood;
     if (cost.stone) this.stone -= cost.stone;
   }
-
 
   /**
    * Centralized turn preparation:

@@ -302,10 +302,15 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 /* Hex grid and background */
 .hex-grid {
-  position: relative;
-  flex: 1;
-  background: #254659; /* Actual background color */
-  overflow: visible; /* Prevent edge clipping */
+  position: absolute;
+  top: 0; left: 0;
+  transform-origin: 0 0; /* Critical: ensures translate() moves exactly 1:1 */
+  will-change: transform;  /* GPU acceleration for smooth panning */
+}
+
+/* Cursor grabs */
+.hex-grid:active {
+  cursor: grabbing;
 }
 
 /* Stagger every other row to simulate hex grid */

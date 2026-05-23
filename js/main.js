@@ -4,6 +4,10 @@ window.onload = () => {
   game = new Game();
   renderAll();
 
+  // Initialize panning on the inner board container
+  const boardEl = document.getElementById('board');
+  if (boardEl) initBoardPanning(boardEl);
+
   // DECK CLICK → Draw 1 card (-1 AP)
   document.getElementById('deck-pile').onclick = () => {
     // Can only draw if there are ANY cards left in the deck

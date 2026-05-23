@@ -19,12 +19,19 @@ const prairieElevation = 0.25;  // default = 0.25
 const beachElevation = 0.20;  // default = 0.20
 const deepSeaElevation = 0.10; // Tiles below this become Deep Sea (default = 0.10)
 
-
-// ===== Camera angles configuration =====
+// Camera angles configuration
 const CAMERA_AX = 0.9;  // (default = 0.9)
 const CAMERA_AY = 0.0;  // (default = 0.0)
 const CAMERA_AZ = 0.2;  // (default = 0.2) try also -0.2
 const CAMERA_ZOOM = 0.60;  // Camera zoom (default = 0.60)
+
+// Board Panning State
+const boardPan = {
+  x: 0, y: 0,
+  isDragging: false,
+  hasMoved: false,
+  startX: 0, startY: 0
+};
 
 
 // ----------------------------------------------------------------
@@ -159,8 +166,14 @@ function renderHexGrid(board, container) {
   const board_size = BOARD_SIZE;
   const s = board_size - 1;
   const tile_distance = 51;
-  const offsetX = container.clientWidth / 2 - 50;
-  const offsetY = container.clientHeight / 2 - 100;
+
+  const halfW = 48.5; // Half of hex width (97px / 2)
+  const halfH = 42;   // Half of hex height (84px / 2)
+
+  // Use the viewport size, NOT the transformed board layer
+  const viewport = document.getElementById('board-viewport');
+  const centerX = viewport.clientWidth / 2;
+  const centerY = viewport.clientHeight / 2;
 
   const { m11, m12, m21, m22 } = getPerspectiveMatrix(CAMERA_AX, CAMERA_AY, CAMERA_AZ, CAMERA_ZOOM);
 
@@ -215,8 +228,10 @@ function renderHexGrid(board, container) {
       const transformedX = (m11 * pixel.x) + (m12 * pixel.y);
       const transformedY = (m21 * pixel.x) + (m22 * pixel.y);
 
-      hex.style.left = `${offsetX + transformedX}px`;
-      hex.style.top = `${offsetY + transformedY}px`;
+      // Camera location
+      hex.style.left = `${centerX + transformedX - halfW}px`;
+      hex.style.top = `${centerY + transformedY - halfH}px`;
+
       hex.style.transform = `matrix(${m11}, ${m21}, ${m12}, ${m22}, 0, 0)`;
       hex.style.transformOrigin = 'center';
       hex.innerHTML = '';
@@ -224,6 +239,8 @@ function renderHexGrid(board, container) {
       // Click handler
       hex.onclick = () => {
         if (!isVisible) return;
+        if (boardPan.hasMoved) return; // Ignore if we just panned
+
         updateTileInfoDisplay(q, r);
 
         // EXPAND CARD LOGIC
@@ -252,21 +269,26 @@ function renderHexGrid(board, container) {
       container.appendChild(hex);
 
       // Overlays (only render if tile is visible)
+      // Overlays (only render if tile is visible)
       if (isVisible) {
+        // translate(-50%, -50%) handles centering, so we pass the EXACT center coordinates
+        const iconCenterX = centerX + transformedX;
+        const iconCenterY = centerY + transformedY;
         const iconTransform = `translate(-50%, -50%) scale(${CAMERA_ZOOM})`;
+
         if (terrainType === 'woods') {
           const tree = document.createElement('div');
           tree.className = 'tile-icon tree-icon';
-          tree.style.left = `${offsetX + transformedX + 48.5}px`;
-          tree.style.top = `${offsetY + transformedY + 42}px`;
+          tree.style.left = `${iconCenterX}px`; // ✅ Removed - halfW
+          tree.style.top = `${iconCenterY}px`;  // ✅ Removed - halfH
           tree.style.transform = iconTransform;
           container.appendChild(tree);
         }
         if (terrainType === 'mountain') {
           const mountain = document.createElement('div');
           mountain.className = 'tile-icon mount-icon';
-          mountain.style.left = `${offsetX + transformedX + 48.5}px`;
-          mountain.style.top = `${offsetY + transformedY + 42}px`;
+          mountain.style.left = `${iconCenterX}px`;
+          mountain.style.top = `${iconCenterY}px`;
           mountain.style.transform = iconTransform;
           container.appendChild(mountain);
         }
@@ -276,12 +298,13 @@ function renderHexGrid(board, container) {
           icon.className = 'tile-icon';
           if (structType === 'House') icon.classList.add('house-icon');
           if (structType === 'Field') icon.classList.add('field-icon');
-          icon.style.left = `${offsetX + transformedX + 48.5}px`;
-          icon.style.top = `${offsetY + transformedY + 42}px`;
+          icon.style.left = `${iconCenterX}px`;
+          icon.style.top = `${iconCenterY}px`;
           icon.style.transform = iconTransform;
           container.appendChild(icon);
         }
       }
+
     }
   }
 }
@@ -300,4 +323,37 @@ function tryPlaceStructure(q, r) {
     // Validation failed. playCard() already showed the specific error.
     selectedCard = null;
   }
+}
+
+
+// Panning
+function initBoardPanning(container) {
+  container.style.transform = 'translate3d(0, 0, 0)'; // Initialize GPU layer
+
+  container.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    boardPan.isDragging = true;
+    boardPan.hasMoved = false;
+    boardPan.startX = e.clientX - boardPan.x;
+    boardPan.startY = e.clientY - boardPan.y;
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!boardPan.isDragging) return;
+    const newX = e.clientX - boardPan.startX;
+    const newY = e.clientY - boardPan.startY;
+
+    if (Math.abs(newX - boardPan.x) > 2 || Math.abs(newY - boardPan.y) > 2) {
+      boardPan.hasMoved = true;
+      boardPan.x = newX;
+      boardPan.y = newY;
+      container.style.transform = `translate3d(${boardPan.x}px, ${boardPan.y}px, 0)`;
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    boardPan.isDragging = false;
+    boardPan.hasMoved = false;
+  });
 }

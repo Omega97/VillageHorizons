@@ -3,12 +3,12 @@
 const RANDOM_SEED = 42
 
 // FoW (default = 10)
-const FOW_RADIUS = 100
+const FOW_RADIUS = 999
 
 // World generation hyperparameters
 const BOARD_SIZE = 20  // (tiny=5, small=10, medium=20, large=40)
 const noiseScale = 0.18;  // Lower = larger biomes (default = 0.18)
-const woodsNoiseScale = 0.35; // Controls patch size of woods clusters (default = 0.35)
+const woodsNoiseScale = 0.33; // Controls patch size of woods clusters (default = 0.33)
 const falloffPower = 1.30;  // Higher = sharper island edges (default = 1.30)
 const islandRadius = 1.40;  // Normalized island radius in [0, 1] (default = 1.40)
 
@@ -23,7 +23,7 @@ const deepSeaElevation = 0.10; // Tiles below this become Deep Sea (default = 0.
 const CAMERA_AX = 0.9;  // (default = 0.9)
 const CAMERA_AY = 0.0;  // (default = 0.0)
 const CAMERA_AZ = 0.2;  // (default = 0.2) try also -0.2
-const CAMERA_ZOOM = 0.60;  // Camera zoom (default = 0.60)
+const CAMERA_ZOOM = 0.56;  // Camera zoom (default = 0.64)
 
 // Board Panning State
 const boardPan = {
@@ -173,7 +173,8 @@ function renderHexGrid(board, container) {
   // Use the viewport size, NOT the transformed board layer
   const viewport = document.getElementById('board-viewport');
   const centerX = viewport.clientWidth / 2;
-  const centerY = viewport.clientHeight / 2;
+  const cameraVerticalOffset = 45   // camera offset (default = 45)
+  const centerY = viewport.clientHeight / 2 - cameraVerticalOffset;
 
   const { m11, m12, m21, m22 } = getPerspectiveMatrix(CAMERA_AX, CAMERA_AY, CAMERA_AZ, CAMERA_ZOOM);
 

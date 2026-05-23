@@ -3,63 +3,63 @@ let CARD_TEMPLATES = {};
 let STARTING_DECK = [];
 let HAND_SIZE = 5;
 
-// Load cards and configuration from JSON
+// Load cards with better performance
 async function loadCards() {
   try {
-    const response = await fetch('assets/data/cards.json');
-    if (!response.ok) throw new Error('Failed to fetch cards.json');
+    // Add cache control for development
+    const response = await fetch('assets/data/cards.json', {
+      cache: 'no-store'  // or 'default' for production
+    });
+
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
     const data = await response.json();
 
-    // Load card templates
+    // Load cards
     CARD_TEMPLATES = {};
     data.cards.forEach(card => {
       CARD_TEMPLATES[card.id] = {
         name: card.name,
         effect: card.effect,
         ap: card.ap,
-        gold: card.gold,           // market cost
+        gold: card.gold,
         type: card.type,
-        cost: card.cost || {}      // play cost (resources)
+        cost: card.cost || {}
       };
     });
 
-    // Load game configuration
     STARTING_DECK = data.startingDeck || [];
     HAND_SIZE = data.handSize || 5;
 
-    console.log(`✅ Cards loaded: ${Object.keys(CARD_TEMPLATES).length} cards`);
-    console.log(`✅ Starting deck: ${STARTING_DECK.length} cards | Hand size: ${HAND_SIZE}`);
+    console.log(`✅ Cards loaded: ${Object.keys(CARD_TEMPLATES).length}`);
     return true;
   } catch (e) {
     console.error('Failed to load cards.json:', e);
-    alert('❌ Failed to load card database! Check console for details.');
+    alert('Failed to load card database!');
     return false;
   }
 }
 
 // ====================== GAME INITIALIZATION ======================
 window.onload = async () => {
-  // Load data before creating the game
-  const loaded = await loadCards();
-  if (!loaded) {
-    console.error("Game initialization aborted due to missing card data.");
-    return;
-  }
+  const startTime = performance.now();
 
-  // Initialize game (this will use STARTING_DECK and HAND_SIZE from JSON)
+  const loaded = await loadCards();
+  if (!loaded) return;
+
+  // Game initialization
   game = new Game();
   renderAll();
 
-  // Initialize board panning
+  // Initialize panning
   const boardEl = document.getElementById('board');
   if (boardEl) initBoardPanning(boardEl);
 
-  // Deck click → Draw 1 card (costs 1 AP)
+  // Deck handler
   const deckPile = document.getElementById('deck-pile');
   if (deckPile) {
     deckPile.onclick = () => {
-      if (game.deck.deck.length === 0) {
+      if (!game || game.deck.deck.length === 0) {
         alert("No cards left in the deck to draw!");
         return;
       }
@@ -72,16 +72,15 @@ window.onload = async () => {
     };
   }
 
-  // End Turn button
+  // End Turn
   const endTurnBtn = document.getElementById('btn-end-turn');
   if (endTurnBtn) {
     endTurnBtn.onclick = () => {
-      selectedCard = null;  // Clear any placement mode
-      if (game.endTurn()) {
-        renderAll();
-      }
+      selectedCard = null;
+      if (game.endTurn()) renderAll();
     };
   }
 
-  console.log("🎮 Village Horizons initialized successfully!");
+  const loadTime = (performance.now() - startTime).toFixed(1);
+  console.log(`🎮 Game initialized in ${loadTime}ms`);
 };

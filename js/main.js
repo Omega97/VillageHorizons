@@ -1,21 +1,21 @@
+
 // ====================== GLOBAL GAME DATA ======================
 let CARD_TEMPLATES = {};
 let STARTING_DECK = [];
 let HAND_SIZE = 5;
 
-// Load cards with better performance
+// Load cards and configuration from JSON
 async function loadCards() {
   try {
-    // Add cache control for development
     const response = await fetch('assets/data/cards.json', {
-      cache: 'no-store'  // or 'default' for production
+      cache: 'no-store'   // Remove or change to 'default' for production
     });
 
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
     const data = await response.json();
 
-    // Load cards
+    // Load card templates
     CARD_TEMPLATES = {};
     data.cards.forEach(card => {
       CARD_TEMPLATES[card.id] = {
@@ -31,11 +31,11 @@ async function loadCards() {
     STARTING_DECK = data.startingDeck || [];
     HAND_SIZE = data.handSize || 5;
 
-    console.log(`✅ Cards loaded: ${Object.keys(CARD_TEMPLATES).length}`);
+    console.log(`✅ Cards loaded: ${Object.keys(CARD_TEMPLATES).length} cards`);
     return true;
   } catch (e) {
     console.error('Failed to load cards.json:', e);
-    alert('Failed to load card database!');
+    alert('❌ Failed to load card database! Check console.');
     return false;
   }
 }
@@ -47,15 +47,13 @@ window.onload = async () => {
   const loaded = await loadCards();
   if (!loaded) return;
 
-  // Game initialization
   game = new Game();
   renderAll();
 
-  // Initialize panning
   const boardEl = document.getElementById('board');
   if (boardEl) initBoardPanning(boardEl);
 
-  // Deck handler
+  // Deck click handler
   const deckPile = document.getElementById('deck-pile');
   if (deckPile) {
     deckPile.onclick = () => {
@@ -72,15 +70,17 @@ window.onload = async () => {
     };
   }
 
-  // End Turn
+  // End Turn handler
   const endTurnBtn = document.getElementById('btn-end-turn');
   if (endTurnBtn) {
     endTurnBtn.onclick = () => {
       selectedCard = null;
-      if (game.endTurn()) renderAll();
+      if (game.endTurn()) {
+        renderAll();
+      }
     };
   }
 
   const loadTime = (performance.now() - startTime).toFixed(1);
-  console.log(`🎮 Game initialized in ${loadTime}ms`);
+  console.log(`🎮 Village Horizons initialized in ${loadTime}ms`);
 };

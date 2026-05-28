@@ -2,8 +2,8 @@
 // Random seed
 const RANDOM_SEED = 42
 
-// FoW (default = 10)
-const FOW_RADIUS = 999
+// FoW (set to -1 to disable Fog of War completely and improve loading speed)
+const FOW_RADIUS = -1;
 
 // World generation hyperparameters
 const BOARD_SIZE = 20  // (tiny=5, small=10, medium=20, large=40)
@@ -126,11 +126,26 @@ class Board {
       this.tiles.set(key, tile);
     }
     tile.owned = true;
-    this.revealRadius(q, r, this.visibleRadius);
+
+    // Only reveal if FoW is active
+    if (this.visibleRadius >= 0) {
+      this.revealRadius(q, r, this.visibleRadius);
+    } else {
+      tile.visible = true;
+    }
   }
 
   /** Sets visible=true for all tiles within hex distance <= radius */
   revealRadius(cx, cy, radius) {
+    // Special case: -1 means "reveal everything" (no fog of war)
+    if (radius < 0) {
+      for (const [key, tile] of this.tiles.entries()) {
+        tile.visible = true;
+      }
+      return;
+    }
+
+    // Normal limited reveal
     for (let q = cx - radius; q <= cx + radius; q++) {
       for (let r = cy - radius; r <= cy + radius; r++) {
         if (hexDistance(cx, cy, q, r) <= radius) {

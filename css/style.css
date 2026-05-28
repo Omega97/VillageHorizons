@@ -29,7 +29,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 /* Card: flexible width, allows shrinking & overlapping (left-to-right) */
 .card {
   flex: 0 1 120px;  /* Base width, shrinks proportionally when space runs out */
-  min-width: 92px;  /* Prevents unreadable squish */
+  min-width: 92px;
   height: 135px;
   background: #3a2a1f;
   border: 2px solid #d4a017;
@@ -363,4 +363,122 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 .field-icon {
   background-image: url('../assets/board/wheat_field.png');
+}
+
+/* ====================== MARKET PHASE ====================== */
+
+#market-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.88);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+#market-modal {
+  background: #9c2a2a;           /* Strong red as requested */
+  border: 6px solid #f0c050;
+  border-radius: 20px;
+  width: 92%;
+  max-width: 1100px;
+  max-height: 88vh;
+  padding: 30px 25px;
+  color: #fff;
+  box-shadow: 0 0 50px rgba(240, 192, 80, 0.7);
+  overflow-y: auto;
+  text-align: center;
+}
+
+#market-modal h2 {
+  text-align: center;
+  margin-bottom: 25px;
+  font-size: 2.3em;
+  text-shadow: 3px 3px 6px rgba(0,0,0,0.6);
+  color: #ffdd99;
+}
+
+.market-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.market-card {
+  background: #3a2a1f;
+  border: 3px solid #d4a017;
+  border-radius: 12px;
+  padding: 15px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  height: 190px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.market-card:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 25px #f0c050;
+}
+
+.market-card .name {
+  font-size: 1.35em;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.market-card .cost {
+  color: #f0c050;
+  font-size: 1.15em;
+  font-weight: bold;
+}
+
+.market-card .effect {
+  font-size: 0.95em;
+  line-height: 1.35;
+  opacity: 0.95;
+}
+
+#market-remove-slot {
+  background: #2a1a1a;
+  border: 3px dashed #ff6666;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35em;
+  font-weight: bold;
+  color: #ffaaaa;
+  height: 190px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+#market-remove-slot:hover {
+  background: #3a2a2a;
+  border-style: solid;
+  transform: scale(1.05);
+}
+
+#btn-continue-market {
+  display: block;
+  margin: 20px auto 10px;
+  padding: 16px 50px;
+  font-size: 1.4em;
+  background: #1a2a1a;
+  color: #f0c050;
+  border: 4px solid #d4a017;
+  border-radius: 50px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#btn-continue-market:hover {
+  background: #2a3a2a;
+  transform: scale(1.05);
 }

@@ -172,7 +172,7 @@ class Game {
     this.ap = this.citizens;
   }
 
-  // ===== UPKEEP PHASE =====
+  // ===== UPKEEP + MARKET PHASE =====
   endTurn() {
 
     // 1. Passive income from structures (HARVEST FIRST)
@@ -184,7 +184,7 @@ class Game {
     this.food += extraFood;
     this.gold += extraGold;
 
-    // 2. Food consumption & starvation (CONSUME SECOND)
+    // 2. Food consumption & starvation
     const foodConsumed = this.citizens;
     this.food -= this.citizens;
     if (this.food < 0) {
@@ -194,13 +194,13 @@ class Game {
       if (this.citizens > 0) {
         alert(`⚠️ Food shortage! ${starvedCount} villager(s) starved to death.`);
       } else {
-        alert("🏚️ Game Over! All your villagers have starved and your village has perished.");
+        alert("🏚️ Game Over! All your villagers have starved.");
         location.reload();
         return false;
       }
     }
 
-    // Upkeep report (updated to match chronological order)
+    // Upkeep report
     alert(
       `📋 YEAR ${this.year} UPKEEP REPORT:\n` +
       `• Fields harvested: +${extraFood} Food\n` +
@@ -208,14 +208,19 @@ class Game {
       `• Villagers consumed: -${foodConsumed} Food`
     );
 
-    // 3. Advance year
+    // Advance year
     this.year++;
 
-    // 4. Prepare next turn (scratches hand, rebuilds deck, shuffles, draws free hand)
-    this._prepareTurn();
+    // === Market Phase ===
+    if (typeof showMarket === 'function') {
+      showMarket();
+    } else {
+      // Fallback if UI not ready
+      this._prepareTurn();
+      renderAll();
+    }
 
     return true;
-
   }
 
 }

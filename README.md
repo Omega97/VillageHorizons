@@ -18,7 +18,7 @@ The game is divided in turns (years), and every turn is divided in phases:
 
 ## The UI
 
-The board is a *procedurally generated* hexagonal grid, and the user can see it from above at an angle (like Civ). The tiles are: 
+The board is a *procedurally generated* hexagonal grid, and the user can see it from above at an angle (like *Civilization*). The tiles are: 
 - Prairie 
 - Beach 
 - Sea 

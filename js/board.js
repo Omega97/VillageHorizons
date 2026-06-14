@@ -45,7 +45,7 @@ class Board {
     this.structures = new Map();
     this.visibleRadius = FOW_RADIUS;
     this.noise = createNoise(seed);
-    this.woodsNoise = createNoise(seed + 999); // 👈 Separate noise map for Woods
+    this.woodsNoise = createNoise(seed + 999); // Separate noise map for Woods clusters
     this.generateTerrain(BOARD_SIZE-1);
     this.setupStartingArea();
   }
@@ -85,7 +85,7 @@ class Board {
             type = 'Woods';           // Dark Spruce forest (higher elevation)
           }
           else if (elevation > oakElevation && wVal > 0.45) {
-            type = 'Oak';             // 👈 NEW: Lighter Oak forest (lower elevation)
+            type = 'Oak';             // Lighter Oak forest (lower elevation)
           }
         }
 
@@ -105,7 +105,6 @@ class Board {
         tile.owned = true;
         tile.visible = true;
       }
-    // this.tiles.set('0,-1', { type: 'Woods', owned: true, visible: true });
     });
 
     // Reveal surrounding area
@@ -289,7 +288,6 @@ function renderHexGrid(board, container) {
 
       container.appendChild(hex);
 
-      // Overlays (only render if tile is visible)
       // Overlays (only render if tile is visible)
       if (isVisible) {
         // translate(-50%, -50%) handles centering, so we pass the EXACT center coordinates

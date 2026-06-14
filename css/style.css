@@ -78,19 +78,6 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   z-index: 6;
 }
 
-/* Explicit texture mappings for every card */
-.card.texture-food    { background-image: url('../assets/card_food.png'); }
-.card.texture-gold    { background-image: url('../assets/card_gold.png'); }
-.card.texture-wood    { background-image: url('../assets/card_wood.png'); }
-.card.texture-stone   { background-image: url('../assets/card_stone.png'); }
-.card.texture-house   { background-image: url('../assets/card_house.png'); }
-.card.texture-field   { background-image: url('../assets/card_field.png'); }
-.card.texture-citizen { background-image: url('../assets/card_citizen.png'); }
-.card.texture-draw_2  { background-image: url('../assets/card_draw_2.png'); }
-.card.texture-draw_3  { background-image: url('../assets/card_draw_3.png'); }
-.card.texture-expand  { background-image: url('../assets/card_expand.png'); }
-
-
 /* ===== Hand ===== */
 
 /* Hand container: single row, no wrapping, centered */
@@ -121,13 +108,6 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   pointer-events: none;  /* Let clicks pass through empty areas to map */
 }
 
-/* Deck info */
-#deck-info {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-}
-
 /* Deck pile */
 .deck-pile {
   position: absolute;
@@ -149,13 +129,8 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 }
 
 /* Re-enable clicks on interactive children */
-#hand, .card, .controls, .deck-pile, #deck-info {
+#hand, .card, .controls, .deck-pile {
   pointer-events: auto;
-}
-
-/* Deck pile*/
-#hand, .card, .controls, .deck-pile, #deck-info {
-  pointer-events: auto; /* Override: these elements receive clicks */
 }
 
 

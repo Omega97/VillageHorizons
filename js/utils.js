@@ -8,10 +8,6 @@ function hexToPixel(q, r, size = 35) {
   return {x, y};
 }
 
-function randInt(min, max) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
 /**
  * Calculates the 2x2 matrix for 3D rotations (X, Y, Z) projected orthographically to 2D + zoom.
  * @param {number} ax - Rotation around X axis (radians)

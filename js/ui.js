@@ -13,6 +13,22 @@ function getTextureName(cardName) {
 }
 
 /**
+ * Build a card element matching the city-building hand style.
+ */
+function createHandStyleCard(cardId) {
+  const cardData = CARD_TEMPLATES[cardId] || { name: cardId, ap: 1, effect: '' };
+  const textureName = getTextureName(cardId);
+  const cardEl = document.createElement('div');
+  cardEl.className = 'card';
+  cardEl.style.backgroundImage = `url('${CARD_ASSETS_PATH}card_${textureName}.png')`;
+  cardEl.innerHTML = `
+    <strong>${cardData.name} (${cardData.ap})</strong><br>
+    <small>${cardData.effect}</small>
+  `;
+  return cardEl;
+}
+
+/**
  * Render the hexagonal board.
  */
 function renderBoard() {
@@ -36,19 +52,8 @@ function renderHand() {
 
   reversedHand.forEach((cardName, i) => {
     const originalIndex = game.deck.hand.length - 1 - i;
-    const cardData = CARD_TEMPLATES[cardName] || { ap: 1, effect: '' };
-
-    const textureName = getTextureName(cardName);
-    const cardEl = document.createElement('div');
-    cardEl.className = 'card';
-    cardEl.style.backgroundImage = `url('${CARD_ASSETS_PATH}card_${textureName}.png')`;
-
+    const cardEl = createHandStyleCard(cardName);
     cardEl.style.zIndex = originalIndex + 1;
-
-    cardEl.innerHTML = `
-      <strong>${cardName} (${cardData.ap})</strong><br>
-      <small>${cardData.effect}</small>
-    `;
 
     cardEl.onclick = async () => {
       if (['House', 'Field', 'Expand', 'Axe'].includes(cardName)) {
@@ -130,18 +135,6 @@ function getCardSellValue() {
 }
 
 /**
- * Build a card face element using the same textures as the hand.
- */
-function createMarketCardFace(cardId, className = 'market-card-visual') {
-  const face = document.createElement('div');
-  face.className = className;
-  const textureName = getTextureName(cardId);
-  face.style.backgroundImage = `url('${CARD_ASSETS_PATH}card_${textureName}.png')`;
-  face.title = CARD_TEMPLATES[cardId]?.name || cardId;
-  return face;
-}
-
-/**
  * Show the Market overlay after end of turn
  */
 function showMarket() {
@@ -190,10 +183,14 @@ function showSellPanel() {
 
     const slot = document.createElement('div');
     slot.className = 'market-deck-card';
-    slot.appendChild(createMarketCardFace(cardId));
+
+    const wrap = document.createElement('div');
+    wrap.className = 'market-card-wrap';
+    wrap.appendChild(createHandStyleCard(cardId));
+    slot.appendChild(wrap);
 
     const badge = document.createElement('div');
-    badge.className = 'market-sell-badge';
+    badge.className = 'market-price-label market-sell-label';
     badge.textContent = `Sell +${sellValue} 💰`;
     slot.appendChild(badge);
 
@@ -226,16 +223,20 @@ function renderMarket() {
     if (!canAfford && !disabled) slotClass += ' is-unaffordable';
     slot.className = slotClass;
 
-    slot.appendChild(createMarketCardFace(cardId));
+    const wrap = document.createElement('div');
+    wrap.className = 'market-card-wrap';
+    wrap.appendChild(createHandStyleCard(cardId));
 
     if (!canAfford && !disabled) {
       const overlay = document.createElement('div');
       overlay.className = 'market-unaffordable-overlay';
-      slot.appendChild(overlay);
+      wrap.appendChild(overlay);
     }
 
+    slot.appendChild(wrap);
+
     const badge = document.createElement('div');
-    badge.className = 'market-cost-badge';
+    badge.className = 'market-price-label market-buy-label';
     badge.textContent = `Buy ${card.gold} 💰`;
     slot.appendChild(badge);
 

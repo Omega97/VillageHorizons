@@ -384,30 +384,57 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 .market-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  gap: 24px 20px;
   margin-bottom: 10px;
+  align-items: end;
 }
 
 .market-card-slot,
+.market-deck-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
 .market-sell-slot {
   position: relative;
-  border: 3px solid #d4a017;
+  border: 3px dashed #7ec8ff;
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.25s ease;
-  height: 210px;
+  width: 180px;
+  height: 180px;
   overflow: hidden;
-  background: #3a2a1f;
+  background: #2a3040;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #cce8ff;
+  font-weight: bold;
+  text-align: center;
+  padding: 12px;
 }
 
-.market-card-slot:hover,
+.market-card-slot:hover .card,
+.market-deck-card:hover .card {
+  transform: translateY(-12px) scale(1.08);
+  margin: 0;
+  z-index: 5 !important;
+}
+
 .market-sell-slot:hover {
   transform: scale(1.05);
   box-shadow: 0 0 25px #f0c050;
+  background: #2a3040;
+  border-style: solid;
 }
 
 .market-card-slot.is-disabled,
-.market-sell-slot.is-disabled {
+.market-sell-slot.is-disabled,
+.market-deck-card.is-disabled {
   opacity: 0.4;
   pointer-events: none;
   cursor: default;
@@ -417,40 +444,46 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   cursor: not-allowed;
 }
 
-.market-card-slot.is-unaffordable:hover {
+.market-card-slot.is-unaffordable:hover .card {
   transform: none;
-  box-shadow: none;
+}
+
+.market-card-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.market-card-slot .card,
+.market-deck-card .card {
+  flex: none;
+  width: 120px;
+  min-width: 120px;
+  height: 135px;
+  margin: 0;
 }
 
 .market-unaffordable-overlay {
   position: absolute;
   inset: 0;
+  border-radius: 9px;
   background: rgba(0, 0, 0, 0.58);
   pointer-events: none;
   z-index: 2;
 }
 
-.market-card-visual {
-  width: 100%;
-  height: 100%;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-
-.market-cost-badge {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 8px 10px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.88));
-  color: #f0c050;
-  font-size: 1.15em;
+.market-price-label {
+  font-size: 1.05em;
   font-weight: bold;
   text-align: center;
   text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9);
-  z-index: 3;
+}
+
+.market-buy-label {
+  color: #f0c050;
+}
+
+.market-sell-label {
+  color: #9fe870;
 }
 
 .market-skip {
@@ -481,24 +514,6 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   cursor: default;
 }
 
-.market-sell-slot {
-  border-style: dashed;
-  border-color: #7ec8ff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #cce8ff;
-  font-weight: bold;
-  text-align: center;
-  padding: 12px;
-}
-
-.market-sell-slot:hover {
-  background: #2a3040;
-  border-style: solid;
-}
-
 .market-sell-slot .sell-icon {
   font-size: 2em;
   margin-bottom: 8px;
@@ -523,36 +538,6 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   max-height: 42vh;
   overflow-y: auto;
   padding: 4px;
-}
-
-.market-deck-card {
-  position: relative;
-  width: 120px;
-  height: 168px;
-  border: 2px solid #d4a017;
-  border-radius: 9px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.market-deck-card:hover {
-  transform: translateY(-8px) scale(1.06);
-  box-shadow: 0 0 20px #f0c050;
-}
-
-.market-sell-badge {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 6px 8px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.9));
-  color: #9fe870;
-  font-size: 0.95em;
-  font-weight: bold;
-  text-align: center;
 }
 
 .market-sell-cancel {

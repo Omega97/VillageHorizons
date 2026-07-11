@@ -338,6 +338,68 @@ function endMarketPhase() {
   const overlay = document.getElementById('market-overlay');
   if (overlay) overlay.style.display = 'none';
 
+  showEventPhase();
+}
+
+// ====================== EVENT PHASE ======================
+let currentEventCard = null;
+let currentEventResult = null;
+
+async function showEventPhase() {
+  currentEventCard = drawEventCard(game.player_cards);
+  const overlay = document.getElementById('event-overlay');
+  const yearEl = document.getElementById('event-year');
+  if (yearEl) yearEl.textContent = game.year;
+
+  if (!currentEventCard) {
+    await showAlert('No cards in your deck — the spirits stay quiet.');
+    endEventPhase();
+    return;
+  }
+
+  const severity = getEventSeverity(game.year);
+  const meta = getAdverseMeta(currentEventCard, severity);
+  currentEventResult = game.resolveAdverseEvent(currentEventCard);
+
+  renderEventOverlay(meta, severity);
+  if (overlay) overlay.style.display = 'flex';
+
+  const detailLines = currentEventResult.details?.length
+    ? '\n• ' + currentEventResult.details.join('\n• ')
+    : '';
+  await showAlert(`${currentEventResult.message}${detailLines}`);
+}
+
+function renderEventOverlay(meta, severity) {
+  const cardWrap = document.getElementById('event-card-wrap');
+  const titleEl = document.getElementById('event-title');
+  const descEl = document.getElementById('event-description');
+  const severityEl = document.getElementById('event-severity');
+
+  if (cardWrap) {
+    cardWrap.innerHTML = '';
+    const card = createHandStyleCard(currentEventCard);
+    card.classList.add('event-drawn-card');
+    cardWrap.appendChild(card);
+  }
+
+  if (titleEl) titleEl.textContent = meta.title;
+  if (descEl) descEl.textContent = meta.description;
+  if (severityEl) severityEl.textContent = `Severity ${severity}`;
+
+  const continueBtn = document.getElementById('event-continue');
+  if (continueBtn && !continueBtn.dataset.bound) {
+    continueBtn.dataset.bound = '1';
+    continueBtn.onclick = () => endEventPhase();
+  }
+}
+
+function endEventPhase() {
+  const overlay = document.getElementById('event-overlay');
+  if (overlay) overlay.style.display = 'none';
+
+  currentEventCard = null;
+  currentEventResult = null;
   game._prepareTurn();
   renderAll();
 }

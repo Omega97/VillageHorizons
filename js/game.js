@@ -15,6 +15,7 @@ class Game {
 
     // Use data loaded from JSON
     this.player_cards = [...STARTING_DECK];
+    this.eventDebuffs = { apPenalty: 0 };
 
     // Manual initialization for Turn 1
     this._prepareTurn();
@@ -158,8 +159,15 @@ class Game {
     // 4. Draw starting hand for free
     this.deck.draw(HAND_SIZE);
 
-    // 5. Reset AP
-    this.ap = this.citizens;
+    // 5. Reset AP (apply pending event debuffs)
+    const apPenalty = this.eventDebuffs?.apPenalty || 0;
+    this.ap = Math.max(0, this.citizens - apPenalty);
+    this.eventDebuffs = { apPenalty: 0 };
+  }
+
+  resolveAdverseEvent(cardId) {
+    const severity = getEventSeverity(this.year);
+    return resolveAdverseEffect(this, cardId, severity);
   }
 
   // ===== UPKEEP + MARKET PHASE =====

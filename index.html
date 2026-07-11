@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Island Horizons</title>
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
   <div id="game-container">
@@ -78,12 +78,28 @@
     </div>
   </div>
 
+  <!-- ====================== EVENT OVERLAY ====================== -->
+  <div id="event-overlay">
+    <div id="event-modal">
+      <h2>⚡ EVENT PHASE — Year <span id="event-year"></span></h2>
+      <p class="event-subtitle">A card from your deck awakens a disaster instead of its normal power.</p>
+      <div id="event-card-wrap" class="event-card-wrap"></div>
+      <div class="event-details">
+        <div id="event-severity" class="event-severity"></div>
+        <h3 id="event-title" class="event-adverse-title"></h3>
+        <p id="event-description" class="event-adverse-desc"></p>
+      </div>
+      <button type="button" id="event-continue" class="event-continue">Continue to next year →</button>
+    </div>
+  </div>
+
   <script src="js/utils.js?v=4"></script>
   <script src="js/dialog.js?v=4"></script>
-  <script src="js/board.js?v=4"></script>
+  <script src="js/board.js?v=5"></script>
   <script src="js/deck.js?v=4"></script>
-  <script src="js/game.js?v=4"></script>
-  <script src="js/ui.js?v=6"></script>
+  <script src="js/game.js?v=5"></script>
+  <script src="js/events.js?v=1"></script>
+  <script src="js/ui.js?v=7"></script>
   <script src="js/main.js?v=4"></script>
 
 </body>

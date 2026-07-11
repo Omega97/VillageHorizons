@@ -171,6 +171,67 @@ class Board {
   getTile(q, r) {
     return this.tiles.get(`${q},${r}`);
   }
+
+  removeStructure(q, r) {
+    const key = `${q},${r}`;
+    const had = this.structures.has(key);
+    this.structures.delete(key);
+    return had;
+  }
+
+  getStructuresOfType(type) {
+    const result = [];
+    for (const [key, structureType] of this.structures.entries()) {
+      if (structureType === type) {
+        const [q, r] = key.split(',').map(Number);
+        result.push({ q, r, type: structureType });
+      }
+    }
+    return result;
+  }
+
+  getOwnedTiles(filterFn = () => true) {
+    const result = [];
+    for (const [key, tile] of this.tiles.entries()) {
+      if (!tile.owned || !filterFn(tile, key)) continue;
+      const [q, r] = key.split(',').map(Number);
+      result.push({ q, r, tile });
+    }
+    return result;
+  }
+
+  isBorderTile(q, r) {
+    return getHexNeighbors(q, r).some(key => {
+      const neighbor = this.tiles.get(key);
+      return !neighbor || !neighbor.owned;
+    });
+  }
+
+  getBorderOwnedTilesWithoutStructures() {
+    return this.getOwnedTiles((tile, key) => {
+      const [q, r] = key.split(',').map(Number);
+      return !this.structures.has(key) && this.isBorderTile(q, r);
+    });
+  }
+
+  burnTile(q, r) {
+    const key = `${q},${r}`;
+    const hadStructure = this.structures.delete(key);
+    const tile = this.tiles.get(key);
+    let terrainChanged = false;
+    if (tile && (tile.type === 'Woods' || tile.type === 'Oak')) {
+      tile.type = 'Prairie';
+      terrainChanged = true;
+    }
+    return { q, r, hadStructure, terrainChanged };
+  }
+
+  unclaimTile(q, r) {
+    const tile = this.tiles.get(`${q},${r}`);
+    if (!tile) return false;
+    tile.owned = false;
+    return true;
+  }
 }
 
 

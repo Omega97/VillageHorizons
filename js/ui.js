@@ -121,17 +121,38 @@ let currentMarketCards = [];
 let marketActionTaken = false;
 
 /**
+ * Gold received when selling a card (matches market buy price).
+ */
+function getCardSellValue(cardId) {
+  const card = CARD_TEMPLATES[cardId];
+  return card ? card.gold : 0;
+}
+
+/**
+ * Build a card face element using the same textures as the hand.
+ */
+function createMarketCardFace(cardId, className = 'market-card-visual') {
+  const face = document.createElement('div');
+  face.className = className;
+  const textureName = getTextureName(cardId);
+  face.style.backgroundImage = `url('${CARD_ASSETS_PATH}card_${textureName}.png')`;
+  face.title = CARD_TEMPLATES[cardId]?.name || cardId;
+  return face;
+}
+
+/**
  * Show the Market overlay after end of turn
  */
 function showMarket() {
   currentMarketCards = getRandomMarketCards(5);
-  marketActionTaken = false;   // Reset for new market phase
+  marketActionTaken = false;
 
   const overlay = document.getElementById('market-overlay');
   const yearEl = document.getElementById('market-year');
 
   if (yearEl) yearEl.textContent = game.year;
 
+  hideSellPanel();
   renderMarket();
   overlay.style.display = 'flex';
 }
@@ -145,6 +166,44 @@ function getRandomMarketCards(n = 5) {
   return shuffled.slice(0, n);
 }
 
+function hideSellPanel() {
+  const main = document.getElementById('market-main');
+  const panel = document.getElementById('market-sell-panel');
+  if (main) main.hidden = false;
+  if (panel) panel.hidden = true;
+}
+
+function showSellPanel() {
+  if (marketActionTaken || game.player_cards.length === 0) return;
+
+  const main = document.getElementById('market-main');
+  const panel = document.getElementById('market-sell-panel');
+  const grid = document.getElementById('market-sell-grid');
+  if (!main || !panel || !grid) return;
+
+  grid.innerHTML = '';
+
+  game.player_cards.forEach((cardId, index) => {
+    const card = CARD_TEMPLATES[cardId] || { name: cardId };
+    const sellValue = getCardSellValue(cardId);
+
+    const slot = document.createElement('div');
+    slot.className = 'market-deck-card';
+    slot.appendChild(createMarketCardFace(cardId));
+
+    const badge = document.createElement('div');
+    badge.className = 'market-sell-badge';
+    badge.textContent = `Sell +${sellValue} 💰`;
+    slot.appendChild(badge);
+
+    slot.onclick = () => sellMarketCard(index);
+    grid.appendChild(slot);
+  });
+
+  main.hidden = true;
+  panel.hidden = false;
+}
+
 /**
  * Render the market grid
  */
@@ -153,45 +212,47 @@ function renderMarket() {
   if (!grid) return;
 
   grid.innerHTML = '';
+  const disabled = marketActionTaken;
 
-  // 5 buyable cards
   currentMarketCards.forEach(cardId => {
     const card = CARD_TEMPLATES[cardId];
     if (!card) return;
 
-    const div = document.createElement('div');
-    div.className = 'market-card';
-    div.style.opacity = marketActionTaken ? '0.4' : '1';
-    div.style.pointerEvents = marketActionTaken ? 'none' : 'auto';
+    const slot = document.createElement('div');
+    slot.className = 'market-card-slot' + (disabled ? ' is-disabled' : '');
 
-    div.innerHTML = `
-      <div class="name">${card.name}</div>
-      <div class="cost">💰 ${card.gold} Gold</div>
-      <div class="effect">${card.effect}</div>
-    `;
+    slot.appendChild(createMarketCardFace(cardId));
 
-    div.onclick = () => {
+    const badge = document.createElement('div');
+    badge.className = 'market-cost-badge';
+    badge.textContent = `Buy ${card.gold} 💰`;
+    slot.appendChild(badge);
+
+    slot.onclick = () => {
       if (marketActionTaken) return;
       buyMarketCard(cardId);
     };
-    grid.appendChild(div);
+    grid.appendChild(slot);
   });
 
-  // 6th slot: Remove a card from deck
-  const removeSlot = document.createElement('div');
-  removeSlot.id = 'market-remove-slot';
-  removeSlot.style.opacity = marketActionTaken ? '0.4' : '1';
-  removeSlot.style.pointerEvents = marketActionTaken ? 'none' : 'auto';
-  removeSlot.innerHTML = `
-    <div style="font-size:1.8em; margin-bottom:8px;">🗑️</div>
-    <div>REMOVE ONE CARD</div>
-    <small style="opacity:0.7;">from your deck</small>
+  const sellSlot = document.createElement('div');
+  sellSlot.className = 'market-sell-slot' + (disabled || game.player_cards.length === 0 ? ' is-disabled' : '');
+  sellSlot.innerHTML = `
+    <div class="sell-icon">💰</div>
+    <div>SELL ONE CARD</div>
+    <small style="opacity:0.75;">from your deck for Gold</small>
   `;
-  removeSlot.onclick = () => {
+  sellSlot.onclick = () => {
     if (marketActionTaken) return;
-    showRemoveCardSelector();
+    showSellPanel();
   };
-  grid.appendChild(removeSlot);
+  grid.appendChild(sellSlot);
+
+  const cancelBtn = document.getElementById('market-sell-cancel');
+  if (cancelBtn && !cancelBtn.dataset.bound) {
+    cancelBtn.dataset.bound = '1';
+    cancelBtn.onclick = hideSellPanel;
+  }
 }
 
 /**
@@ -212,36 +273,32 @@ function buyMarketCard(cardId) {
     marketActionTaken = true;
     alert(`✅ ${card.name} added to your deck!`);
 
+    hideSellPanel();
     renderMarket();
     setTimeout(endMarketPhase, 900);
   }
 }
 
 /**
- * Remove one card from player's permanent deck
+ * Sell one card from the player's permanent deck for Gold.
  */
-function showRemoveCardSelector() {
-  if (marketActionTaken || game.player_cards.length === 0) return;
+function sellMarketCard(index) {
+  if (marketActionTaken || index < 0 || index >= game.player_cards.length) return;
 
-  let message = "Choose a card to REMOVE from your deck:\n\n";
-  game.player_cards.forEach((cardId, i) => {
-    const card = CARD_TEMPLATES[cardId] || { name: cardId };
-    message += `${i + 1}. ${card.name}\n`;
-  });
+  const cardId = game.player_cards[index];
+  const card = CARD_TEMPLATES[cardId] || { name: cardId };
+  const sellValue = getCardSellValue(cardId);
 
-  const input = prompt(message + "\nEnter the number of the card to remove:");
-  if (input === null) return;
+  if (!confirm(`Sell ${card.name} for ${sellValue} Gold?`)) return;
 
-  const index = parseInt(input) - 1;
-  if (index >= 0 && index < game.player_cards.length) {
-    const removed = game.player_cards[index];
-    game.player_cards.splice(index, 1);
-    marketActionTaken = true;
-    alert(`🗑️ ${removed} removed from your deck.`);
+  game.player_cards.splice(index, 1);
+  game.gold += sellValue;
+  marketActionTaken = true;
+  alert(`💰 Sold ${card.name} for ${sellValue} Gold.`);
 
-    renderMarket();
-    setTimeout(endMarketPhase, 900);
-  }
+  hideSellPanel();
+  renderMarket();
+  setTimeout(endMarketPhase, 900);
 }
 
 /**

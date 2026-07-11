@@ -53,7 +53,16 @@
   <div id="market-overlay">
     <div id="market-modal">
       <h2>🌍 MARKET PHASE — Year <span id="market-year"></span></h2>
-      <div id="market-grid" class="market-grid"></div>
+      <p id="market-subtitle" class="market-subtitle">Buy 1 card or sell 1 card from your deck — one action only.</p>
+      <div id="market-main">
+        <div id="market-grid" class="market-grid"></div>
+      </div>
+      <div id="market-sell-panel" class="market-sell-panel" hidden>
+        <h3>Sell a card from your deck</h3>
+        <p class="market-sell-hint">Click a card to sell it for Gold.</p>
+        <div id="market-sell-grid" class="market-sell-grid"></div>
+        <button type="button" id="market-sell-cancel" class="market-sell-cancel">← Back</button>
+      </div>
     </div>
   </div>
 

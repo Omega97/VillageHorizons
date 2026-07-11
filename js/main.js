@@ -35,7 +35,7 @@ async function loadCards() {
     return true;
   } catch (e) {
     console.error('Failed to load cards.json:', e);
-    alert('❌ Failed to load card database! Check console.');
+    await showAlert('❌ Failed to load card database! Check console.');
     return false;
   }
 }
@@ -56,16 +56,16 @@ window.onload = async () => {
   // Deck click handler
   const deckPile = document.getElementById('deck-pile');
   if (deckPile) {
-    deckPile.onclick = () => {
+    deckPile.onclick = async () => {
       if (!game || game.deck.deck.length === 0) {
-        alert("No cards left in the deck to draw!");
+        await showAlert("No cards left in the deck to draw!");
         return;
       }
       if (game.spendAP(1)) {
         game.deck.draw(1);
         renderAll();
       } else {
-        alert("Not enough AP to draw!");
+        await showAlert("Not enough AP to draw!");
       }
     };
   }
@@ -73,9 +73,9 @@ window.onload = async () => {
   // End Turn handler
   const endTurnBtn = document.getElementById('btn-end-turn');
   if (endTurnBtn) {
-    endTurnBtn.onclick = () => {
+    endTurnBtn.onclick = async () => {
       selectedCard = null;
-      if (game.endTurn()) {
+      if (await game.endTurn()) {
         renderAll();
       }
     };

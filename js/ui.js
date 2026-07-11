@@ -50,7 +50,7 @@ function renderHand() {
       <small>${cardData.effect}</small>
     `;
 
-    cardEl.onclick = () => {
+    cardEl.onclick = async () => {
       if (['House', 'Field', 'Expand', 'Axe'].includes(cardName)) {
         selectedCard = { name: cardName, index: originalIndex };
         document.querySelectorAll('.card').forEach(c => c.style.borderColor = '#d4a017');
@@ -59,7 +59,7 @@ function renderHand() {
         return;
       }
       selectedCard = null;
-      const success = game.playCard(cardName);
+      const success = await game.playCard(cardName);
       if (success) renderAll();
     };
 
@@ -120,12 +120,13 @@ function updateTileInfoDisplay(q, r) {
 let currentMarketCards = [];
 let marketActionTaken = false;
 
+const MARKET_SELL_VALUE = 1;
+
 /**
- * Gold received when selling a card (matches market buy price).
+ * Gold received when selling any card at the market.
  */
-function getCardSellValue(cardId) {
-  const card = CARD_TEMPLATES[cardId];
-  return card ? card.gold : 0;
+function getCardSellValue() {
+  return MARKET_SELL_VALUE;
 }
 
 /**
@@ -218,20 +219,32 @@ function renderMarket() {
     const card = CARD_TEMPLATES[cardId];
     if (!card) return;
 
+    const canAfford = game.gold >= card.gold;
     const slot = document.createElement('div');
-    slot.className = 'market-card-slot' + (disabled ? ' is-disabled' : '');
+    let slotClass = 'market-card-slot';
+    if (disabled) slotClass += ' is-disabled';
+    if (!canAfford && !disabled) slotClass += ' is-unaffordable';
+    slot.className = slotClass;
 
     slot.appendChild(createMarketCardFace(cardId));
+
+    if (!canAfford && !disabled) {
+      const overlay = document.createElement('div');
+      overlay.className = 'market-unaffordable-overlay';
+      slot.appendChild(overlay);
+    }
 
     const badge = document.createElement('div');
     badge.className = 'market-cost-badge';
     badge.textContent = `Buy ${card.gold} 💰`;
     slot.appendChild(badge);
 
-    slot.onclick = () => {
-      if (marketActionTaken) return;
-      buyMarketCard(cardId);
-    };
+    if (canAfford && !disabled) {
+      slot.onclick = () => {
+        if (marketActionTaken) return;
+        buyMarketCard(cardId);
+      };
+    }
     grid.appendChild(slot);
   });
 
@@ -253,48 +266,64 @@ function renderMarket() {
     cancelBtn.dataset.bound = '1';
     cancelBtn.onclick = hideSellPanel;
   }
+
+  const skipBtn = document.getElementById('market-skip');
+  if (skipBtn) {
+    skipBtn.classList.toggle('is-disabled', disabled);
+    if (!skipBtn.dataset.bound) {
+      skipBtn.dataset.bound = '1';
+      skipBtn.onclick = () => skipMarketPhase();
+    }
+  }
+}
+
+function skipMarketPhase() {
+  if (marketActionTaken) return;
+  marketActionTaken = true;
+  hideSellPanel();
+  endMarketPhase();
 }
 
 /**
  * Buy a card from the market (only once per market phase)
  */
-function buyMarketCard(cardId) {
+async function buyMarketCard(cardId) {
   const card = CARD_TEMPLATES[cardId];
   if (!card || marketActionTaken) return;
 
   if (game.gold < card.gold) {
-    alert(`Not enough Gold! You need ${card.gold} Gold.`);
+    await showAlert(`Not enough Gold! You need ${card.gold} Gold.`);
     return;
   }
 
-  if (confirm(`Buy ${card.name} for ${card.gold} Gold?`)) {
-    game.gold -= card.gold;
-    game.player_cards.push(cardId);
-    marketActionTaken = true;
-    alert(`✅ ${card.name} added to your deck!`);
+  if (!await showConfirm(`Buy ${card.name} for ${card.gold} Gold?`)) return;
 
-    hideSellPanel();
-    renderMarket();
-    setTimeout(endMarketPhase, 900);
-  }
+  game.gold -= card.gold;
+  game.player_cards.push(cardId);
+  marketActionTaken = true;
+  await showAlert(`✅ ${card.name} added to your deck!`);
+
+  hideSellPanel();
+  renderMarket();
+  setTimeout(endMarketPhase, 900);
 }
 
 /**
  * Sell one card from the player's permanent deck for Gold.
  */
-function sellMarketCard(index) {
+async function sellMarketCard(index) {
   if (marketActionTaken || index < 0 || index >= game.player_cards.length) return;
 
   const cardId = game.player_cards[index];
   const card = CARD_TEMPLATES[cardId] || { name: cardId };
   const sellValue = getCardSellValue(cardId);
 
-  if (!confirm(`Sell ${card.name} for ${sellValue} Gold?`)) return;
+  if (!await showConfirm(`Sell ${card.name} for ${sellValue} Gold?`)) return;
 
   game.player_cards.splice(index, 1);
   game.gold += sellValue;
   marketActionTaken = true;
-  alert(`💰 Sold ${card.name} for ${sellValue} Gold.`);
+  await showAlert(`💰 Sold ${card.name} for ${sellValue} Gold.`);
 
   hideSellPanel();
   renderMarket();

@@ -257,7 +257,7 @@ function renderHexGrid(board, container) {
       hex.innerHTML = '';
 
       // Click handler
-      hex.onclick = () => {
+      hex.onclick = async () => {
         if (!isVisible) return;
         if (boardPan.hasMoved) return; // Ignore if we just panned
 
@@ -274,16 +274,16 @@ function renderHexGrid(board, container) {
               selectedCard = null;
               renderAll();
             } else {
-              alert("Not enough AP to expand!");
+              await showAlert("Not enough AP to expand!");
             }
           } else {
-            alert("⚠️ Can only expand to unowned tiles adjacent to your territory!");
+            await showAlert("⚠️ Can only expand to unowned tiles adjacent to your territory!");
           }
           return; // Stop here
         }
 
         // Structure placement
-        if (typeof tryPlaceStructure === 'function') tryPlaceStructure(q, r);
+        if (typeof tryPlaceStructure === 'function') await tryPlaceStructure(q, r);
       };
 
       container.appendChild(hex);
@@ -336,10 +336,10 @@ function renderHexGrid(board, container) {
 
 
 // Place structures on tiles
-function tryPlaceStructure(q, r) {
+async function tryPlaceStructure(q, r) {
   if (!selectedCard) return;
   const cardName = selectedCard.name;
-  const success = game.playCard(cardName, q, r);
+  const success = await game.playCard(cardName, q, r);
 
   if (success) {
     selectedCard = null;

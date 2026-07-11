@@ -353,13 +353,14 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 }
 
 #market-modal {
+  position: relative;
   background: #9c2a2a;           /* Strong red as requested */
   border: 6px solid #f0c050;
   border-radius: 20px;
   width: 92%;
   max-width: 1100px;
   max-height: 88vh;
-  padding: 30px 25px;
+  padding: 30px 25px 52px;
   color: #fff;
   box-shadow: 0 0 50px rgba(240, 192, 80, 0.7);
   overflow-y: auto;
@@ -412,6 +413,23 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   cursor: default;
 }
 
+.market-card-slot.is-unaffordable {
+  cursor: not-allowed;
+}
+
+.market-card-slot.is-unaffordable:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.market-unaffordable-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  pointer-events: none;
+  z-index: 2;
+}
+
 .market-card-visual {
   width: 100%;
   height: 100%;
@@ -432,6 +450,35 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   font-weight: bold;
   text-align: center;
   text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9);
+  z-index: 3;
+}
+
+.market-skip {
+  position: absolute;
+  left: 22px;
+  bottom: 16px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #ffdd99;
+  font-size: 1.05em;
+  font-weight: bold;
+  cursor: pointer;
+  opacity: 0.85;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.market-skip:hover {
+  opacity: 1;
+  color: #fff;
+}
+
+.market-skip.is-disabled {
+  opacity: 0.35;
+  pointer-events: none;
+  cursor: default;
 }
 
 .market-sell-slot {
@@ -539,4 +586,73 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 #btn-continue-market:hover {
   background: #2a3a2a;
   transform: scale(1.05);
+}
+
+/* ====================== IN-GAME DIALOG ====================== */
+
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.dialog-overlay[hidden] {
+  display: none !important;
+}
+
+.dialog-box {
+  background: #2a3a4a;
+  border-radius: 16px;
+  padding: 28px 32px 22px;
+  min-width: 280px;
+  max-width: 480px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+.dialog-message {
+  margin: 0 0 24px;
+  font-size: 1.15em;
+  line-height: 1.5;
+  color: #e8e8e8;
+  white-space: pre-wrap;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+}
+
+.dialog-btn {
+  min-width: 100px;
+  padding: 10px 24px;
+  border: none;
+  border-radius: 10px;
+  font-size: 1.05em;
+  font-weight: bold;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
+  color: #fff;
+}
+
+.dialog-btn:hover {
+  filter: brightness(1.12);
+  transform: scale(1.04);
+}
+
+.dialog-btn-yes {
+  background: #2d8a4e;
+}
+
+.dialog-btn-no {
+  background: #b33a3a;
+}
+
+.dialog-btn-no[hidden] {
+  display: none;
 }

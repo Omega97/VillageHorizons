@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Village Horizons</title>
-  <link rel="stylesheet" href="css/style.css?v=14">
+  <link rel="stylesheet" href="css/style.css?v=15">
 </head>
 <body>
   <div id="game-container">
@@ -83,16 +83,15 @@
 
   <!-- ====================== EVENT OVERLAY ====================== -->
   <div id="event-overlay">
-    <div id="event-modal">
-      <h2>⚡ EVENT PHASE — Year <span id="event-year"></span></h2>
-      <p class="event-subtitle">A card from your deck awakens a disaster instead of its normal power.</p>
+    <div id="event-reveal">
       <div id="event-card-wrap" class="event-card-wrap"></div>
-      <div class="event-details">
-        <div id="event-severity" class="event-severity"></div>
-        <h3 id="event-title" class="event-adverse-title"></h3>
-        <p id="event-description" class="event-adverse-desc"></p>
-      </div>
-      <button type="button" id="event-continue" class="event-continue">Continue to next year →</button>
+      <div id="event-severity" class="event-severity"></div>
+      <h3 id="event-title" class="event-adverse-title"></h3>
+      <p id="event-description" class="event-adverse-desc"></p>
+    </div>
+    <div id="event-result" hidden>
+      <span id="event-message"></span>
+      <button type="button" id="event-continue" class="event-continue">Continue →</button>
     </div>
   </div>
 
@@ -102,11 +101,11 @@
   <script src="js/deck.js?v=4"></script>
   <script src="js/game.js?v=7"></script>
   <script src="js/events.js?v=3"></script>
-  <script src="js/ui.js?v=14"></script>
-  <script src="js/animations.js?v=2"></script>
-  <script src="js/map-cursor.js?v=1"></script>
+  <script src="js/ui.js?v=15"></script>
+  <script src="js/animations.js?v=3"></script>
+  <script src="js/map-cursor.js?v=2"></script>
   <script src="js/drag.js?v=4"></script>
-  <script src="js/keyboard.js?v=4"></script>
+  <script src="js/keyboard.js?v=5"></script>
   <script src="js/main.js?v=8"></script>
 
 </body>

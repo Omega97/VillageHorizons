@@ -204,6 +204,7 @@ let currentMarketCards = [];
 let marketActionTaken = false;
 
 const MARKET_SELL_VALUE = 1;
+const MARKET_CLOSE_DELAY = 400; // ms before the market closes, after buying or selling
 
 /**
  * Gold received when selling any card at the market.
@@ -385,11 +386,10 @@ async function buyMarketCard(cardId) {
   game.gold -= card.gold;
   game.player_cards.push(cardId);
   marketActionTaken = true;
-  await showAlert(`✅ ${card.name} added to your deck!`);
 
   hideSellPanel();
   renderMarket();
-  setTimeout(endMarketPhase, 900);
+  setTimeout(endMarketPhase, MARKET_CLOSE_DELAY);
 }
 
 /**
@@ -407,11 +407,10 @@ async function sellMarketCard(index) {
   game.player_cards.splice(index, 1);
   game.gold += sellValue;
   marketActionTaken = true;
-  await showAlert(`💰 Sold ${card.name} for ${sellValue} Gold.`);
 
   hideSellPanel();
   renderMarket();
-  setTimeout(endMarketPhase, 900);
+  setTimeout(endMarketPhase, MARKET_CLOSE_DELAY);
 }
 
 /**
@@ -435,56 +434,50 @@ let currentEventResult = null;
 
 async function showEventPhase() {
   currentEventCard = drawEventCard(game.player_cards);
-  const overlay = document.getElementById('event-overlay');
-  const yearEl = document.getElementById('event-year');
-  if (yearEl) yearEl.textContent = game.year;
-
   if (!currentEventCard) {
     await showAlert('No cards in your deck — the spirits stay quiet.');
     endEventPhase();
     return;
   }
 
-  const severity = getEventSeverity(game.year);
-  const meta = getAdverseMeta(currentEventCard, severity);
+  // 1. Reveal the card
+  startUpkeep(); // Blocks the game until the player continues
+  revealEventCard(currentEventCard);
+  await upkeepPause(EVENT_REVEAL_DURATION);
+  document.getElementById('event-reveal').hidden = true;
+
+  // 2. The board and the resources change
+  const before = takeEventSnapshot();
   currentEventResult = game.resolveAdverseEvent(currentEventCard);
+  const wasBoardHit = await animateEvent(before, EVENT_ICONS[currentEventCard] || '💥');
 
-  renderEventOverlay(meta, severity);
-  if (overlay) overlay.style.display = 'flex';
-
-  const detailLines = currentEventResult.details?.length
-    ? '\n• ' + currentEventResult.details.join('\n• ')
-    : '';
-  await showAlert(`${currentEventResult.message}${detailLines}`);
+  // 3. Say what happened
+  const { message, details } = currentEventResult;
+  const extra = wasBoardHit ? [] : details.filter(detail => !message.includes(detail));
+  document.getElementById('event-message').textContent = [message, ...extra].join(' ');
+  document.getElementById('event-result').hidden = false;
 }
 
-function renderEventOverlay(meta, severity) {
-  const cardWrap = document.getElementById('event-card-wrap');
-  const titleEl = document.getElementById('event-title');
-  const descEl = document.getElementById('event-description');
-  const severityEl = document.getElementById('event-severity');
+function revealEventCard(cardId) {
+  const severity = getEventSeverity(game.year);
+  const meta = getAdverseMeta(cardId, severity);
+  document.getElementById('event-card-wrap').replaceChildren(createHandStyleCard(cardId));
+  document.getElementById('event-severity').textContent = `Severity ${severity}`;
+  document.getElementById('event-title').textContent = meta.title;
+  document.getElementById('event-description').textContent = meta.description;
+  document.getElementById('event-continue').onclick = endEventPhase;
 
-  if (cardWrap) {
-    cardWrap.innerHTML = '';
-    const card = createHandStyleCard(currentEventCard);
-    card.classList.add('event-drawn-card');
-    cardWrap.appendChild(card);
-  }
-
-  if (titleEl) titleEl.textContent = meta.title;
-  if (descEl) descEl.textContent = meta.description;
-  if (severityEl) severityEl.textContent = `Severity ${severity}`;
-
-  const continueBtn = document.getElementById('event-continue');
-  if (continueBtn && !continueBtn.dataset.bound) {
-    continueBtn.dataset.bound = '1';
-    continueBtn.onclick = () => endEventPhase();
-  }
+  const reveal = document.getElementById('event-reveal');
+  reveal.hidden = false;
+  document.getElementById('event-result').hidden = true;
+  document.getElementById('event-overlay').style.display = 'flex';
+  reveal.animate({ transform: ['scale(0.3)', 'scale(1.08)', 'scale(1)'], opacity: [0, 1, 1] }, { duration: 350, easing: 'ease-out' });
 }
 
 function endEventPhase() {
   const overlay = document.getElementById('event-overlay');
   if (overlay) overlay.style.display = 'none';
+  endUpkeep();
 
   currentEventCard = null;
   currentEventResult = null;

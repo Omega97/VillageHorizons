@@ -179,13 +179,18 @@ function animateHarvest(board) {
 
 /** The food leaves the top bar, and the villagers without food too */
 function animateMeal(eaten, starved) {
-  for (const [name, lost] of [['food', eaten], ['citizens', starved]]) {
-    if (lost === 0) continue;
-    const { x, y } = getCenter(document.getElementById(name).parentElement);
-    flyResource(name, -lost, { x, y: y + 150 });
-    floatNumber(name, -lost);
-  }
+  loseResource('food', eaten);
+  loseResource('citizens', starved);
   renderResources();
+}
+
+/** Icons fall from the top bar, with a red number. Returns whether something was lost */
+function loseResource(name, lost) {
+  if (lost <= 0) return false;
+  const { x, y } = getCenter(document.getElementById(name).parentElement);
+  flyResource(name, -lost, { x, y: y + 150 });
+  floatNumber(name, -lost);
+  return true;
 }
 
 /** Show a change (like +4 or -5) under a resource of the top bar */
@@ -205,5 +210,73 @@ function floatNumber(name, change) {
       { transform: `${at(42)} scale(1)`, opacity: 0 }
     ],
     { duration: 1200, fill: 'both' }
+  ).onfinish = () => el.remove();
+}
+
+// ===== Events =====
+const EVENT_REVEAL_DURATION = 1500; // ms to read the event card (default = 1500)
+const EVENT_HIT_DURATION = 1000;    // ms for the tiles that are hit (default = 1000)
+const EVENT_LOSS_DURATION = 1000;   // ms for the resources that are lost (default = 1000)
+const EVENT_ICONS = { Wood: '🔥', Axe: '🔥', House: '🔥', Food: '🥀', Field: '☀️', Expand: '⚔️' };
+
+function takeEventSnapshot() {
+  const tiles = new Map();
+  for (const [key, tile] of game.board.tiles) {
+    if (tile.owned) tiles.set(key, `${tile.type} ${game.board.structures.get(key)}`);
+  }
+  return { tiles, resources: takeSnapshot(), apPenalty: game.eventDebuffs.apPenalty };
+}
+
+/** Show everything that an event changed: first the tiles, then the resources. Returns whether tiles were hit */
+async function animateEvent(before, icon) {
+  const { board } = game;
+  const hits = [...before.tiles.keys()].filter(key => {
+    const tile = board.tiles.get(key);
+    return !tile.owned || before.tiles.get(key) !== `${tile.type} ${board.structures.get(key)}`;
+  });
+
+  if (hits.length > 0) {
+    hits.forEach(keepTileInView);
+    for (const key of hits) {
+      const { hex } = boardView.tiles.get(key);
+      hex.classList.add('event-hit');
+      shakeTile(key, EVENT_HIT_DURATION);
+      popIcon(icon, getCenter(hex));
+    }
+    await upkeepPause(EVENT_HIT_DURATION);
+    hits.forEach(key => boardView.tiles.get(key).hex.classList.remove('event-hit'));
+    renderBoard(); // Only now the tiles change
+  }
+
+  const losses = Object.keys(RESOURCE_ICONS).map(name => [name, before.resources[name] - game[name]]);
+  losses.push(['ap', game.eventDebuffs.apPenalty - before.apPenalty]); // AP lost at the start of the next turn
+  const isAnyLost = losses.map(([name, lost]) => loseResource(name, lost)).some(Boolean);
+  renderResources();
+  if (isAnyLost) await upkeepPause(EVENT_LOSS_DURATION);
+  return hits.length > 0;
+}
+
+function shakeTile(key, duration) {
+  const { hex, icons } = boardView.tiles.get(key);
+  const steps = Math.round(duration / 60);
+  const translate = Array.from({ length: steps }, (_, i) => `${i % 2 ? 4 : -4}px 0px`);
+  for (const el of [hex, ...icons]) el.animate({ translate: ['0px 0px', ...translate, '0px 0px'] }, duration);
+}
+
+/** Show a large icon on a point for a moment */
+function popIcon(icon, { x, y }) {
+  const el = document.createElement('div');
+  el.className = 'flying-icon';
+  el.textContent = icon;
+  document.body.appendChild(el);
+  const at = (dy, scale) => `translate(${x}px, ${y + dy}px) translate(-50%, -50%) scale(${scale})`;
+  el.animate(
+    [
+      { transform: at(0, 0.3), opacity: 0 },
+      { transform: at(-8, 1.7), opacity: 1, offset: 0.25 },
+      { transform: at(-8, 1.5), opacity: 1, offset: 0.8 },
+      { transform: at(-30, 1.2), opacity: 0 }
+    ],
+    { duration: EVENT_HIT_DURATION, fill: 'both' }
   ).onfinish = () => el.remove();
 }

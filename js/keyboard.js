@@ -2,7 +2,7 @@
 // Left / Right: select a card or End Turn      1-9: select a card      Space / Enter: use it      Escape: cancel
 // Up: move on the map. A card that needs a target does it automatically. See map-cursor.js
 // When no card can be used, Space draws a card, or ends the turn if that is not possible
-// Space also presses the main button of the dialogs and the events
+// Space also presses the main button of the dialogs and the events, and skips the animations between turns
 // Market: the arrows select an item, Space / Enter presses it, Escape goes back or skips
 
 const isOverlayOpen = id => getComputedStyle(document.getElementById(id)).display !== 'none';
@@ -110,6 +110,10 @@ window.addEventListener('keydown', (e) => {
     if (e.repeat) return; // Holding the key down must not skip through the turns
   }
 
+  if (isOverlayOpen('event-overlay') && !document.getElementById('event-result').hidden) {
+    if (isActionKey) document.getElementById('event-continue').click();
+    return;
+  }
   if (isOverlayOpen('upkeep-overlay')) {
     if (isActionKey) skipUpkeep();
     return;
@@ -124,10 +128,6 @@ window.addEventListener('keydown', (e) => {
     } else if (e.key === 'Escape') {
       getMarketRows().at(-1)[0].click(); // Skip, or Back when selling
     }
-    return;
-  }
-  if (isOverlayOpen('event-overlay')) {
-    if (e.key === ' ') document.getElementById('event-continue').click();
     return;
   }
 

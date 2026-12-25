@@ -1,4 +1,4 @@
-body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:#ddd; }
+body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:#ddd; -webkit-user-select:none; user-select:none; }
 
 
 /* ===== UI ===== */
@@ -438,6 +438,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 .market-card-slot.is-unaffordable:hover .card {
   transform: none;
+  z-index: 1 !important;  /* Stay below the dark overlay */
 }
 
 .market-card-wrap {

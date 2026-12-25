@@ -33,6 +33,7 @@ const boardPan = {
   hasMoved: false,
   startX: 0, startY: 0
 };
+const PAN_THRESHOLD = 5; // Pixels the mouse must move before a click becomes a drag
 
 
 // ----------------------------------------------------------------
@@ -438,16 +439,17 @@ function initBoardPanning(container) {
     const newX = e.clientX - boardPan.startX;
     const newY = e.clientY - boardPan.startY;
 
-    if (Math.abs(newX - boardPan.x) > 2 || Math.abs(newY - boardPan.y) > 2) {
-      boardPan.hasMoved = true;
-      boardPan.x = newX;
-      boardPan.y = newY;
-      container.style.transform = `translate3d(${boardPan.x}px, ${boardPan.y}px, 0)`;
-    }
+    if (!boardPan.hasMoved && Math.hypot(newX - boardPan.x, newY - boardPan.y) < PAN_THRESHOLD) return;
+
+    boardPan.hasMoved = true;
+    boardPan.x = newX;
+    boardPan.y = newY;
+    container.style.transform = `translate3d(${boardPan.x}px, ${boardPan.y}px, 0)`;
   });
 
   window.addEventListener('mouseup', () => {
+    // Keep hasMoved: the click event comes after this one, and must be ignored after a drag.
+    // The next mousedown resets it.
     boardPan.isDragging = false;
-    boardPan.hasMoved = false;
   });
 }

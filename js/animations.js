@@ -23,6 +23,7 @@ function renderResources() {
     document.getElementById(name).textContent = game[name] - incomingResources[name];
   }
   document.getElementById('population-limit').textContent = game.getPopulationLimit();
+  document.getElementById('food-limit').textContent = game.getFoodLimit();
 }
 
 /** Remember the state before a card is used. See animateChanges */
@@ -185,22 +186,27 @@ function animateMeal(eaten, starved) {
   renderResources();
 }
 
+function animateSpoiledFood(spoiled) {
+  loseResource('food', spoiled, ' spoiled');
+  renderResources();
+}
+
 /** Icons fall from the top bar, with a red number. Returns whether something was lost */
-function loseResource(name, lost) {
+function loseResource(name, lost, label = '') {
   if (lost <= 0) return false;
   const { x, y } = getCenter(document.getElementById(name).parentElement);
   flyResource(name, -lost, { x, y: y + 150 });
-  floatNumber(name, -lost);
+  floatNumber(name, -lost, label);
   return true;
 }
 
 /** Show a change (like +4 or -5) under a resource of the top bar */
-function floatNumber(name, change) {
+function floatNumber(name, change, label = '') {
   if (change === 0) return;
   const { x, y } = getCenter(document.getElementById(name).parentElement);
   const el = document.createElement('div');
   el.className = `floating-number ${change > 0 ? 'gain' : 'loss'}`;
-  el.textContent = change > 0 ? `+${change}` : `-${-change}`;
+  el.textContent = `${change > 0 ? '+' : ''}${change}${label}`;
   document.body.appendChild(el);
   const at = dy => `translate(${x}px, ${y + dy}px) translate(-50%, -50%)`;
   el.animate(

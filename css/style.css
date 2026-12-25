@@ -435,6 +435,7 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   background: rgba(11, 30, 45, 0.85);
   font-size: 24px;
   font-weight: bold;
+  white-space: nowrap;
   z-index: 910;
   pointer-events: none;
 }

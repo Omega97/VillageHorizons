@@ -10,7 +10,7 @@
 Actions cost Action Points (AP). **Each citizen grants you 1 AP** to spend during each turn.
 The game is divided in turns (years), and every turn is divided in phases:
 - City-building phase: draw cards from your deck (1 AP), play cards (each one costs AP), and get resources (Food, Gold, Wood, Stone), until you burn all your AP.  
-- Upkeep phase: At the end of the turn, each villager consumes 1 unit of Food. If they can't, they die. If the village has 0 villagers, you lose.
+- Upkeep phase: At the end of the turn, each villager consumes 1 unit of Food. If they can't, they die. The Food left that does not fit in the Houses spoils. If the village has 0 villagers, you lose.
 - Market phase: Buy 1 card for your deck, or sell 1 card from it for 1 Gold.
 - Event phase: A random card from your deck may trigger a disaster instead of its normal effect. The chance is 0% in the first year and grows by 5% every year, up to 100%. Disasters get more severe over the years.
 
@@ -86,7 +86,7 @@ At the beginning of the turn, the player draws 5 cards. The deck starts with 9 c
 
 ## Structures 🏠
 
-- House: +2 Gold each turn, and room for 5 Citizens (the population limit)
+- House: +2 Gold each turn, and room for 5 Citizens (the population limit) and 6 Food (the food limit)
 - Field: +2 Food per turn
 
 The player starts with 7 tiles; one House and 6 surrounding tiles, two with a Field.

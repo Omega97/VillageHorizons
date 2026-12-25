@@ -1,5 +1,6 @@
 const STRUCTURE_INCOME = 2; // Food from each Field and Gold from each House, every turn
 const CITIZENS_PER_HOUSE = 5; // Each House raises the population limit (default = 5)
+const FOOD_PER_HOUSE = 6;     // Each House raises the food limit (default = 6)
 
 // ===== Game =====
 class Game {
@@ -27,6 +28,11 @@ class Game {
   /** Maximum number of citizens. If Houses are lost, the citizens in excess stay, but no new ones can come */
   getPopulationLimit() {
     return CITIZENS_PER_HOUSE * this.board.getStructuresOfType('House').length;
+  }
+
+  /** Maximum amount of food. At the end of the turn, after the citizens eat, the excess spoils */
+  getFoodLimit() {
+    return FOOD_PER_HOUSE * this.board.getStructuresOfType('House').length;
   }
 
   spendAP(cost) {
@@ -84,6 +90,12 @@ class Game {
       return false;
     }
 
+    // PRE-VALIDATION: food limit
+    if (cardName === 'Food' && this.food >= this.getFoodLimit()) {
+      await showAlert(`⚠️ No room for more Food! Build a House first.`);
+      return false;
+    }
+
     // === Check resource costs BEFORE spending anything ===
     const affordError = this.getAffordError(card);
     if (affordError) {
@@ -101,7 +113,7 @@ class Game {
     this.payCardCost(card);
 
     // ===== Card effects =====
-    if (cardName === 'Food') this.food += 3;
+    if (cardName === 'Food') this.food = Math.min(this.food + 3, this.getFoodLimit());
     if (cardName === 'Gold') this.gold += 2;
     if (cardName === 'Wood') this.wood += 1;
     if (cardName === 'Stone') this.stone += 1;
@@ -206,6 +218,14 @@ class Game {
     this.citizens -= starvedCount;
     animateMeal(eaten, starvedCount);
     await upkeepPause(MEAL_DURATION);
+
+    // 3. The food that does not fit in the Houses spoils
+    const spoiled = Math.max(0, this.food - this.getFoodLimit());
+    if (spoiled > 0) {
+      this.food -= spoiled;
+      animateSpoiledFood(spoiled);
+      await upkeepPause(MEAL_DURATION);
+    }
     endUpkeep();
 
     if (this.citizens === 0) {

@@ -40,12 +40,40 @@ async function loadCards() {
   }
 }
 
+// ====================== TEXTURES ======================
+const BOARD_TEXTURES = ['forest', 'oak', 'mountain', 'house', 'wheat_field'];
+const loadedTextures = []; // Keeps the images in memory, so they never have to be downloaded again
+
+async function loadTexture(url, attempts = 3) {
+  for (let i = 1; i <= attempts; i++) {
+    const img = new Image();
+    img.src = url;
+    try {
+      await img.decode();
+      loadedTextures.push(img);
+      return;
+    } catch (e) {
+      if (i === attempts) console.error(`Failed to load texture: ${url}`);
+      else await new Promise(resolve => setTimeout(resolve, 200 * i));
+    }
+  }
+}
+
+/** Load every texture up front, so that cards never show up blank during the game. */
+function preloadTextures() {
+  const cards = Object.keys(CARD_TEMPLATES).map(id => `${CARD_ASSETS_PATH}card_${getTextureName(id)}.png`);
+  const tiles = BOARD_TEXTURES.map(name => `assets/board/${name}.png`);
+  return Promise.all([...cards, ...tiles].map(url => loadTexture(url)));
+}
+
 // ====================== GAME INITIALIZATION ======================
 window.onload = async () => {
   const startTime = performance.now();
 
   const loaded = await loadCards();
   if (!loaded) return;
+
+  preloadTextures(); // Runs in the background: the game starts right away
 
   game = new Game();
   renderAll();

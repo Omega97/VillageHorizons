@@ -240,159 +240,167 @@ function getHexNeighbors(q, r) {
   return HEX_DIRECTIONS.map(([dq, dr]) => `${q + dq},${r + dr}`);
 }
 
-// 2D hex tiles board
-function renderHexGrid(board, container) {
-  container.innerHTML = '';
-  const board_size = BOARD_SIZE;
-  const s = board_size - 1;
-  const tile_distance = 51;
+// ----------------------------------------------------------------
+// Board rendering: the tiles are built once, then only the ones that changed are updated.
 
-  const halfW = 48.5; // Half of hex width (97px / 2)
-  const halfH = 42;   // Half of hex height (84px / 2)
+const TILE_DISTANCE = 51;
+const HEX_HALF_W = 48.5; // Half of hex width (97px / 2)
+const HEX_HALF_H = 42;   // Half of hex height (84px / 2)
+const CAMERA_VERTICAL_OFFSET = 45; // (default = 45)
 
-  // Use the viewport size, NOT the transformed board layer
-  const viewport = document.getElementById('board-viewport');
-  const centerX = viewport.clientWidth / 2;
-  const cameraVerticalOffset = 45   // camera offset (default = 45)
-  const centerY = viewport.clientHeight / 2 - cameraVerticalOffset;
+// The board currently on screen. tiles: "q,r" -> { hex, icons, iconLeft, iconTop, classes, iconClasses }
+const boardView = { board: null, tiles: new Map() };
 
+/** Tiles the selected card can target (only for cards that highlight their targets) */
+function getHighlightedTargets(board) {
+  const targets = new Set();
+  const cardName = selectedCard ? selectedCard.name : null;
+  if (cardName !== 'Expand' && cardName !== 'Axe') return targets;
+
+  for (const [key, tile] of board.tiles) {
+    if (!tile.owned) continue;
+    if (cardName === 'Axe') {
+      if (tile.type === 'Woods' || tile.type === 'Oak') targets.add(key);
+    } else {
+      const [q, r] = key.split(',').map(Number);
+      getHexNeighbors(q, r).forEach(nKey => {
+        const nTile = board.tiles.get(nKey);
+        if (nTile && !nTile.owned) targets.add(nKey);
+      });
+    }
+  }
+  return targets;
+}
+
+/** Create one element per tile. Coordinates are relative to the center of the board. */
+function buildHexGrid(board, container) {
+  const s = BOARD_SIZE - 1;
   const { m11, m12, m21, m22 } = getPerspectiveMatrix(CAMERA_AX, CAMERA_AY, CAMERA_AZ, CAMERA_ZOOM);
+  const fragment = document.createDocumentFragment();
 
-  // Compute valid Expand targets if card is selected
-  let expandTargets = new Set();
-  if (selectedCard && selectedCard.name === 'Expand') {
-    for (const [key, tile] of board.tiles.entries()) {
-      if (tile.owned) {
-        const [q, r] = key.split(',').map(Number);
-        getHexNeighbors(q, r).forEach(nKey => {
-          const nTile = board.tiles.get(nKey);
-          if (nTile && !nTile.owned) expandTargets.add(nKey);
-        });
-      }
-    }
-  }
-
-  // Compute valid Axe targets if card is selected
-  let axeTargets = new Set();
-  if (selectedCard && selectedCard.name === 'Axe') {
-    for (const [key, tile] of board.tiles.entries()) {
-      if (tile.owned && (tile.type === 'Woods' || tile.type === 'Oak')) {
-        axeTargets.add(key);
-      }
-    }
-  }
+  boardView.board = board;
+  boardView.tiles.clear();
 
   for (let q = -s; q <= s; q++) {
     for (let r = -s; r <= s; r++) {
-      if (Math.abs(r) > s || Math.abs(q) > s || Math.abs(q + r) > s) continue;
+      if (Math.abs(q + r) > s) continue;
 
-      const tile = board.getTile(q, r);
-      const isVisible = tile && tile.visible;
-      const key = `${q},${r}`;
+      const pixel = hexToPixel(q, r, TILE_DISTANCE);
+      const x = (m11 * pixel.x) + (m12 * pixel.y);
+      const y = (m21 * pixel.x) + (m22 * pixel.y);
+
       const hex = document.createElement('div');
-      hex.className = 'hex';
-
-      const terrainType = isVisible ? tile.type.toLowerCase().replace(/\s+/g, '-') : 'sea';
-      hex.classList.add(terrainType);
-
-      if (!isVisible) hex.classList.add('fogged');
-      if (expandTargets.has(key)) hex.classList.add('expand-target');
-      if (axeTargets.has(key)) hex.classList.add('axe-target'); // axe
-
-      if (isVisible && board.structures.has(key)) {
-        const structType = board.structures.get(key);
-        hex.classList.add(`has-${structType.toLowerCase()}`);
-        hex.classList.add('placed');
-      }
-
-      const pixel = hexToPixel(q, r, tile_distance);
-      const transformedX = (m11 * pixel.x) + (m12 * pixel.y);
-      const transformedY = (m21 * pixel.x) + (m22 * pixel.y);
-
-      // Camera location
-      hex.style.left = `${centerX + transformedX - halfW}px`;
-      hex.style.top = `${centerY + transformedY - halfH}px`;
-
+      hex.dataset.q = q;
+      hex.dataset.r = r;
+      hex.style.left = `${x - HEX_HALF_W}px`;
+      hex.style.top = `${y - HEX_HALF_H}px`;
       hex.style.transform = `matrix(${m11}, ${m21}, ${m12}, ${m22}, 0, 0)`;
       hex.style.transformOrigin = 'center';
-      hex.innerHTML = '';
+      fragment.appendChild(hex);
 
-      // Click handler
-      hex.onclick = async () => {
-        if (!isVisible) return;
-        if (boardPan.hasMoved) return; // Ignore if we just panned
-
-        updateTileInfoDisplay(q, r);
-
-        // EXPAND CARD LOGIC
-        if (selectedCard && selectedCard.name === 'Expand') {
-          if (expandTargets.has(key)) {
-            if (game.spendAP(CARD_TEMPLATES.Expand.ap)) {
-              board.claimTile(q, r);
-              const idx = game.deck.hand.indexOf('Expand');
-              if (idx !== -1) game.deck.hand.splice(idx, 1);
-              game.deck.discard.push('Expand');
-              selectedCard = null;
-              renderAll();
-            } else {
-              await showAlert("Not enough AP to expand!");
-            }
-          } else {
-            await showAlert("⚠️ Can only expand to unowned tiles adjacent to your territory!");
-          }
-          return; // Stop here
-        }
-
-        // Structure placement
-        if (typeof tryPlaceStructure === 'function') await tryPlaceStructure(q, r);
-      };
-
-      container.appendChild(hex);
-
-      // Overlays (only render if tile is visible)
-      if (isVisible) {
-        // translate(-50%, -50%) handles centering, so we pass the EXACT center coordinates
-        const iconCenterX = centerX + transformedX;
-        const iconCenterY = centerY + transformedY;
-        const iconTransform = `translate(-50%, -50%) scale(${CAMERA_ZOOM})`;
-
-        if (terrainType === 'woods' || terrainType === 'oak') {
-          const tree = document.createElement('div');
-          tree.className = 'tile-icon tree-icon';
-
-          // Use different icon for Oak
-          if (terrainType === 'oak') {
-            tree.classList.add('oak-icon');
-          }
-
-          tree.style.left = `${iconCenterX}px`;
-          tree.style.top = `${iconCenterY}px`;
-          tree.style.transform = iconTransform;
-          container.appendChild(tree);
-        }
-        if (terrainType === 'mountain') {
-          const mountain = document.createElement('div');
-          mountain.className = 'tile-icon mount-icon';
-          mountain.style.left = `${iconCenterX}px`;
-          mountain.style.top = `${iconCenterY}px`;
-          mountain.style.transform = iconTransform;
-          container.appendChild(mountain);
-        }
-        if (board.structures.has(key)) {
-          const structType = board.structures.get(key);
-          const icon = document.createElement('div');
-          icon.className = 'tile-icon';
-          if (structType === 'House') icon.classList.add('house-icon');
-          if (structType === 'Field') icon.classList.add('field-icon');
-          icon.style.left = `${iconCenterX}px`;
-          icon.style.top = `${iconCenterY}px`;
-          icon.style.transform = iconTransform;
-          container.appendChild(icon);
-        }
-      }
-
+      boardView.tiles.set(`${q},${r}`, {
+        hex, icons: [], iconLeft: `${x}px`, iconTop: `${y}px`, classes: '', iconClasses: ''
+      });
     }
   }
+
+  container.replaceChildren(fragment);
+  container.onclick = onBoardClick; // One handler for all the tiles
+}
+
+/** CSS classes of a tile, and of the icons on top of it (separated by "|") */
+function getTileAppearance(board, key, highlightClass) {
+  const tile = board.tiles.get(key);
+  if (!tile || !tile.visible) {
+    return { classes: `hex sea fogged${highlightClass}`, iconClasses: '' };
+  }
+
+  const terrain = tile.type.toLowerCase().replace(/\s+/g, '-');
+  let classes = `hex ${terrain}${highlightClass}`;
+  const icons = [];
+  if (terrain === 'woods') icons.push('tile-icon tree-icon');
+  if (terrain === 'oak') icons.push('tile-icon tree-icon oak-icon');
+  if (terrain === 'mountain') icons.push('tile-icon mount-icon');
+
+  const structure = board.structures.get(key);
+  if (structure) {
+    classes += ` has-${structure.toLowerCase()} placed`;
+    icons.push(`tile-icon ${structure.toLowerCase()}-icon`);
+  }
+  return { classes, iconClasses: icons.join('|') };
+}
+
+/** Replace the icons of a tile */
+function updateTileIcons(view, iconClasses) {
+  view.icons.forEach(icon => icon.remove());
+  view.icons = iconClasses.split('|').filter(Boolean).map(className => {
+    const icon = document.createElement('div');
+    icon.className = className;
+    // translate(-50%, -50%) handles centering, so we pass the exact center coordinates
+    icon.style.left = view.iconLeft;
+    icon.style.top = view.iconTop;
+    icon.style.transform = `translate(-50%, -50%) scale(${CAMERA_ZOOM})`;
+    return icon;
+  });
+  view.hex.after(...view.icons);
+}
+
+// 2D hex tiles board
+function renderHexGrid(board, container) {
+  if (boardView.board !== board) buildHexGrid(board, container);
+
+  // Center on the viewport, NOT on the transformed board layer
+  const viewport = document.getElementById('board-viewport');
+  container.style.left = `${viewport.clientWidth / 2}px`;
+  container.style.top = `${viewport.clientHeight / 2 - CAMERA_VERTICAL_OFFSET}px`;
+
+  const targets = getHighlightedTargets(board);
+  const targetClass = targets.size > 0 ? ` ${selectedCard.name.toLowerCase()}-target` : '';
+
+  for (const [key, view] of boardView.tiles) {
+    const { classes, iconClasses } = getTileAppearance(board, key, targets.has(key) ? targetClass : '');
+    if (view.classes !== classes) {
+      view.hex.className = classes;
+      view.classes = classes;
+    }
+    if (view.iconClasses !== iconClasses) {
+      updateTileIcons(view, iconClasses);
+      view.iconClasses = iconClasses;
+    }
+  }
+}
+
+async function onBoardClick(e) {
+  const hex = e.target.closest('.hex');
+  if (!hex || boardPan.hasMoved) return; // Ignore if we just panned
+
+  const q = Number(hex.dataset.q);
+  const r = Number(hex.dataset.r);
+  const board = game.board;
+  const tile = board.getTile(q, r);
+  if (!tile || !tile.visible) return;
+
+  updateTileInfoDisplay(q, r);
+
+  // EXPAND CARD LOGIC
+  if (selectedCard && selectedCard.name === 'Expand') {
+    if (!getHighlightedTargets(board).has(`${q},${r}`)) {
+      await showAlert("⚠️ Can only expand to unowned tiles adjacent to your territory!");
+    } else if (!game.spendAP(CARD_TEMPLATES.Expand.ap)) {
+      await showAlert("Not enough AP to expand!");
+    } else {
+      board.claimTile(q, r);
+      const idx = game.deck.hand.indexOf('Expand');
+      if (idx !== -1) game.deck.hand.splice(idx, 1);
+      game.deck.discard.push('Expand');
+      selectedCard = null;
+      renderAll();
+    }
+    return; // Stop here
+  }
+
+  // Structure placement
+  await tryPlaceStructure(q, r);
 }
 
 

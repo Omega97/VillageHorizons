@@ -34,7 +34,6 @@ function createHandStyleCard(cardId) {
 function renderBoard() {
   const container = document.getElementById('board');
   if (!container) return;
-  container.innerHTML = '';
   if (typeof renderHexGrid === 'function') {
     renderHexGrid(game.board, container);
   }

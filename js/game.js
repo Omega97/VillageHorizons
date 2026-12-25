@@ -94,7 +94,6 @@ class Game {
     if (cardName === 'Citizen') this.citizens++;
 
     // Draw cards
-    if (cardName === 'Draw_2' && this.deck.deck.length > 0) this.deck.draw(2);
     if (cardName === 'Draw_3' && this.deck.deck.length > 0) this.deck.draw(3);
 
     // Structure placement

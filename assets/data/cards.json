@@ -64,15 +64,6 @@
       "cost": { "food": 2 }
     },
     {
-      "id": "Draw_2",
-      "name": "Draw 2",
-      "effect": "Draw 2 cards",
-      "ap": 1,
-      "gold": 5,
-      "type": "action",
-      "cost": {}
-    },
-    {
       "id": "Draw_3",
       "name": "Draw 3",
       "effect": "Draw 3 cards",

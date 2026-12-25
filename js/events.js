@@ -267,23 +267,6 @@ const ADVERSE_EFFECTS = {
     },
   },
 
-  Draw_2: {
-    title: 'Confusion',
-    describe: (s) => {
-      const penalty = 1 + (s >= 3 ? 1 : 0);
-      return `Chaos spreads — next turn starts with ${penalty} fewer AP.`;
-    },
-    apply(game, severity) {
-      const result = applyApDebuff(game, severity, 1);
-      return {
-        title: this.title,
-        message: `😵 Confusion! ${result.message}.`,
-        attenuated: false,
-        details: [result.message],
-      };
-    },
-  },
-
   Draw_3: {
     title: 'Panic',
     describe: (s) => {

@@ -29,7 +29,7 @@ The board is a *procedurally generated* hexagonal grid, and the user can see it 
 
 At the bottom of the screen you have: Deck, cards in hand, and a discard pile. Click on the deck to draw (-1AP), and click on the cards (or drag them onto the board) to use them.
 
-Keyboard: Left / Right or 1-9 to select a card, Space or Enter to use it, Escape to cancel. The deck comes before the first card, and End Turn after the last one. When no card can be used, Space draws a card, or ends the turn if you can't draw. Space also presses OK and Continue. In the market, use the arrows to select an item, Space or Enter to press it, and Escape to skip.
+Keyboard (W A S D work like the arrows): Left / Right or 1-9 to select a card, Space or Enter to use it, Escape to cancel. The deck comes before the first card, and End Turn after the last one. When no card can be used, Space draws a card, or ends the turn if you can't draw. Space also presses OK and Continue. In the market, use the arrows to select an item, Space or Enter to press it, and Escape to skip.
 
 The map works with the keyboard too: use a card that needs a tile, move to a suitable tile, and press Space or Enter to place it. The arrows and Q / E move along the three directions of the hexagons. Press Up from your hand to look around the map, and Escape to go back.
 
@@ -60,7 +60,7 @@ The map works with the keyboard too: use a card that needs a tile, move to a sui
 
 | Name    | Effect                                    | Resources | AP Cost | Gold Cost |
 |---------|-------------------------------------------|-----------|---------|-----------|
-| Citizen | +1 Citizens                               | -2 Food   | 1       | 4         |
+| Citizen | +1 Citizens (if there is room)            | -2 Food   | 1       | 4         |
 | Axe     | turn a Woods tile <br>into a Prairie tile | +3 Wood   | 2       | 2         |
 | Expand  | claim 1 adjacent tile                     | -         | 3       | 5         |
 | Draw 3  | Draw 3 cards                              | -         | 1       | 10        |
@@ -86,7 +86,7 @@ At the beginning of the turn, the player draws 5 cards. The deck starts with 9 c
 
 ## Structures 🏠
 
-- House: +2 Gold each turn
+- House: +2 Gold each turn, and room for 5 Citizens (the population limit)
 - Field: +2 Food per turn
 
 The player starts with 7 tiles; one House and 6 surrounding tiles, two with a Field.

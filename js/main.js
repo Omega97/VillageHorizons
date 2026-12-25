@@ -76,6 +76,7 @@ window.onload = async () => {
   preloadTextures(); // Runs in the background: the game starts right away
 
   game = new Game();
+  keyboardIndex = 0;
   renderAll();
   animateDrawnCards(game.deck.hand.length);
 

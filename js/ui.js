@@ -48,6 +48,7 @@ function renderBoard() {
 function canUseCard(cardName) {
   const card = CARD_TEMPLATES[cardName];
   if (!card || card.ap > game.ap || game.getAffordError(card)) return false;
+  if (cardName === 'Citizen') return game.citizens < game.getPopulationLimit();
   if (cardName === 'Draw_3') return game.deck.deck.length > 0;
   if (TARGET_CARDS.includes(cardName)) return getValidTargets(game.board, cardName).size > 0;
   return true;
@@ -170,8 +171,8 @@ function renderAll() {
 
 // What each tile does. A structure takes the place of its terrain
 const TILE_DESCRIPTIONS = {
-  House: '+2 Gold per turn.',
-  Field: '+2 Food per turn.',
+  House: `+${STRUCTURE_INCOME} Gold per turn, and room for ${CITIZENS_PER_HOUSE} Citizens.`,
+  Field: `+${STRUCTURE_INCOME} Food per turn.`,
   Prairie: 'You can build a House or a Field here.',
   Woods: 'Use an Axe to get 3 Wood and turn it into a Prairie.',
   Oak: 'Use an Axe to get 3 Wood and turn it into a Prairie.',
@@ -483,6 +484,7 @@ function endEventPhase() {
   currentEventCard = null;
   currentEventResult = null;
   game._prepareTurn();
+  keyboardIndex = 0; // Not the deck, so that pressing Space does not spend AP by mistake
   renderAll();
   animateDrawnCards(game.deck.hand.length);
 }

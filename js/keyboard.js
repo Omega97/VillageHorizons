@@ -2,8 +2,11 @@
 // Left / Right: select the deck, a card or End Turn      1-9: select a card      Space / Enter: use it      Escape: cancel
 // Up: move on the map. A card that needs a target does it automatically. See map-cursor.js
 // When no card can be used, Space draws a card, or ends the turn if that is not possible
+// W A S D work like the arrows, everywhere
 // Space also presses the main button of the dialogs and the events, and skips the animations between turns
 // Market: the arrows select an item, Space / Enter presses it, Escape goes back or skips
+
+const WASD = { w: 'ArrowUp', a: 'ArrowLeft', s: 'ArrowDown', d: 'ArrowRight' };
 
 const isOverlayOpen = id => getComputedStyle(document.getElementById(id)).display !== 'none';
 
@@ -108,6 +111,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  const key = WASD[e.key.toLowerCase()] || e.key;
   const isActionKey = e.key === ' ' || e.key === 'Enter';
   if (isActionKey) {
     e.preventDefault();
@@ -124,7 +128,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (isOverlayOpen('market-overlay')) {
-    const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[key];
     if (step) {
       e.preventDefault(); // Do not scroll
       selectMarketItem(marketRow + step[0], marketColumn + step[1]);
@@ -136,9 +140,9 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (handleMapKey(e.key)) return;
-  if (e.key === 'ArrowRight') moveSelection(1);
-  else if (e.key === 'ArrowLeft') moveSelection(-1);
+  if (handleMapKey(key)) return;
+  if (key === 'ArrowRight') moveSelection(1);
+  else if (key === 'ArrowLeft') moveSelection(-1);
   else if (/^[1-9]$/.test(e.key) && Number(e.key) <= game.deck.hand.length) selectPosition(Number(e.key) - 1);
   else if (e.key === 'Escape') deselectCard();
   else if (isActionKey) useSelection(e.key);

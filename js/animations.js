@@ -22,6 +22,7 @@ function renderResources() {
   for (const name of Object.keys(RESOURCE_ICONS)) {
     document.getElementById(name).textContent = game[name] - incomingResources[name];
   }
+  document.getElementById('population-limit').textContent = game.getPopulationLimit();
 }
 
 /** Remember the state before a card is used. See animateChanges */

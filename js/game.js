@@ -1,4 +1,5 @@
 const STRUCTURE_INCOME = 2; // Food from each Field and Gold from each House, every turn
+const CITIZENS_PER_HOUSE = 5; // Each House raises the population limit (default = 5)
 
 // ===== Game =====
 class Game {
@@ -21,6 +22,11 @@ class Game {
 
     // Manual initialization for Turn 1
     this._prepareTurn();
+  }
+
+  /** Maximum number of citizens. If Houses are lost, the citizens in excess stay, but no new ones can come */
+  getPopulationLimit() {
+    return CITIZENS_PER_HOUSE * this.board.getStructuresOfType('House').length;
   }
 
   spendAP(cost) {
@@ -70,6 +76,12 @@ class Game {
         await showAlert(`⚠️ Axe can only be used on forest tiles (Woods or Oak)!`);
         return false;
       }
+    }
+
+    // PRE-VALIDATION: population limit
+    if (cardName === 'Citizen' && this.citizens >= this.getPopulationLimit()) {
+      await showAlert(`⚠️ No room for more Citizens! Build a House first.`);
+      return false;
     }
 
     // === Check resource costs BEFORE spending anything ===

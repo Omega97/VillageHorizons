@@ -39,7 +39,7 @@
     {
       "id": "House",
       "name": "House",
-      "effect": "Place House (+2 Gold/turn)",
+      "effect": "+2 Gold/turn, +5 max Citizens",
       "ap": 1,
       "gold": 3,
       "type": "structure",

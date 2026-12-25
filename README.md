@@ -12,7 +12,7 @@ The game is divided in turns (years), and every turn is divided in phases:
 - City-building phase: draw cards from your deck (1 AP), play cards (each one costs AP), and get resources (Food, Gold, Wood, Stone), until you burn all your AP.  
 - Upkeep phase: At the end of the turn, each villager consumes 1 unit of Food. If they can't, they die. If the village has 0 villagers, you lose.
 - Market phase: Buy 1 card for your deck, or sell 1 card from it for 1 Gold.
-- Event phase: A random card from your deck triggers a disaster instead of its normal effect. Disasters get more severe over the years.
+- Event phase: A random card from your deck may trigger a disaster instead of its normal effect. The chance is 0% in the first year and grows by 5% every year, up to 100%. Disasters get more severe over the years.
 
 ---
 

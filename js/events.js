@@ -1,5 +1,12 @@
 // ===== Event Phase — Adverse effects from deck draw =====
 
+const EVENT_CHANCE_STEP = 0.05; // How much the event chance grows every year (default = 0.05)
+
+/** Chance of an event at the end of a year: 0% in year 1, 5% in year 2... 100% from year 21 */
+function getEventChance(yearEnded) {
+  return Math.min(1, Math.max(0, EVENT_CHANCE_STEP * (yearEnded - 1)));
+}
+
 function getEventSeverity(year) {
   return 1 + Math.floor((year - 1) / 3);
 }

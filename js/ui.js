@@ -337,7 +337,12 @@ function endMarketPhase() {
   const overlay = document.getElementById('market-overlay');
   if (overlay) overlay.style.display = 'none';
 
-  showEventPhase();
+  // game.year was already advanced at the end of the turn, so the year that just ended is the previous one
+  if (Math.random() < getEventChance(game.year - 1)) {
+    showEventPhase();
+  } else {
+    endEventPhase(); // No event: go straight to the next year
+  }
 }
 
 // ====================== EVENT PHASE ======================

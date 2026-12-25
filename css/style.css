@@ -71,6 +71,8 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   filter: brightness(0.9);
   cursor: not-allowed;
 }
+.card.unusable:hover { transform: none; margin: 0; }
+.card.unusable.selected:hover { transform: translateY(-14px); }
 
 /* Pointer Events Layering */
 #bottom-ui {
@@ -232,6 +234,13 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   padding: 0;  /* Removes default browser button padding */
 }
 
+/* End-turn button selected with the keyboard */
+#btn-end-turn.selected {
+  border-color: #ffffff;
+  box-shadow: 0 0 14px 3px #f4e99b;
+  transform: scale(1.12);
+}
+
 /* End-turn button hover */
 #btn-end-turn:hover {
   transform: translateY(-4px) scale(1.05);
@@ -291,6 +300,7 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   color: #f0c050;  /* Matches end-turn button text  */
   z-index: 110;  /* Higher than top-bar (100)  */
   min-width: 120px;
+  max-width: 200px;
   pointer-events: none;  /* Clicks pass through to the map  */
   font-size: 0.9em;
 }

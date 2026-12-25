@@ -1,28 +1,45 @@
 // ====================== KEYBOARD CONTROLS ======================
-// Left / Right, 1-9: select a card      Space / Enter: use it      Escape: cancel
-// Space also presses the main button on screen, or End Turn when no card can be used
+// Left / Right: select a card or End Turn      1-9: select a card      Space / Enter: use it      Escape: cancel
+// When no card can be used, Space draws a card, or ends the turn if that is not possible
+// Space also presses the main button of the dialogs, the market and the events
 
 const isOverlayOpen = id => getComputedStyle(document.getElementById(id)).display !== 'none';
 
-function selectCardByPosition(position) {
-  if (position < 0 || position >= game.deck.hand.length) return;
-  if (selectedCard) deselectCard();
+/** Positions: 0 is the leftmost card, and End Turn comes right after the last card */
+function selectPosition(position) {
+  deselectCard();
   keyboardIndex = position;
   updateHandSelection();
 }
 
-function moveCardSelection(step) {
-  const count = game.deck.hand.length;
-  if (count === 0) return;
-  if (keyboardIndex < 0) selectCardByPosition(step > 0 ? 0 : count - 1);
-  else selectCardByPosition((keyboardIndex + step + count) % count);
+/** Position of the selected card, even if it was selected with the mouse (-1 = none) */
+function getSelectedPosition() {
+  if (keyboardIndex >= 0 || !selectedCard) return keyboardIndex;
+  return game.deck.hand.length - 1 - selectedCard.index; // The hand is displayed in reverse
 }
 
-function useSelectedCard() {
-  if (keyboardIndex < 0) return;
-  const index = game.deck.hand.length - 1 - keyboardIndex; // The hand is displayed in reverse
-  if (canUseCard(game.deck.hand[index])) useCard(index);
-  else wiggleCard(document.getElementById('hand').children[keyboardIndex]);
+function moveSelection(step) {
+  const endTurn = game.deck.hand.length;
+  const current = getSelectedPosition();
+  if (current < 0) selectPosition(step > 0 ? 0 : Math.max(0, endTurn - 1));
+  else if (current + step >= 0 && current + step <= endTurn) selectPosition(current + step);
+}
+
+function useSelection(key) {
+  const { hand, deck } = game.deck;
+  const position = getSelectedPosition();
+  const endTurnBtn = document.getElementById('btn-end-turn');
+
+  if (position === hand.length) {
+    endTurnBtn.click();
+  } else if (key === ' ' && !hand.some(canUseCard)) {
+    const canDraw = game.ap >= 1 && deck.length > 0;
+    (canDraw ? document.getElementById('deck-pile') : endTurnBtn).click();
+  } else if (position >= 0) {
+    const index = hand.length - 1 - position;
+    if (canUseCard(hand[index])) useCard(index, keyboardIndex >= 0);
+    else wiggleCard(document.getElementById('hand').children[position]);
+  }
 }
 
 function wiggleCard(cardEl) {
@@ -60,10 +77,9 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (e.key === 'ArrowRight') moveCardSelection(1);
-  else if (e.key === 'ArrowLeft') moveCardSelection(-1);
-  else if (/^[1-9]$/.test(e.key)) selectCardByPosition(Number(e.key) - 1);
+  if (e.key === 'ArrowRight') moveSelection(1);
+  else if (e.key === 'ArrowLeft') moveSelection(-1);
+  else if (/^[1-9]$/.test(e.key) && Number(e.key) <= game.deck.hand.length) selectPosition(Number(e.key) - 1);
   else if (e.key === 'Escape') deselectCard();
-  else if (e.key === ' ' && !game.deck.hand.some(canUseCard)) document.getElementById('btn-end-turn').click();
-  else if (isActionKey) useSelectedCard();
+  else if (isActionKey) useSelection(e.key);
 });

@@ -91,6 +91,7 @@ window.onload = async () => {
       }
       if (game.spendAP(1)) {
         game.deck.draw(1);
+        if (keyboardIndex >= 0) keyboardIndex++; // The new card is on the left: keep the same one selected
         renderAll();
       } else {
         await showAlert("Not enough AP to draw!");

@@ -408,6 +408,7 @@ async function playSelectedCardOn(q, r) {
       if (idx !== -1) game.deck.hand.splice(idx, 1);
       game.deck.discard.push('Expand');
       selectedCard = null;
+      moveSelectionAfterUse();
       renderAll();
     }
     return; // Stop here
@@ -426,6 +427,7 @@ async function tryPlaceStructure(q, r) {
 
   if (success) {
     selectedCard = null;
+    moveSelectionAfterUse();
     renderAll();
   } else {
     // Validation failed. playCard() already showed the specific error.

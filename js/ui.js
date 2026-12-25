@@ -1,6 +1,7 @@
 let game;
 let selectedCard = null; // Card waiting for a target tile: { name, index }
-let keyboardIndex = -1; // Position of the highlighted card, from the left (-1 = none)
+let keyboardIndex = -1; // Position selected with the keyboard, from the left (-1 = none, number of cards = End Turn)
+let infoTile = null; // Tile shown in the info panel: { q, r }
 const CARD_ASSETS_PATH = 'assets/cards/';
 const TARGET_CARDS = ['House', 'Field', 'Expand', 'Axe']; // Cards that need a target tile
 
@@ -66,25 +67,32 @@ function deselectCard() {
 /**
  * Use a card from the hand: play it, or select it if it needs a target tile.
  */
-async function useCard(index) {
+async function useCard(index, byKeyboard = false) {
   const cardName = game.deck.hand[index];
+  const isCancel = selectedCard !== null && selectedCard.index === index; // Using the selected card again
+  const position = keyboardIndex;
+  deselectCard();
+  if (byKeyboard) keyboardIndex = position;
+
   if (TARGET_CARDS.includes(cardName)) {
-    if (selectedCard && selectedCard.index === index) {
-      deselectCard(); // Using the selected card again cancels it
-      return;
-    }
-    selectedCard = { name: cardName, index };
-    keyboardIndex = game.deck.hand.length - 1 - index;
+    if (!isCancel) selectedCard = { name: cardName, index };
     updateHandSelection();
     renderBoard();
-    return;
+  } else if (await game.playCard(cardName)) {
+    moveSelectionAfterUse();
+    renderAll();
   }
-  deselectCard();
-  if (await game.playCard(cardName)) renderAll();
 }
 
 /**
- * Highlight the selected card in the hand.
+ * After using a card, the keyboard selection moves to the previous one.
+ */
+function moveSelectionAfterUse() {
+  if (keyboardIndex > 0) keyboardIndex--;
+}
+
+/**
+ * Highlight the selected card in the hand, or the End Turn button.
  */
 function updateHandSelection() {
   const cards = document.getElementById('hand').children;
@@ -92,6 +100,7 @@ function updateHandSelection() {
     const index = cards.length - 1 - i;
     cards[i].classList.toggle('selected', i === keyboardIndex || (selectedCard !== null && selectedCard.index === index));
   }
+  document.getElementById('btn-end-turn').classList.toggle('selected', keyboardIndex === cards.length);
 }
 
 /**
@@ -149,25 +158,41 @@ function renderAll() {
     }
   }
 
-  keyboardIndex = -1;
+  keyboardIndex = Math.min(keyboardIndex, game.deck.hand.length);
   if (selectedCard && !canUseCard(selectedCard.name)) selectedCard = null;
+  if (infoTile) updateTileInfoDisplay(infoTile.q, infoTile.r);
   renderBoard();
   renderHand();
 }
+
+// What each tile does. A structure takes the place of its terrain
+const TILE_DESCRIPTIONS = {
+  House: '+2 Gold per turn.',
+  Field: '+2 Food per turn.',
+  Prairie: 'You can build a House or a Field here.',
+  Woods: 'Use an Axe to get 3 Wood and turn it into a Prairie.',
+  Oak: 'Use an Axe to get 3 Wood and turn it into a Prairie.',
+  Mountain: 'Nothing can be built here yet.',
+  Beach: 'Nothing can be built here.',
+  Sea: 'Nothing can be built here.',
+  'Deep Sea': 'Nothing can be built here.'
+};
 
 /**
  * Updates the tile information panel.
  */
 function updateTileInfoDisplay(q, r) {
   const tile = game.board.getTile(q, r);
-  const terrainType = tile ? tile.type : 'Sea';
+  const name = game.board.structures.get(`${q},${r}`) || (tile ? tile.type : 'Sea');
+  infoTile = { q, r };
 
   const infoEl = document.getElementById('tile-info');
   if (!infoEl) return;
 
   infoEl.innerHTML = `
-    <strong>Hex: ${q}, ${r}</strong><br>
-    Type: ${terrainType}
+    <strong>${name}</strong> <small>(${q}, ${r})</small><br>
+    <small>${tile && tile.owned ? '✅ Your land' : '🔒 Not yours: claim it with Expand first'}</small><br>
+    ${TILE_DESCRIPTIONS[name] || ''}
   `;
 }
 

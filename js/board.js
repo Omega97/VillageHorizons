@@ -252,16 +252,18 @@ const CAMERA_VERTICAL_OFFSET = 45; // (default = 45)
 // The board currently on screen. tiles: "q,r" -> { hex, icons, iconLeft, iconTop, classes, iconClasses }
 const boardView = { board: null, tiles: new Map() };
 
-/** Tiles the selected card can target (only for cards that highlight their targets) */
-function getHighlightedTargets(board) {
+/** Tiles the selected card can target */
+function getValidTargets(board) {
   const targets = new Set();
   const cardName = selectedCard ? selectedCard.name : null;
-  if (cardName !== 'Expand' && cardName !== 'Axe') return targets;
+  if (!TARGET_CARDS.includes(cardName)) return targets;
 
   for (const [key, tile] of board.tiles) {
     if (!tile.owned) continue;
     if (cardName === 'Axe') {
       if (tile.type === 'Woods' || tile.type === 'Oak') targets.add(key);
+    } else if (cardName === 'House' || cardName === 'Field') {
+      if (tile.type === 'Prairie' && !board.structures.has(key)) targets.add(key);
     } else {
       const [q, r] = key.split(',').map(Number);
       getHexNeighbors(q, r).forEach(nKey => {
@@ -310,14 +312,14 @@ function buildHexGrid(board, container) {
 }
 
 /** CSS classes of a tile, and of the icons on top of it (separated by "|") */
-function getTileAppearance(board, key, highlightClass) {
+function getTileAppearance(board, key, targetingClass) {
   const tile = board.tiles.get(key);
   if (!tile || !tile.visible) {
-    return { classes: `hex sea fogged${highlightClass}`, iconClasses: '' };
+    return { classes: `hex sea fogged${targetingClass}`, iconClasses: '' };
   }
 
   const terrain = tile.type.toLowerCase().replace(/\s+/g, '-');
-  let classes = `hex ${terrain}${highlightClass}`;
+  let classes = `hex ${terrain}${targetingClass}`;
   const icons = [];
   if (terrain === 'woods') icons.push('tile-icon tree-icon');
   if (terrain === 'oak') icons.push('tile-icon tree-icon oak-icon');
@@ -355,11 +357,17 @@ function renderHexGrid(board, container) {
   container.style.left = `${viewport.clientWidth / 2}px`;
   container.style.top = `${viewport.clientHeight / 2 - CAMERA_VERTICAL_OFFSET}px`;
 
-  const targets = getHighlightedTargets(board);
-  const targetClass = targets.size > 0 ? ` ${selectedCard.name.toLowerCase()}-target` : '';
+  // While a card with a target is selected: mark the valid targets, dim all the other tiles
+  const isTargeting = selectedCard !== null;
+  const targets = getValidTargets(board);
+  const getTargetingClass = key => {
+    if (!isTargeting) return '';
+    if (targets.has(key)) return ` ${selectedCard.name.toLowerCase()}-target`;
+    return board.tiles.get(key)?.owned ? ' dimmed' : ' dimmed-more';
+  };
 
   for (const [key, view] of boardView.tiles) {
-    const { classes, iconClasses } = getTileAppearance(board, key, targets.has(key) ? targetClass : '');
+    const { classes, iconClasses } = getTileAppearance(board, key, getTargetingClass(key));
     if (view.classes !== classes) {
       view.hex.className = classes;
       view.classes = classes;
@@ -382,10 +390,16 @@ async function onBoardClick(e) {
   if (!tile || !tile.visible) return;
 
   updateTileInfoDisplay(q, r);
+  await playSelectedCardOn(q, r);
+}
+
+/** Play the selected card (if any) on a tile */
+async function playSelectedCardOn(q, r) {
+  const board = game.board;
 
   // EXPAND CARD LOGIC
   if (selectedCard && selectedCard.name === 'Expand') {
-    if (!getHighlightedTargets(board).has(`${q},${r}`)) {
+    if (!getValidTargets(board).has(`${q},${r}`)) {
       await showAlert("⚠️ Can only expand to unowned tiles adjacent to your territory!");
     } else if (!game.spendAP(CARD_TEMPLATES.Expand.ap)) {
       await showAlert("Not enough AP to expand!");
@@ -416,7 +430,7 @@ async function tryPlaceStructure(q, r) {
     renderAll();
   } else {
     // Validation failed. playCard() already showed the specific error.
-    selectedCard = null;
+    deselectCard();
   }
 }
 

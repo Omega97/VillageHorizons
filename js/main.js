@@ -102,7 +102,7 @@ window.onload = async () => {
   const endTurnBtn = document.getElementById('btn-end-turn');
   if (endTurnBtn) {
     endTurnBtn.onclick = async () => {
-      selectedCard = null;
+      deselectCard();
       if (await game.endTurn()) {
         renderAll();
       }

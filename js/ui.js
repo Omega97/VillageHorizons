@@ -1,6 +1,7 @@
 let game;
 let selectedCard = null;
 const CARD_ASSETS_PATH = 'assets/cards/';
+const TARGET_CARDS = ['House', 'Field', 'Expand', 'Axe']; // Cards that need a target tile
 
 
 /**
@@ -40,6 +41,16 @@ function renderBoard() {
 }
 
 /**
+ * Clear the selected card, and restore the normal look of the hand and the board.
+ */
+function deselectCard() {
+  if (!selectedCard) return;
+  selectedCard = null;
+  renderHand();
+  renderBoard();
+}
+
+/**
  * Render the player's hand.
  */
 function renderHand() {
@@ -53,16 +64,22 @@ function renderHand() {
     const originalIndex = game.deck.hand.length - 1 - i;
     const cardEl = createHandStyleCard(cardName);
     cardEl.style.zIndex = originalIndex + 1;
+    if (selectedCard && selectedCard.index === originalIndex) cardEl.style.borderColor = '#f4e99b';
 
+    cardEl.onmousedown = (e) => pressCard(e, cardName, originalIndex); // Dragging: see drag.js
     cardEl.onclick = async () => {
-      if (['House', 'Field', 'Expand', 'Axe'].includes(cardName)) {
+      if (TARGET_CARDS.includes(cardName)) {
+        if (selectedCard && selectedCard.index === originalIndex) {
+          deselectCard(); // Clicking the selected card again cancels it
+          return;
+        }
         selectedCard = { name: cardName, index: originalIndex };
         document.querySelectorAll('.card').forEach(c => c.style.borderColor = '#d4a017');
         cardEl.style.borderColor = '#f4e99b';
         renderBoard();
         return;
       }
-      selectedCard = null;
+      deselectCard();
       const success = await game.playCard(cardName);
       if (success) renderAll();
     };

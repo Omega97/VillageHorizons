@@ -78,6 +78,48 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   z-index: 6;
 }
 
+/* Brightness of the tiles that the selected card cannot target: owned, and not owned */
+.hex-grid { --dim: 0.65; --dim-more: 0.4; }
+
+.hex.dimmed::after,
+.hex.dimmed-more::after {
+  content: '';
+  position: absolute;
+  inset: -1px; /* Covers the border too */
+  background: rgba(0, 0, 0, calc(1 - var(--dim)));
+}
+.hex.dimmed-more::after { background: rgba(0, 0, 0, calc(1 - var(--dim-more))); }
+
+/* The icons of a tile come right after it (at most two: terrain and structure) */
+.hex.dimmed + .tile-icon,
+.hex.dimmed + .tile-icon + .tile-icon { filter: brightness(var(--dim)); }
+.hex.dimmed-more + .tile-icon,
+.hex.dimmed-more + .tile-icon + .tile-icon { filter: brightness(var(--dim-more)); }
+
+/* Tile under a dragged card */
+.hex.drop-valid::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 5px #ffffff inset;
+}
+.hex.drop-invalid::after { box-shadow: 0 0 0 4px #d04040 inset; }
+
+/* Dragged card */
+.card.drag-ghost {
+  position: fixed;
+  top: 0; left: 0;
+  width: 120px;
+  z-index: 1000;
+  opacity: 0.9;
+  pointer-events: none;
+  transition: none;
+}
+.card.drag-source { opacity: 0.3; }
+body.dragging-card, body.dragging-card * { cursor: grabbing; }
+body.dragging-card #hand .card { pointer-events: none; } /* No hover effects while dragging */
+
 /* ===== Hand ===== */
 
 /* Hand container: single row, no wrapping, centered */

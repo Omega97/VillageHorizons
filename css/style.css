@@ -215,20 +215,12 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 
 /* Woods tile */
 .hex.woods {
-  background-color: #2e5e3f; /* Base forest green */
-  background-image: url('../assets/board/tree.png');
-  background-size: 55%; /* Scales tree to leave room for text */
-  background-position: center;
-  background-repeat: no-repeat;
+  background-color: #2e5e3f; /* Base forest green (tree drawn by .tree-icon) */
 }
 
 /* Oak forest - lighter, warmer tone */
 .hex.oak {
-  background-color: #4a8050; /* Lighter, more vibrant green */
-  background-image: url('../assets/board/tree.png'); /* Reuse or replace with oak-specific later */
-  background-size: 55%;
-  background-position: center;
-  background-repeat: no-repeat;
+  background-color: #4a8050; /* Lighter, more vibrant green (tree drawn by .oak-icon) */
 }
 
 /* Tile info */

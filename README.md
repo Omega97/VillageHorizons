@@ -11,8 +11,8 @@ Actions cost Action Points (AP). **Each citizen grants you 1 AP** to spend durin
 The game is divided in turns (years), and every turn is divided in phases:
 - City-building phase: draw cards from your deck (1 AP), play cards (each one costs AP), and get resources (Food, Gold, Wood, Stone), until you burn all your AP.  
 - Upkeep phase: At the end of the turn, each villager consumes 1 unit of Food. If they can't, they die. If the village has 0 villagers, you lose.
-- Market phase: Spend gold to add cards to your deck, or sell the cards from your deck.
-- Event phase: A roulette samples a random event, among disasters, discoveries, and special events.
+- Market phase: Buy 1 card for your deck, or sell 1 card from it for 1 Gold.
+- Event phase: A random card from your deck triggers a disaster instead of its normal effect. Disasters get more severe over the years.
 
 ---
 
@@ -22,7 +22,10 @@ The board is a *procedurally generated* hexagonal grid, and the user can see it 
 - Prairie 
 - Beach 
 - Sea 
+- Deep Sea
 - Woods
+- Oak
+- Mountain
 
 At the bottom of the screen you have: Deck, cards in hand, and a discard pile. Click on the deck to draw (-1AP), and click on the cards to use them.
 
@@ -38,29 +41,28 @@ At the bottom of the screen you have: Deck, cards in hand, and a discard pile. C
 | Gold  | -      | +2 Gold   | 1       | 2         |
 | Wood  | -      | +1 Wood   | 1       | 2         |
 | Stone | -      | +1 Stone  | 1       | 2         |
-| Food  | -      | +5 Food   | 1       | 2         |
+| Food  | -      | +3 Food   | 1       | 2         |
 
 
 #### Structure 
 
 | Name    | Effect          | Resources            | AP Cost | Gold Cost |
 |---------|-----------------|----------------------|---------|-----------|
-| House   | place a house   | -1 Stone<br>- 1 Wood | 1       | 3         |
+| House   | place a house   | -1 Wood              | 1       | 3         |
 | Field   | place a field   | -1 Wood              | 1       | 3         |
-| Granary | place a Granary | -1 Stone<br>- 2 Wood | 3       | 5         |
 
 
 #### Other
 
 | Name    | Effect                                    | Resources | AP Cost | Gold Cost |
 |---------|-------------------------------------------|-----------|---------|-----------|
-| Citizen | +1 Citizens                               | -         | 1       | 4         |
-| Axe     | turn a Woods tile <br>into a Prairie tile | +2 Wood   | 1       | 2         |
-| Expand  | unlock 5 tiles                            | -         | 3       | 5         |
+| Citizen | +1 Citizens                               | -2 Food   | 1       | 4         |
+| Axe     | turn a Woods tile <br>into a Prairie tile | +3 Wood   | 2       | 2         |
+| Expand  | claim 1 adjacent tile                     | -         | 3       | 5         |
 | Draw 3  | Draw 3 cards                              | -         | 1       | 10        |
 
-At the beginning of the turn, the player draws 5 cards. The deck starts with 10 cards:
-- 2x Food
+At the beginning of the turn, the player draws 5 cards. The deck starts with 9 cards:
+- Food
 - Gold
 - Wood
 - Stone
@@ -74,7 +76,7 @@ At the beginning of the turn, the player draws 5 cards. The deck starts with 10 
 
 ## Ending the Game
 
-- The game goes on while we still have Citizens. At the end of the Play phase, if your Citizens don't have enough food and they starve, the game ends immediately. 
+- The game goes on while we still have Citizens. At the end of each turn, one Citizen starves for each missing unit of Food. If no Citizens are left, the game ends.
 
 ---
 
@@ -82,9 +84,8 @@ At the beginning of the turn, the player draws 5 cards. The deck starts with 10 
 
 - House: +2 Gold each turn
 - Field: +2 Food per turn
-- Granary: +1 Food per turn for each adjacent Field
 
-The player starts with 7 tiles; one House and 6 surrounding tiles, one with a Field.
+The player starts with 7 tiles; one House and 6 surrounding tiles, two with a Field.
 
 ---
 

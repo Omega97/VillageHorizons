@@ -1,8 +1,10 @@
+PRIVATE/
+
+# IDE
 .idea/
 .obsidian/
-mcps/
-terminals/
-DIARY/
 
 # AI agent collaboration notes and scratch space (intentionally private to the developer + agents)
 AI-SKILLS/
+mcps/
+terminals/

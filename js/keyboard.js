@@ -1,8 +1,9 @@
 // ====================== KEYBOARD CONTROLS ======================
 // Left / Right: select a card or End Turn      1-9: select a card      Space / Enter: use it      Escape: cancel
+// Up: move on the map. A card that needs a target does it automatically. See map-cursor.js
 // When no card can be used, Space draws a card, or ends the turn if that is not possible
 // Space also presses the main button of the dialogs and the events
-// Market: the arrows select an item, Space / Enter presses it
+// Market: the arrows select an item, Space / Enter presses it, Escape goes back or skips
 
 const isOverlayOpen = id => getComputedStyle(document.getElementById(id)).display !== 'none';
 
@@ -38,8 +39,10 @@ function useSelection(key) {
     (canDraw ? document.getElementById('deck-pile') : endTurnBtn).click();
   } else if (position >= 0) {
     const index = hand.length - 1 - position;
-    if (canUseCard(hand[index])) useCard(index, keyboardIndex >= 0);
-    else wiggleCard(document.getElementById('hand').children[position]);
+    if (canUseCard(hand[index])) {
+      useCard(index, keyboardIndex >= 0);
+      if (selectedCard) openMapCursor(); // Choose the target
+    } else wiggleCard(document.getElementById('hand').children[position]);
   }
 }
 
@@ -107,6 +110,10 @@ window.addEventListener('keydown', (e) => {
     if (e.repeat) return; // Holding the key down must not skip through the turns
   }
 
+  if (isOverlayOpen('upkeep-overlay')) {
+    if (isActionKey) skipUpkeep();
+    return;
+  }
   if (isOverlayOpen('market-overlay')) {
     const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
     if (step) {
@@ -114,6 +121,8 @@ window.addEventListener('keydown', (e) => {
       selectMarketItem(marketRow + step[0], marketColumn + step[1]);
     } else if (isActionKey) {
       useMarketItem();
+    } else if (e.key === 'Escape') {
+      getMarketRows().at(-1)[0].click(); // Skip, or Back when selling
     }
     return;
   }
@@ -122,6 +131,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  if (handleMapKey(e.key)) return;
   if (e.key === 'ArrowRight') moveSelection(1);
   else if (e.key === 'ArrowLeft') moveSelection(-1);
   else if (/^[1-9]$/.test(e.key) && Number(e.key) <= game.deck.hand.length) selectPosition(Number(e.key) - 1);

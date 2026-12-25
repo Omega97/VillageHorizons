@@ -29,7 +29,9 @@ The board is a *procedurally generated* hexagonal grid, and the user can see it 
 
 At the bottom of the screen you have: Deck, cards in hand, and a discard pile. Click on the deck to draw (-1AP), and click on the cards (or drag them onto the board) to use them.
 
-Keyboard: Left / Right or 1-9 to select a card, Space or Enter to use it, Escape to cancel. End Turn comes after the last card. When no card can be used, Space draws a card, or ends the turn if you can't draw. Space also presses OK and Continue. In the market, use the arrows to select an item, and Space or Enter to press it.
+Keyboard: Left / Right or 1-9 to select a card, Space or Enter to use it, Escape to cancel. End Turn comes after the last card. When no card can be used, Space draws a card, or ends the turn if you can't draw. Space also presses OK and Continue. In the market, use the arrows to select an item, Space or Enter to press it, and Escape to skip.
+
+The map works with the arrows too: use a card that needs a tile, move between the suitable tiles, and press Space or Enter to place it. Press Up from your hand to look around the map, and Escape to go back.
 
 ---
 

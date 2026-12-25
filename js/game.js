@@ -1,3 +1,5 @@
+const STRUCTURE_INCOME = 2; // Food from each Field and Gold from each House, every turn
+
 // ===== Game =====
 class Game {
   constructor() {
@@ -175,35 +177,33 @@ class Game {
     // 1. Passive income from structures (HARVEST FIRST)
     let extraFood = 0, extraGold = 0;
     this.board.structures.forEach(type => {
-      if (type === 'Field') extraFood += 2;
-      if (type === 'House') extraGold += 2;
+      if (type === 'Field') extraFood += STRUCTURE_INCOME;
+      if (type === 'House') extraGold += STRUCTURE_INCOME;
     });
     this.food += extraFood;
     this.gold += extraGold;
 
-    // 2. Food consumption & starvation
-    const foodConsumed = this.citizens;
-    this.food -= this.citizens;
-    if (this.food < 0) {
-      const starvedCount = Math.abs(this.food);
-      this.citizens = Math.max(0, this.citizens - starvedCount);
-      this.food = 0;
-      if (this.citizens > 0) {
-        await showAlert(`⚠️ Food shortage! ${starvedCount} villager(s) starved to death.`);
-      } else {
-        await showAlert("🏚️ Game Over! All your villagers have starved.");
-        location.reload();
-        return false;
-      }
-    }
+    startUpkeep();
+    animateHarvest(this.board);
+    await upkeepPause(HARVEST_DURATION);
 
-    // Upkeep report
-    await showAlert(
-      `📋 YEAR ${this.year} UPKEEP REPORT:\n` +
-      `• Fields harvested: +${extraFood} Food\n` +
-      `• Houses taxed: +${extraGold} Gold\n` +
-      `• Villagers consumed: -${foodConsumed} Food`
-    );
+    // 2. Food consumption & starvation: one villager starves for each missing unit of Food
+    const eaten = Math.min(this.food, this.citizens);
+    const starvedCount = this.citizens - eaten;
+    this.food -= eaten;
+    this.citizens -= starvedCount;
+    animateMeal(eaten, starvedCount);
+    await upkeepPause(MEAL_DURATION);
+    endUpkeep();
+
+    if (this.citizens === 0) {
+      await showAlert("🏚️ Game Over! All your villagers have starved.");
+      location.reload();
+      return false;
+    }
+    if (starvedCount > 0) {
+      await showAlert(`⚠️ Food shortage! ${starvedCount} villager(s) starved to death.`);
+    }
 
     // Advance year
     this.year++;

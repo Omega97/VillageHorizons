@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Village Horizons</title>
-  <link rel="stylesheet" href="css/style.css?v=13">
+  <link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
   <div id="game-container">
@@ -60,6 +60,9 @@
     </div>
   </div>
 
+  <!-- Blocks the game during the end of the turn -->
+  <div id="upkeep-overlay" hidden></div>
+
   <!-- ====================== MARKET OVERLAY ====================== -->
   <div id="market-overlay">
     <div id="market-modal">
@@ -95,14 +98,15 @@
 
   <script src="js/utils.js?v=4"></script>
   <script src="js/dialog.js?v=4"></script>
-  <script src="js/board.js?v=11"></script>
+  <script src="js/board.js?v=12"></script>
   <script src="js/deck.js?v=4"></script>
-  <script src="js/game.js?v=6"></script>
+  <script src="js/game.js?v=7"></script>
   <script src="js/events.js?v=3"></script>
-  <script src="js/ui.js?v=13"></script>
-  <script src="js/animations.js?v=1"></script>
-  <script src="js/drag.js?v=3"></script>
-  <script src="js/keyboard.js?v=3"></script>
+  <script src="js/ui.js?v=14"></script>
+  <script src="js/animations.js?v=2"></script>
+  <script src="js/map-cursor.js?v=1"></script>
+  <script src="js/drag.js?v=4"></script>
+  <script src="js/keyboard.js?v=4"></script>
   <script src="js/main.js?v=8"></script>
 
 </body>

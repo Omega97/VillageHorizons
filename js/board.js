@@ -249,7 +249,7 @@ const HEX_HALF_W = 48.5; // Half of hex width (97px / 2)
 const HEX_HALF_H = 42;   // Half of hex height (84px / 2)
 const CAMERA_VERTICAL_OFFSET = 45; // (default = 45)
 
-// The board currently on screen. tiles: "q,r" -> { hex, icons, iconLeft, iconTop, classes, iconClasses }
+// The board currently on screen. tiles: "q,r" -> { hex, icons, x, y, iconLeft, iconTop, classes, iconClasses }
 const boardView = { board: null, tiles: new Map() };
 
 /** Tiles a card can target (by default, the selected card) */
@@ -301,7 +301,7 @@ function buildHexGrid(board, container) {
       fragment.appendChild(hex);
 
       boardView.tiles.set(`${q},${r}`, {
-        hex, icons: [], iconLeft: `${x}px`, iconTop: `${y}px`, classes: '', iconClasses: ''
+        hex, icons: [], x, y, iconLeft: `${x}px`, iconTop: `${y}px`, classes: '', iconClasses: ''
       });
     }
   }
@@ -376,6 +376,7 @@ function renderHexGrid(board, container) {
       view.iconClasses = iconClasses;
     }
   }
+  updateMapCursor();
 }
 
 async function onBoardClick(e) {
@@ -443,6 +444,12 @@ async function tryPlaceStructure(q, r) {
 }
 
 
+function setBoardPan(x, y) {
+  boardPan.x = x;
+  boardPan.y = y;
+  document.getElementById('board').style.transform = `translate3d(${x}px, ${y}px, 0)`;
+}
+
 // Panning
 function initBoardPanning(container) {
   container.style.transform = 'translate3d(0, 0, 0)'; // Initialize GPU layer
@@ -464,9 +471,7 @@ function initBoardPanning(container) {
     if (!boardPan.hasMoved && Math.hypot(newX - boardPan.x, newY - boardPan.y) < PAN_THRESHOLD) return;
 
     boardPan.hasMoved = true;
-    boardPan.x = newX;
-    boardPan.y = newY;
-    container.style.transform = `translate3d(${boardPan.x}px, ${boardPan.y}px, 0)`;
+    setBoardPan(newX, newY);
   });
 
   window.addEventListener('mouseup', () => {

@@ -132,3 +132,78 @@ function resumeFlights(handEl, oldCards) {
   }
   animateFromDeck(flights);
 }
+
+// ===== End of the turn =====
+const HARVEST_DURATION = 1000; // ms for the structures to send their resources (default = 1000)
+const MEAL_DURATION = 1200;    // ms for the citizens to eat, before the market opens (default = 1200)
+
+let skipUpkeep = () => {};
+let isUpkeepSkipped = false;
+
+/** While the end of the turn is shown, an invisible layer blocks the game. Clicking it skips the wait */
+function startUpkeep() {
+  isUpkeepSkipped = false;
+  const overlay = document.getElementById('upkeep-overlay');
+  overlay.hidden = false;
+  overlay.onclick = () => skipUpkeep();
+}
+
+function endUpkeep() {
+  document.getElementById('upkeep-overlay').hidden = true;
+}
+
+function upkeepPause(duration) {
+  if (isUpkeepSkipped) return Promise.resolve();
+  return new Promise(resolve => {
+    const timer = setTimeout(resolve, duration);
+    skipUpkeep = () => {
+      isUpkeepSkipped = true;
+      clearTimeout(timer);
+      resolve();
+    };
+  });
+}
+
+/** Every Field and House sends what it produced to the top bar */
+function animateHarvest(board) {
+  const total = { food: 0, gold: 0 };
+  for (const [key, type] of board.structures) {
+    const name = { Field: 'food', House: 'gold' }[type];
+    if (!name) continue;
+    flyResource(name, STRUCTURE_INCOME, getCenter(boardView.tiles.get(key).hex));
+    total[name] += STRUCTURE_INCOME;
+  }
+  renderResources();
+  for (const name of Object.keys(total)) floatNumber(name, total[name]);
+}
+
+/** The food leaves the top bar, and the villagers without food too */
+function animateMeal(eaten, starved) {
+  for (const [name, lost] of [['food', eaten], ['citizens', starved]]) {
+    if (lost === 0) continue;
+    const { x, y } = getCenter(document.getElementById(name).parentElement);
+    flyResource(name, -lost, { x, y: y + 150 });
+    floatNumber(name, -lost);
+  }
+  renderResources();
+}
+
+/** Show a change (like +4 or -5) under a resource of the top bar */
+function floatNumber(name, change) {
+  if (change === 0) return;
+  const { x, y } = getCenter(document.getElementById(name).parentElement);
+  const el = document.createElement('div');
+  el.className = `floating-number ${change > 0 ? 'gain' : 'loss'}`;
+  el.textContent = change > 0 ? `+${change}` : `-${-change}`;
+  document.body.appendChild(el);
+  const at = dy => `translate(${x}px, ${y + dy}px) translate(-50%, -50%)`;
+  el.animate(
+    [
+      { transform: `${at(20)} scale(0.5)`, opacity: 0 },
+      { transform: `${at(42)} scale(1.2)`, opacity: 1, offset: 0.2 },
+      { transform: `${at(42)} scale(1)`, opacity: 1, offset: 0.8 },
+      { transform: `${at(42)} scale(1)`, opacity: 0 }
+    ],
+    { duration: 1200, fill: 'both' }
+  ).onfinish = () => el.remove();
+}

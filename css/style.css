@@ -112,8 +112,9 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 .hex.dimmed-more + .tile-icon,
 .hex.dimmed-more + .tile-icon + .tile-icon { filter: brightness(var(--dim-more)); }
 
-/* Tile under a dragged card */
-.hex.drop-valid::after {
+/* Tile under a dragged card, or selected with the arrow keys */
+.hex.drop-valid::after,
+.hex.map-cursor::after {
   content: '';
   position: absolute;
   inset: -1px;
@@ -407,6 +408,24 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   z-index: 900;
   pointer-events: none;
 }
+
+/* Change of a resource, under the top bar */
+.floating-number {
+  position: fixed;
+  top: 0; left: 0;
+  padding: 2px 10px;
+  border-radius: 8px;
+  background: rgba(11, 30, 45, 0.85);
+  font-size: 24px;
+  font-weight: bold;
+  z-index: 910;
+  pointer-events: none;
+}
+.floating-number.gain { color: #7fe07f; }
+.floating-number.loss { color: #ff6b6b; }
+
+/* Blocks the game during the end of the turn */
+#upkeep-overlay { position: fixed; inset: 0; z-index: 800; }
 
 /* ====================== MARKET PHASE ====================== */
 

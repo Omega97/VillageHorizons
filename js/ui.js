@@ -60,6 +60,7 @@ function deselectCard() {
   const wasTargeting = selectedCard !== null;
   selectedCard = null;
   keyboardIndex = -1;
+  closeMapCursor();
   updateHandSelection();
   if (wasTargeting) renderBoard();
 }

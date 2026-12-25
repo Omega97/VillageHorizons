@@ -1,6 +1,6 @@
 let game;
 let selectedCard = null; // Card waiting for a target tile: { name, index }
-let keyboardIndex = -1; // Position selected with the keyboard, from the left (-1 = none, number of cards = End Turn)
+let keyboardIndex = -1; // Position selected with the keyboard, from the left (-1 = deck, number of cards = End Turn)
 let infoTile = null; // Tile shown in the info panel: { q, r }
 const CARD_ASSETS_PATH = 'assets/cards/';
 const TARGET_CARDS = ['House', 'Field', 'Expand', 'Axe']; // Cards that need a target tile
@@ -96,7 +96,7 @@ function moveSelectionAfterUse() {
 }
 
 /**
- * Highlight the selected card in the hand, or the End Turn button.
+ * Highlight the selected card in the hand, the deck, or the End Turn button.
  */
 function updateHandSelection() {
   const cards = document.getElementById('hand').children;
@@ -105,6 +105,7 @@ function updateHandSelection() {
     cards[i].classList.toggle('selected', i === keyboardIndex || (selectedCard !== null && selectedCard.index === index));
   }
   document.getElementById('btn-end-turn').classList.toggle('selected', keyboardIndex === cards.length);
+  document.getElementById('deck-pile').classList.toggle('selected', keyboardIndex < 0 && selectedCard === null);
 }
 
 /**

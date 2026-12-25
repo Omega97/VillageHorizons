@@ -1,8 +1,14 @@
 // ====================== MAP CURSOR ======================
 // Move on the map with the arrow keys, to read what the tiles do or to choose the target of a card.
 
-// { q, r, lineX, lineY }: the lines are followed when moving straight, so that the cursor does not drift
-let mapCursor = null;
+let mapCursor = null; // { q, r }
+
+// Every key changes the coordinates [q, r] of the tile. The third direction of the hexagons changes both
+const MAP_STEPS = {
+  ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+  ArrowUp: [0, -1], ArrowDown: [0, 1],
+  q: [-1, 1], e: [1, -1]
+};
 
 const MAP_MARGIN = { top: 40, bottom: 220, side: 90 }; // Pixels between the cursor and the edges of the map
 
@@ -27,11 +33,11 @@ function getVisibleTiles(keys) {
     });
 }
 
-function placeMapCursor(tile, lineX = tile.x, lineY = tile.y) {
-  mapCursor = { q: tile.q, r: tile.r, lineX, lineY };
-  updateTileInfoDisplay(tile.q, tile.r);
+function placeMapCursor(q, r) {
+  mapCursor = { q, r };
+  updateTileInfoDisplay(q, r);
   updateMapCursor();
-  keepTileInView(`${tile.q},${tile.r}`);
+  keepTileInView(`${q},${r}`);
 }
 
 /** Start from the last tile that was looked at (or the village). With a card: from the closest valid target */
@@ -40,26 +46,15 @@ function openMapCursor() {
   const distance = tile => Math.hypot(tile.x - start.x, tile.y - start.y);
   const tiles = getVisibleTiles(selectedCard ? getValidTargets(game.board) : boardView.tiles.keys());
   if (tiles.length === 0) return;
-  placeMapCursor(tiles.reduce((best, tile) => (distance(tile) < distance(best) ? tile : best)));
+  const { q, r } = tiles.reduce((best, tile) => (distance(tile) < distance(best) ? tile : best));
+  placeMapCursor(q, r);
 }
 
-/** Move to the best tile in a direction: dx, dy are -1, 0 or 1 */
-function moveMapCursor(dx, dy) {
-  const { x, y } = boardView.tiles.get(`${mapCursor.q},${mapCursor.r}`);
-  const { lineX, lineY } = mapCursor;
-  let best = null;
-  let bestCost = Infinity;
-  for (const tile of getVisibleTiles(boardView.tiles.keys())) {
-    const forward = dx * (tile.x - x) + dy * (tile.y - y);
-    if (forward < 5) continue;
-    const sideways = Math.abs(dx !== 0 ? tile.y - lineY : tile.x - lineX);
-    const cost = forward + 2 * sideways;
-    if (cost < bestCost) {
-      best = tile;
-      bestCost = cost;
-    }
-  }
-  if (best) placeMapCursor(best, dx !== 0 ? best.x : lineX, dy !== 0 ? best.y : lineY);
+/** Move by one step on the grid, along one of the three directions of the hexagons */
+function moveMapCursor(dq, dr) {
+  const q = mapCursor.q + dq;
+  const r = mapCursor.r + dr;
+  if (boardView.tiles.has(`${q},${r}`) && game.board.getTile(q, r)?.visible) placeMapCursor(q, r);
 }
 
 /** Pan the map if a tile is too close to the edges, or behind the hand */
@@ -75,7 +70,7 @@ function keepTileInView(key) {
 
 /** Handle a key while the map is in use. Returns false if the key is not for the map */
 function handleMapKey(key) {
-  const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[key];
+  const step = MAP_STEPS[key.length === 1 ? key.toLowerCase() : key];
   if (!selectedCard && !mapCursor) {
     if (key !== 'ArrowUp') return false;
     openMapCursor(); // Up goes from the hand to the map

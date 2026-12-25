@@ -80,19 +80,8 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 }
 
 
-/* Expand Card Targets */
-.hex.expand-target {
-  box-shadow: 0 0 0 3px #7090ff inset, 0 0 12px #7090ff;
-  cursor: crosshair;
-  z-index: 6; /* Sits above normal tiles & fog */
-}
-
-/* Axe Card Targets */
-.hex.axe-target {
-  box-shadow: 0 0 0 3px #d97706 inset, 0 0 12px #d97706;
-  cursor: crosshair;
-  z-index: 6;
-}
+/* Valid targets of the selected card: they stay bright, while the others are dimmed */
+.hex[class*="-target"] { cursor: crosshair; }
 
 /* Brightness of the tiles that the selected card cannot target: owned, and not owned */
 .hex-grid { --dim: 0.65; --dim-more: 0.4; }
@@ -191,6 +180,12 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   color: #d4a017;
   cursor: pointer;
   z-index: 10;
+}
+
+/* Selected with the keyboard */
+.deck-pile.selected {
+  border-color: #ffffff;
+  box-shadow: 0 0 14px 3px #f4e99b;
 }
 
 /* Re-enable clicks on interactive children */
@@ -360,6 +355,22 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   top: 0; left: 0;
   transform-origin: 0 0; /* Critical: ensures translate() moves exactly 1:1 */
   will-change: transform;  /* GPU acceleration for smooth panning */
+}
+
+/* Line around the owned tiles */
+#territory {
+  position: absolute;
+  top: 0; left: 0;
+  width: 1px; height: 1px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 5;  /* Above the tiles, below their icons */
+}
+#territory path {
+  fill: none;
+  stroke: #f0c050;
+  stroke-width: 3;
+  stroke-linecap: round;
 }
 
 /* Cursor grabs */

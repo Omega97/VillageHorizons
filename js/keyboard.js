@@ -1,5 +1,5 @@
 // ====================== KEYBOARD CONTROLS ======================
-// Left / Right: select a card or End Turn      1-9: select a card      Space / Enter: use it      Escape: cancel
+// Left / Right: select the deck, a card or End Turn      1-9: select a card      Space / Enter: use it      Escape: cancel
 // Up: move on the map. A card that needs a target does it automatically. See map-cursor.js
 // When no card can be used, Space draws a card, or ends the turn if that is not possible
 // Space also presses the main button of the dialogs and the events, and skips the animations between turns
@@ -7,37 +7,42 @@
 
 const isOverlayOpen = id => getComputedStyle(document.getElementById(id)).display !== 'none';
 
-/** Positions: 0 is the leftmost card, and End Turn comes right after the last card */
+/** Positions: -1 is the deck, 0 is the leftmost card, and End Turn comes right after the last card */
 function selectPosition(position) {
   deselectCard();
   keyboardIndex = position;
   updateHandSelection();
 }
 
-/** Position of the selected card, even if it was selected with the mouse (-1 = none) */
+/** Position of the selected card, even if it was selected with the mouse (-1 = the deck) */
 function getSelectedPosition() {
   if (keyboardIndex >= 0 || !selectedCard) return keyboardIndex;
   return game.deck.hand.length - 1 - selectedCard.index; // The hand is displayed in reverse
 }
 
 function moveSelection(step) {
-  const endTurn = game.deck.hand.length;
-  const current = getSelectedPosition();
-  if (current < 0) selectPosition(step > 0 ? 0 : Math.max(0, endTurn - 1));
-  else if (current + step >= 0 && current + step <= endTurn) selectPosition(current + step);
+  const position = getSelectedPosition() + step;
+  if (position >= -1 && position <= game.deck.hand.length) selectPosition(position);
+}
+
+function canDrawCard() {
+  return game.ap >= 1 && game.deck.deck.length > 0;
 }
 
 function useSelection(key) {
-  const { hand, deck } = game.deck;
+  const { hand } = game.deck;
   const position = getSelectedPosition();
+  const deckPile = document.getElementById('deck-pile');
   const endTurnBtn = document.getElementById('btn-end-turn');
 
   if (position === hand.length) {
     endTurnBtn.click();
   } else if (key === ' ' && !hand.some(canUseCard)) {
-    const canDraw = game.ap >= 1 && deck.length > 0;
-    (canDraw ? document.getElementById('deck-pile') : endTurnBtn).click();
-  } else if (position >= 0) {
+    (canDrawCard() ? deckPile : endTurnBtn).click();
+  } else if (position < 0) {
+    if (canDrawCard()) deckPile.click();
+    else wiggleCard(deckPile);
+  } else {
     const index = hand.length - 1 - position;
     if (canUseCard(hand[index])) {
       useCard(index, keyboardIndex >= 0);

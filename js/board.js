@@ -250,7 +250,8 @@ const HEX_HALF_H = 42;   // Half of hex height (84px / 2)
 const CAMERA_VERTICAL_OFFSET = 45; // (default = 45)
 
 // The board currently on screen. tiles: "q,r" -> { hex, icons, x, y, iconLeft, iconTop, classes, iconClasses }
-const boardView = { board: null, tiles: new Map() };
+// border: SVG path of the line around the territory
+const boardView = { board: null, tiles: new Map(), border: null };
 
 /** Tiles a card can target (by default, the selected card) */
 function getValidTargets(board, cardName = selectedCard?.name) {
@@ -306,8 +307,37 @@ function buildHexGrid(board, container) {
     }
   }
 
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.id = 'territory';
+  boardView.border = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  svg.appendChild(boardView.border);
+  fragment.appendChild(svg);
+
   container.replaceChildren(fragment);
   container.onclick = onBoardClick; // One handler for all the tiles
+}
+
+/** Draw a line along the sides between an owned tile and one that is not owned */
+function renderTerritory(board) {
+  const { m11, m12, m21, m22 } = getPerspectiveMatrix(CAMERA_AX, CAMERA_AY, CAMERA_AZ, CAMERA_ZOOM);
+  const corners = [0, 1, 2, 3, 4, 5].map(i => {
+    const x = TILE_DISTANCE * Math.cos(i * Math.PI / 3);
+    const y = TILE_DISTANCE * Math.sin(i * Math.PI / 3);
+    return [m11 * x + m12 * y, m21 * x + m22 * y];
+  });
+
+  let path = '';
+  for (const { q, r } of board.getOwnedTiles()) {
+    const view = boardView.tiles.get(`${q},${r}`);
+    if (!view) continue;
+    getHexNeighbors(q, r).forEach((key, i) => { // Side i of the hexagon faces HEX_DIRECTIONS[i]
+      if (board.tiles.get(key)?.owned) return;
+      const [x1, y1] = corners[i];
+      const [x2, y2] = corners[(i + 1) % 6];
+      path += `M${(view.x + x1).toFixed(1)} ${(view.y + y1).toFixed(1)}L${(view.x + x2).toFixed(1)} ${(view.y + y2).toFixed(1)}`;
+    });
+  }
+  boardView.border.setAttribute('d', path);
 }
 
 /** CSS classes of a tile, and of the icons on top of it (separated by "|") */
@@ -376,6 +406,7 @@ function renderHexGrid(board, container) {
       view.iconClasses = iconClasses;
     }
   }
+  renderTerritory(board);
   updateMapCursor();
 }
 
@@ -390,7 +421,8 @@ async function onBoardClick(e) {
   if (!tile || !tile.visible) return;
 
   updateTileInfoDisplay(q, r);
-  await playSelectedCardOn(q, r);
+  if (selectedCard) await playSelectedCardOn(q, r);
+  else jiggleTile(`${q},${r}`);
 }
 
 /** Play the selected card (if any) on a tile */
@@ -398,7 +430,9 @@ async function playSelectedCardOn(q, r) {
   if (!selectedCard) return;
   const before = takeSnapshot();
   await applySelectedCard(q, r);
+  if (game.ap === before.ap) return; // The card was not played
   animateChanges(before, getCenter(boardView.tiles.get(`${q},${r}`).hex));
+  jiggleTile(`${q},${r}`);
 }
 
 async function applySelectedCard(q, r) {

@@ -263,6 +263,17 @@ function shakeTile(key, duration) {
   for (const el of [hex, ...icons]) el.animate({ translate: ['0px 0px', ...translate, '0px 0px'] }, duration);
 }
 
+/** The tile wobbles like jello, together with what is on it */
+function jiggleTile(key) {
+  const { hex, icons } = boardView.tiles.get(key);
+  const wobble = [[1, 1], [1.22, 0.78], [0.86, 1.16], [1.1, 0.9], [0.95, 1.05], [1, 1]];
+  const timing = { duration: 550, easing: 'ease-out' };
+  hex.animate({ scale: wobble.map(([x, y]) => `${x} ${y}`) }, timing);
+  for (const icon of icons) {
+    icon.animate({ transform: wobble.map(([x, y]) => `translate(-50%, -50%) scale(${CAMERA_ZOOM * x}, ${CAMERA_ZOOM * y})`) }, timing);
+  }
+}
+
 /** Show a large icon on a point for a moment */
 function popIcon(icon, { x, y }) {
   const el = document.createElement('div');

@@ -18,7 +18,7 @@ if not defined PY (
   exit /b 1
 )
 
-start "Village Horizons Server - close to stop" /min %PY% -m http.server %PORT% --bind 127.0.0.1
+start "Village Horizons Server - close to stop" /min %PY% serve.py %PORT%
 rem Give the server a moment to start
 ping -n 2 127.0.0.1 >nul
 

@@ -1,7 +1,8 @@
 // ====================== KEYBOARD CONTROLS ======================
 // Left / Right: select a card or End Turn      1-9: select a card      Space / Enter: use it      Escape: cancel
 // When no card can be used, Space draws a card, or ends the turn if that is not possible
-// Space also presses the main button of the dialogs, the market and the events
+// Space also presses the main button of the dialogs and the events
+// Market: the arrows select an item, Space / Enter presses it
 
 const isOverlayOpen = id => getComputedStyle(document.getElementById(id)).display !== 'none';
 
@@ -46,6 +47,42 @@ function wiggleCard(cardEl) {
   cardEl.animate({ rotate: ['0deg', '-5deg', '5deg', '-4deg', '4deg', '0deg'] }, 350);
 }
 
+// ===== Market =====
+let marketRow = 0;
+let marketColumn = 0;
+
+/** Items on screen, by row. The last row is the button at the bottom: Skip, or Back when selling */
+function getMarketRows() {
+  const isSelling = !document.getElementById('market-sell-panel').hidden;
+  const grid = document.getElementById(isSelling ? 'market-sell-grid' : 'market-grid');
+  const rows = [];
+  let previousLeft = Infinity;
+  for (const item of grid.children) {
+    const { left } = item.getBoundingClientRect();
+    if (left <= previousLeft) rows.push([]);
+    rows[rows.length - 1].push(item);
+    previousLeft = left;
+  }
+  rows.push([document.getElementById(isSelling ? 'market-sell-cancel' : 'market-skip')]);
+  return rows;
+}
+
+function selectMarketItem(row, column) {
+  const rows = getMarketRows();
+  marketRow = Math.min(Math.max(row, 0), rows.length - 1);
+  marketColumn = Math.min(Math.max(column, 0), rows[marketRow].length - 1);
+  document.querySelectorAll('.market-selected').forEach(el => el.classList.remove('market-selected'));
+  const item = rows[marketRow][marketColumn];
+  item.classList.add('market-selected');
+  item.scrollIntoView({ block: 'nearest' });
+}
+
+function useMarketItem() {
+  const item = getMarketRows()[marketRow][marketColumn];
+  if (item.classList.contains('is-unaffordable')) wiggleCard(item);
+  else if (!item.classList.contains('is-disabled')) item.click();
+}
+
 window.addEventListener('keydown', (e) => {
   // defaultPrevented: the dialog already used this key
   if (!game || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || cardDrag) return;
@@ -70,10 +107,18 @@ window.addEventListener('keydown', (e) => {
     if (e.repeat) return; // Holding the key down must not skip through the turns
   }
 
-  const overlayButtons = { 'market-overlay': 'market-skip', 'event-overlay': 'event-continue' };
-  for (const [overlayId, buttonId] of Object.entries(overlayButtons)) {
-    if (!isOverlayOpen(overlayId)) continue;
-    if (e.key === ' ') document.getElementById(buttonId).click();
+  if (isOverlayOpen('market-overlay')) {
+    const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (step) {
+      e.preventDefault(); // Do not scroll
+      selectMarketItem(marketRow + step[0], marketColumn + step[1]);
+    } else if (isActionKey) {
+      useMarketItem();
+    }
+    return;
+  }
+  if (isOverlayOpen('event-overlay')) {
+    if (e.key === ' ') document.getElementById('event-continue').click();
     return;
   }
 

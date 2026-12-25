@@ -394,6 +394,13 @@ async function onBoardClick(e) {
 
 /** Play the selected card (if any) on a tile */
 async function playSelectedCardOn(q, r) {
+  if (!selectedCard) return;
+  const before = takeSnapshot();
+  await applySelectedCard(q, r);
+  animateChanges(before, getCenter(boardView.tiles.get(`${q},${r}`).hex));
+}
+
+async function applySelectedCard(q, r) {
   const board = game.board;
 
   // EXPAND CARD LOGIC

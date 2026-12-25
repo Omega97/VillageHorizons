@@ -77,6 +77,7 @@ window.onload = async () => {
 
   game = new Game();
   renderAll();
+  animateDrawnCards(game.deck.hand.length);
 
   const boardEl = document.getElementById('board');
   if (boardEl) initBoardPanning(boardEl);
@@ -89,10 +90,12 @@ window.onload = async () => {
         await showAlert("No cards left in the deck to draw!");
         return;
       }
+      const before = takeSnapshot();
       if (game.spendAP(1)) {
         game.deck.draw(1);
         if (keyboardIndex >= 0) keyboardIndex++; // The new card is on the left: keep the same one selected
         renderAll();
+        animateChanges(before, getCenter(deckPile));
       } else {
         await showAlert("Not enough AP to draw!");
       }

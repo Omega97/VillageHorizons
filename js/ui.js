@@ -69,6 +69,8 @@ function deselectCard() {
  */
 async function useCard(index, byKeyboard = false) {
   const cardName = game.deck.hand[index];
+  const before = takeSnapshot();
+  const cardCenter = getCenter(document.getElementById('hand').children[game.deck.hand.length - 1 - index]);
   const isCancel = selectedCard !== null && selectedCard.index === index; // Using the selected card again
   const position = keyboardIndex;
   deselectCard();
@@ -81,6 +83,7 @@ async function useCard(index, byKeyboard = false) {
   } else if (await game.playCard(cardName)) {
     moveSelectionAfterUse();
     renderAll();
+    animateChanges(before, cardCenter);
   }
 }
 
@@ -109,6 +112,7 @@ function updateHandSelection() {
 function renderHand() {
   const handEl = document.getElementById('hand');
   if (!handEl) return;
+  const oldCards = getHandFlights(handEl);
   handEl.innerHTML = '';
 
   const reversedHand = [...game.deck.hand].reverse();
@@ -117,6 +121,7 @@ function renderHand() {
     const originalIndex = game.deck.hand.length - 1 - i;
     const cardEl = createHandStyleCard(cardName);
     cardEl.style.zIndex = originalIndex + 1;
+    cardEl.dataset.card = cardName;
 
     if (canUseCard(cardName)) {
       cardEl.onmousedown = (e) => pressCard(e, cardName, originalIndex); // Dragging: see drag.js
@@ -128,6 +133,7 @@ function renderHand() {
     handEl.appendChild(cardEl);
   });
   updateHandSelection();
+  resumeFlights(handEl, oldCards);
 }
 
 /**
@@ -140,12 +146,7 @@ function renderAll() {
   };
 
   setText('year', game.year);
-  setText('citizens', game.citizens);
-  setText('ap', game.ap);
-  setText('food', game.food);
-  setText('gold', game.gold);
-  setText('wood', game.wood);
-  setText('stone', game.stone);
+  renderResources();
   setText('deck-count', game.deck.deck.length);
 
   // AP Zero Animation
@@ -225,6 +226,7 @@ function showMarket() {
   hideSellPanel();
   renderMarket();
   overlay.style.display = 'flex';
+  selectMarketItem(0, 0);
 }
 
 /**
@@ -276,6 +278,7 @@ function showSellPanel() {
 
   main.hidden = true;
   panel.hidden = false;
+  selectMarketItem(0, 0);
 }
 
 /**
@@ -341,7 +344,10 @@ function renderMarket() {
   const cancelBtn = document.getElementById('market-sell-cancel');
   if (cancelBtn && !cancelBtn.dataset.bound) {
     cancelBtn.dataset.bound = '1';
-    cancelBtn.onclick = hideSellPanel;
+    cancelBtn.onclick = () => {
+      hideSellPanel();
+      selectMarketItem(0, 0);
+    };
   }
 
   const skipBtn = document.getElementById('market-skip');
@@ -483,4 +489,5 @@ function endEventPhase() {
   currentEventResult = null;
   game._prepareTurn();
   renderAll();
+  animateDrawnCards(game.deck.hand.length);
 }

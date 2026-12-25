@@ -98,6 +98,7 @@ window.addEventListener('mouseup', async (e) => {
   }
 
   cleanUpCardDrag();
+  const before = takeSnapshot();
   if (hex) {
     const q = Number(hex.dataset.q);
     const r = Number(hex.dataset.r);
@@ -106,6 +107,7 @@ window.addEventListener('mouseup', async (e) => {
     deselectCard(); // In case it could not be played
   } else if (await game.playCard(name)) {
     renderAll();
+    animateChanges(before, { x: e.clientX, y: e.clientY });
   }
 });
 

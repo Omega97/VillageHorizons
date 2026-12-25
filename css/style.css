@@ -398,7 +398,25 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   background-image: url('../assets/board/wheat_field.png');
 }
 
+/* Resource icon flying to or from the top bar. See animations.js */
+.flying-icon {
+  position: fixed;
+  top: 0; left: 0;
+  font-size: 28px;
+  line-height: 1;
+  z-index: 900;
+  pointer-events: none;
+}
+
 /* ====================== MARKET PHASE ====================== */
+
+/* Item selected with the keyboard */
+.market-selected { outline: 4px solid #ffffff; outline-offset: 4px; border-radius: 12px; }
+.market-card-slot.market-selected, .market-deck-card.market-selected { outline: none; }
+.market-card-slot.market-selected .card, .market-deck-card.market-selected .card {
+  border-color: #ffffff;
+  box-shadow: 0 0 14px 5px #f4e99b;
+}
 
 #market-overlay {
   position: fixed;

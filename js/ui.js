@@ -1,5 +1,6 @@
 let game;
-let selectedCard = null;
+let selectedCard = null; // Card waiting for a target tile: { name, index }
+let keyboardIndex = -1; // Position of the highlighted card, from the left (-1 = none)
 const CARD_ASSETS_PATH = 'assets/cards/';
 const TARGET_CARDS = ['House', 'Field', 'Expand', 'Axe']; // Cards that need a target tile
 
@@ -41,13 +42,56 @@ function renderBoard() {
 }
 
 /**
+ * Whether a card can be played now: enough AP and resources, and something to use it on.
+ */
+function canUseCard(cardName) {
+  const card = CARD_TEMPLATES[cardName];
+  if (!card || card.ap > game.ap || game.getAffordError(card)) return false;
+  if (cardName === 'Draw_3') return game.deck.deck.length > 0;
+  if (TARGET_CARDS.includes(cardName)) return getValidTargets(game.board, cardName).size > 0;
+  return true;
+}
+
+/**
  * Clear the selected card, and restore the normal look of the hand and the board.
  */
 function deselectCard() {
-  if (!selectedCard) return;
+  const wasTargeting = selectedCard !== null;
   selectedCard = null;
-  renderHand();
-  renderBoard();
+  keyboardIndex = -1;
+  updateHandSelection();
+  if (wasTargeting) renderBoard();
+}
+
+/**
+ * Use a card from the hand: play it, or select it if it needs a target tile.
+ */
+async function useCard(index) {
+  const cardName = game.deck.hand[index];
+  if (TARGET_CARDS.includes(cardName)) {
+    if (selectedCard && selectedCard.index === index) {
+      deselectCard(); // Using the selected card again cancels it
+      return;
+    }
+    selectedCard = { name: cardName, index };
+    keyboardIndex = game.deck.hand.length - 1 - index;
+    updateHandSelection();
+    renderBoard();
+    return;
+  }
+  deselectCard();
+  if (await game.playCard(cardName)) renderAll();
+}
+
+/**
+ * Highlight the selected card in the hand.
+ */
+function updateHandSelection() {
+  const cards = document.getElementById('hand').children;
+  for (let i = 0; i < cards.length; i++) {
+    const index = cards.length - 1 - i;
+    cards[i].classList.toggle('selected', i === keyboardIndex || (selectedCard !== null && selectedCard.index === index));
+  }
 }
 
 /**
@@ -64,28 +108,17 @@ function renderHand() {
     const originalIndex = game.deck.hand.length - 1 - i;
     const cardEl = createHandStyleCard(cardName);
     cardEl.style.zIndex = originalIndex + 1;
-    if (selectedCard && selectedCard.index === originalIndex) cardEl.style.borderColor = '#f4e99b';
 
-    cardEl.onmousedown = (e) => pressCard(e, cardName, originalIndex); // Dragging: see drag.js
-    cardEl.onclick = async () => {
-      if (TARGET_CARDS.includes(cardName)) {
-        if (selectedCard && selectedCard.index === originalIndex) {
-          deselectCard(); // Clicking the selected card again cancels it
-          return;
-        }
-        selectedCard = { name: cardName, index: originalIndex };
-        document.querySelectorAll('.card').forEach(c => c.style.borderColor = '#d4a017');
-        cardEl.style.borderColor = '#f4e99b';
-        renderBoard();
-        return;
-      }
-      deselectCard();
-      const success = await game.playCard(cardName);
-      if (success) renderAll();
-    };
+    if (canUseCard(cardName)) {
+      cardEl.onmousedown = (e) => pressCard(e, cardName, originalIndex); // Dragging: see drag.js
+      cardEl.onclick = () => useCard(originalIndex);
+    } else {
+      cardEl.classList.add('unusable');
+    }
 
     handEl.appendChild(cardEl);
   });
+  updateHandSelection();
 }
 
 /**
@@ -116,6 +149,8 @@ function renderAll() {
     }
   }
 
+  keyboardIndex = -1;
+  if (selectedCard && !canUseCard(selectedCard.name)) selectedCard = null;
   renderBoard();
   renderHand();
 }

@@ -252,10 +252,9 @@ const CAMERA_VERTICAL_OFFSET = 45; // (default = 45)
 // The board currently on screen. tiles: "q,r" -> { hex, icons, iconLeft, iconTop, classes, iconClasses }
 const boardView = { board: null, tiles: new Map() };
 
-/** Tiles the selected card can target */
-function getValidTargets(board) {
+/** Tiles a card can target (by default, the selected card) */
+function getValidTargets(board, cardName = selectedCard?.name) {
   const targets = new Set();
-  const cardName = selectedCard ? selectedCard.name : null;
   if (!TARGET_CARDS.includes(cardName)) return targets;
 
   for (const [key, tile] of board.tiles) {

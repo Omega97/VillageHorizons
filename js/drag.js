@@ -16,6 +16,7 @@ function pressCard(e, name, index) {
 function startCardDrag() {
   const { name, index } = cardDrag;
   selectedCard = TARGET_CARDS.includes(name) ? { name, index } : null;
+  keyboardIndex = -1;
   // This also replaces the pressed card element, so that releasing the mouse on it does not count as a click
   renderHand();
   renderBoard();

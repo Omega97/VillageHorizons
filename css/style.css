@@ -58,6 +58,20 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   z-index: 999 !important;  /* Hovered card breaks overlap */
 }
 
+/* Selected with the mouse or the keyboard */
+.card.selected {
+  border-color: #ffffff;
+  box-shadow: 0 0 14px 3px #f4e99b;
+  transform: translateY(-14px);
+}
+.card.selected:hover { transform: translateY(-20px) scale(1.1); }
+
+/* Cannot be used now: 10% dimmer */
+.card.unusable {
+  filter: brightness(0.9);
+  cursor: not-allowed;
+}
+
 /* Pointer Events Layering */
 #bottom-ui {
   pointer-events: none; /* Default: pass clicks to map */

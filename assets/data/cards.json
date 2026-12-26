@@ -55,6 +55,15 @@
       "cost": { "wood": 1 }
     },
     {
+      "id": "Granary",
+      "name": "Granary",
+      "effect": "+1 Food/turn per Field next to it",
+      "ap": 3,
+      "gold": 5,
+      "type": "structure",
+      "cost": { "wood": 2, "stone": 1 }
+    },
+    {
       "id": "Citizen",
       "name": "Citizen",
       "effect": "+1 Citizen (+1 AP/turn)",

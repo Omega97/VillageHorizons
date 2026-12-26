@@ -166,17 +166,17 @@ function upkeepPause(duration) {
   });
 }
 
-/** Every Field and House sends what it produced to the top bar */
+/** Every structure sends what it produced to the top bar */
 function animateHarvest(board) {
   const total = { food: 0, gold: 0 };
-  for (const [key, type] of board.structures) {
-    const name = { Field: 'food', House: 'gold' }[type];
-    if (!name) continue;
-    flyResource(name, STRUCTURE_INCOME, getCenter(boardView.tiles.get(key).hex));
-    total[name] += STRUCTURE_INCOME;
+  for (const key of board.structures.keys()) {
+    const { resource, amount } = game.getIncome(key);
+    if (amount === 0) continue;
+    flyResource(resource, amount, getCenter(boardView.tiles.get(key).hex));
+    total[resource] += amount;
   }
   renderResources();
-  for (const name of Object.keys(total)) floatNumber(name, total[name]);
+  for (const name of Object.keys(total)) if (total[name] > 0) floatNumber(name, total[name]);
 }
 
 /** The food leaves the top bar, and the villagers without food too */

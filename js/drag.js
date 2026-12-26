@@ -3,7 +3,7 @@
 // Released anywhere else, the card goes back to the hand at no cost.
 
 const CARD_DRAG_THRESHOLD = 5; // Pixels the mouse must move before a click becomes a drag. For fingers: TOUCH_THRESHOLD
-const TOUCH_DROP_OFFSET = 55;  // Pixels between the finger and the tile it points at, above it: the finger would hide it
+const TOUCH_DROP_OFFSET = 65;  // Pixels between the finger and the tile it points at, just above the card: they would hide it
 
 // The card being pressed or dragged: { name, index, pointerId, isTouch, startX, startY, ghost, hoveredHex }
 let cardDrag = null;
@@ -94,9 +94,9 @@ window.addEventListener('pointermove', (e) => {
     if (Math.hypot(e.clientX - cardDrag.startX, e.clientY - cardDrag.startY) < (cardDrag.isTouch ? TOUCH_THRESHOLD : CARD_DRAG_THRESHOLD)) return;
     startCardDrag();
   }
-  // The card floats above the tile, so that the tile stays visible
-  const [offset, scale] = cardDrag.isTouch ? [TOUCH_DROP_OFFSET, 0.6] : [0, 0.8];
-  cardDrag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY - offset}px) translate(-50%, -108%) scale(${scale})`;
+  // The card is centered on the finger, or floats above the mouse, so that the tile stays visible
+  const place = cardDrag.isTouch ? 'translate(-50%, -50%) scale(0.6)' : 'translate(-50%, -108%) scale(0.8)';
+  cardDrag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) ${place}`;
   const { hex, isValid } = getDropTarget(e.clientX, e.clientY);
   setHoveredHex(hex, isValid);
 });

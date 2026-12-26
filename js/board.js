@@ -264,7 +264,7 @@ function getValidTargets(board, cardName = selectedCard?.name) {
     if (!tile.owned) continue;
     if (cardName === 'Axe') {
       if (tile.type === 'Woods' || tile.type === 'Oak') targets.add(key);
-    } else if (cardName === 'House' || cardName === 'Field') {
+    } else if (STRUCTURES.includes(cardName)) {
       if (tile.type === 'Prairie' && !board.structures.has(key)) targets.add(key);
     } else {
       const [q, r] = key.split(',').map(Number);

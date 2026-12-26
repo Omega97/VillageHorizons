@@ -8,7 +8,7 @@ let hoveredCard = null; // Name of the card under the mouse: it comes before the
 // Nothing on touch screens, where a tap on the selected card would play it
 const FIRST_POSITION = matchMedia('(pointer: coarse)').matches ? -1 : 0;
 const CARD_ASSETS_PATH = 'assets/cards/';
-const TARGET_CARDS = ['House', 'Field', 'Expand', 'Axe']; // Cards that need a target tile
+const TARGET_CARDS = [...STRUCTURES, 'Expand', 'Axe']; // Cards that need a target tile
 
 
 /**
@@ -58,15 +58,15 @@ function getCardProblem(cardName) {
     if (amount > game[name]) return `Not enough ${name[0].toUpperCase()}${name.slice(1)}: it needs ${amount}, and you have ${game[name]}.`;
   }
   if (cardName === 'Citizen' && game.citizens >= game.getPopulationLimit()) return 'No room for more Citizens: build a House first.';
-  if (cardName === 'Food' && game.food >= game.getFoodLimit()) return 'No room for more Food: build a House first.';
+  if (cardName === 'Food' && game.food >= game.getFoodLimit()) return 'No room for more Food: build a House or a Granary first.';
   if (cardName === 'Draw_3' && game.deck.deck.length === 0) return 'There are no cards left in the deck.';
-  if (TARGET_CARDS.includes(cardName) && getValidTargets(game.board, cardName).size === 0) return NO_TARGET_MESSAGES[cardName];
+  if (TARGET_CARDS.includes(cardName) && getValidTargets(game.board, cardName).size === 0) {
+    return NO_TARGET_MESSAGES[cardName] || 'You have no free Prairie: claim one with Expand.';
+  }
   return null;
 }
 
 const NO_TARGET_MESSAGES = {
-  House: 'You have no free Prairie: claim one with Expand.',
-  Field: 'You have no free Prairie: claim one with Expand.',
   Axe: 'You have no Woods or Oak: claim one with Expand.',
   Expand: 'There is nothing left to claim next to your land.'
 };
@@ -219,7 +219,8 @@ function renderAll() {
 const TILE_DESCRIPTIONS = {
   House: `+${STRUCTURE_INCOME} Gold per turn. Room for ${CITIZENS_PER_HOUSE} Citizens and ${FOOD_PER_HOUSE} Food.`,
   Field: `+${STRUCTURE_INCOME} Food per turn.`,
-  Prairie: 'You can build a House or a Field here.',
+  Granary: `+${GRANARY_INCOME} Food per turn for each Field next to it. Room for ${FOOD_PER_GRANARY} Food.`,
+  Prairie: 'You can build a House, a Field or a Granary here.',
   Woods: 'Use an Axe to get 3 Wood and turn it into a Prairie.',
   Oak: 'Use an Axe to get 3 Wood and turn it into a Prairie.',
   Mountain: 'Nothing can be built here yet.',
@@ -277,7 +278,7 @@ function getTileInfo({ q, r }) {
   return `
     <strong>${name}</strong> <small>(${q}, ${r})</small><br>
     <small>${tile && tile.owned ? '✅ Your land' : '🔒 Not yours: claim it with Expand first'}</small><br>
-    ${TILE_DESCRIPTIONS[name] || ''}
+    ${TILE_DESCRIPTIONS[name] || ''}${name === 'Granary' ? ` Now: +${game.getIncome(`${q},${r}`).amount}.` : ''}
   `;
 }
 

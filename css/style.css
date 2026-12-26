@@ -414,11 +414,16 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 /* Structure Background Overrides (MUST be after ALL terrain rules) */
 .hex.has-field { background-color: #e6c229; } /* Bright yellow */
 .hex.has-house { background-color: #70c080; } /* Prairie green */
+.hex.has-granary { background-color: #70c080; }
 /* .hex.placed    { border: 2px solid #d4a017; } */
 
 
 .house-icon {
   background-image: url('../assets/board/house.png');
+}
+
+.granary-icon {
+  background-image: url('../assets/board/granary.png');
 }
 
 .field-icon {

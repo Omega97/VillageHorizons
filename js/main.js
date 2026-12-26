@@ -41,7 +41,7 @@ async function loadCards() {
 }
 
 // ====================== TEXTURES ======================
-const BOARD_TEXTURES = ['forest', 'oak', 'mountain', 'house', 'wheat_field'];
+const BOARD_TEXTURES = ['forest', 'oak', 'mountain', 'house', 'wheat_field', 'granary'];
 const loadedTextures = []; // Keeps the images in memory, so they never have to be downloaded again
 
 async function loadTexture(url, attempts = 3) {

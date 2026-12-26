@@ -1,6 +1,9 @@
+const STRUCTURES = ['House', 'Field', 'Granary']; // Cards that build something on a Prairie
 const STRUCTURE_INCOME = 2; // Food from each Field and Gold from each House, every turn
 const CITIZENS_PER_HOUSE = 5; // Each House raises the population limit (default = 5)
 const FOOD_PER_HOUSE = 6;     // Each House raises the food limit (default = 6)
+const FOOD_PER_GRANARY = 10;  // Each Granary raises the food limit (default = 10)
+const GRANARY_INCOME = 1;     // Food from a Granary for each Field next to it, every turn (default = 1)
 
 // ===== Game =====
 class Game {
@@ -32,7 +35,20 @@ class Game {
 
   /** Maximum amount of food. At the end of the turn, after the citizens eat, the excess spoils */
   getFoodLimit() {
-    return FOOD_PER_HOUSE * this.board.getStructuresOfType('House').length;
+    return FOOD_PER_HOUSE * this.board.getStructuresOfType('House').length
+      + FOOD_PER_GRANARY * this.board.getStructuresOfType('Granary').length;
+  }
+
+  /** What the structure on a tile ("q,r") produces every turn: { resource, amount } */
+  getIncome(key) {
+    const type = this.board.structures.get(key);
+    if (type === 'House') return { resource: 'gold', amount: STRUCTURE_INCOME };
+    if (type === 'Field') return { resource: 'food', amount: STRUCTURE_INCOME };
+    if (type === 'Granary') {
+      const fields = getHexNeighbors(...key.split(',').map(Number)).filter(k => this.board.structures.get(k) === 'Field');
+      return { resource: 'food', amount: GRANARY_INCOME * fields.length };
+    }
+    return { resource: 'food', amount: 0 };
   }
 
   spendAP(cost) {
@@ -52,7 +68,7 @@ class Game {
     }
 
     // PRE-VALIDATION: Structure placement rules
-    if (['House', 'Field'].includes(cardName)) {
+    if (STRUCTURES.includes(cardName)) {
       if (q === null || r === null) return false;
 
       const tile = this.board.getTile(q, r);
@@ -92,7 +108,7 @@ class Game {
 
     // PRE-VALIDATION: food limit
     if (cardName === 'Food' && this.food >= this.getFoodLimit()) {
-      await showAlert(`⚠️ No room for more Food! Build a House first.`);
+      await showAlert(`⚠️ No room for more Food! Build a House or a Granary first.`);
       return false;
     }
 
@@ -123,7 +139,7 @@ class Game {
     if (cardName === 'Draw_3' && this.deck.deck.length > 0) this.deck.draw(3);
 
     // Structure placement
-    if (['House', 'Field'].includes(cardName)) {
+    if (STRUCTURES.includes(cardName)) {
       this.board.placeStructure(q, r, cardName);
     }
 
@@ -199,13 +215,10 @@ class Game {
   async endTurn() {
 
     // 1. Passive income from structures (HARVEST FIRST)
-    let extraFood = 0, extraGold = 0;
-    this.board.structures.forEach(type => {
-      if (type === 'Field') extraFood += STRUCTURE_INCOME;
-      if (type === 'House') extraGold += STRUCTURE_INCOME;
-    });
-    this.food += extraFood;
-    this.gold += extraGold;
+    for (const key of this.board.structures.keys()) {
+      const { resource, amount } = this.getIncome(key);
+      this[resource] += amount;
+    }
 
     startUpkeep();
     animateHarvest(this.board);
@@ -219,7 +232,7 @@ class Game {
     animateMeal(eaten, starvedCount);
     await upkeepPause(MEAL_DURATION);
 
-    // 3. The food that does not fit in the Houses spoils
+    // 3. The food that does not fit in the Houses and Granaries spoils
     const spoiled = Math.max(0, this.food - this.getFoodLimit());
     if (spoiled > 0) {
       this.food -= spoiled;

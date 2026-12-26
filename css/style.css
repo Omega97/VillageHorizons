@@ -1,4 +1,7 @@
-body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:#ddd; -webkit-user-select:none; user-select:none; }
+body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:#ddd; -webkit-user-select:none; user-select:none; overflow:hidden; overscroll-behavior:none; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+
+/* The game handles the fingers here, not the browser */
+#board-viewport, #bottom-ui, #bottom-ui *, #top-bar, #upkeep-overlay { touch-action: none; }
 
 
 /* ===== UI ===== */
@@ -8,6 +11,7 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh; /* Phones: without the part behind the address bar */
   position: relative;
 }
 
@@ -52,10 +56,12 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 .card:last-child { margin-right: 0; } /* Don't pull the right edge */
 
 /* Hover: pops out, expands spacing, always on top */
-.card:hover {
-  transform: translateY(-20px) scale(1.1);
-  margin: 0 8px; /* Pushes neighbors apart on hover */
-  z-index: 999 !important;  /* Hovered card breaks overlap */
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-20px) scale(1.1);
+    margin: 0 8px; /* Pushes neighbors apart on hover */
+    z-index: 999 !important;  /* Hovered card breaks overlap */
+  }
 }
 
 /* Selected with the mouse or the keyboard */
@@ -64,7 +70,9 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   box-shadow: 0 0 14px 3px #f4e99b;
   transform: translateY(-14px);
 }
-.card.selected:hover { transform: translateY(-20px) scale(1.1); }
+@media (hover: hover) {
+  .card.selected:hover { transform: translateY(-20px) scale(1.1); }
+}
 
 /* Cannot be used now: 10% dimmer */
 .card.unusable {
@@ -244,10 +252,12 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 }
 
 /* End-turn button hover */
-#btn-end-turn:hover {
-  transform: translateY(-4px) scale(1.05);
-  box-shadow: 0 12px 24px rgba(212, 160, 23, 0.4);
-  background: linear-gradient(145deg, #4a3a2f, #3a2a1f);
+@media (hover: hover) {
+  #btn-end-turn:hover {
+    transform: translateY(-4px) scale(1.05);
+    box-shadow: 0 12px 24px rgba(212, 160, 23, 0.4);
+    background: linear-gradient(145deg, #4a3a2f, #3a2a1f);
+  }
 }
 
 /* End-turn button */
@@ -354,7 +364,6 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   position: absolute;
   top: 0; left: 0;
   transform-origin: 0 0; /* Critical: ensures translate() moves exactly 1:1 */
-  will-change: transform;  /* GPU acceleration for smooth panning */
 }
 
 /* Line around the owned tiles */
@@ -531,18 +540,22 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   padding: 12px;
 }
 
-.market-card-slot:hover .card,
-.market-deck-card:hover .card {
-  transform: translateY(-12px) scale(1.08);
-  margin: 0;
-  z-index: 5 !important;
+@media (hover: hover) {
+  .market-card-slot:hover .card,
+  .market-deck-card:hover .card {
+    transform: translateY(-12px) scale(1.08);
+    margin: 0;
+    z-index: 5 !important;
+  }
 }
 
-.market-sell-slot:hover {
-  transform: scale(1.05);
-  box-shadow: 0 0 25px #f0c050;
-  background: #2a3040;
-  border-style: solid;
+@media (hover: hover) {
+  .market-sell-slot:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 25px #f0c050;
+    background: #2a3040;
+    border-style: solid;
+  }
 }
 
 .market-card-slot.is-disabled,
@@ -834,4 +847,125 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   position: absolute;
   inset: -1px;
   animation: event-flash 0.2s ease-in-out infinite alternate;
+}
+
+/* ====================== INFO PANEL: CARDS ====================== */
+.card-problem, .card-hint { display: block; margin-top: 6px; }
+.card-problem { color: #ff9a8a; }
+.card-hint { color: #9fe870; }
+
+.market-effect { display: none; }
+
+/* ====================== PHONES ====================== */
+/* Small screens, in both directions. The cards only show their name: what they do is in the info panel */
+@media (max-width: 700px), (max-height: 500px) {
+  :root { --card-w: 80px; --card-h: 99px; --bar-h: calc(36px + env(safe-area-inset-top)); }
+
+  #top-bar {
+    box-sizing: border-box;
+    height: var(--bar-h);
+    padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: min(15px, 3.7vw);
+    white-space: nowrap;
+  }
+  #top-bar .label { display: none; }
+
+  #tile-info {
+    top: calc(var(--bar-h) + 6px);
+    right: max(8px, env(safe-area-inset-right));
+    max-width: 170px;
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+
+  /* Hand: when the cards do not fit, each one covers the right side of the previous one */
+  #hand { --hand-space: calc(100vw - 190px); padding: 4px 0 calc(6px + env(safe-area-inset-bottom)); }
+  #hand .card {
+    box-sizing: border-box;
+    flex: none;
+    width: var(--card-w);
+    min-width: 0;
+    height: var(--card-h);
+    padding: 5px;
+    margin: 0 0 0 min(4px, (var(--hand-space) - var(--cards) * var(--card-w)) / var(--gaps));
+    z-index: auto !important;
+    font-size: 12px;
+    line-height: 1.15;
+    text-align: left;
+  }
+  #hand .card:first-child { margin-left: 0; }
+  #hand .card.selected { z-index: 500 !important; }
+  #hand .card small, #hand .card br { display: none; }
+
+  .deck-pile {
+    box-sizing: border-box;
+    left: max(8px, env(safe-area-inset-left));
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    width: 66px;
+    height: 84px;
+    font-size: 13px;
+  }
+  #btn-end-turn {
+    right: max(8px, env(safe-area-inset-right));
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: 66px;
+    height: 66px;
+  }
+
+  .floating-number { font-size: 18px; }
+
+  .dialog-box { min-width: 0; width: min(400px, 78vw); padding: 20px 18px 16px; }
+  .dialog-message { margin-bottom: 18px; }
+  .dialog-btn { min-height: 44px; }
+
+  #market-modal { width: 94%; max-height: 94vh; max-height: 94dvh; box-sizing: border-box; padding: 12px 10px 0; border-width: 4px; }
+  #market-modal h2 { margin: 0 0 4px; font-size: 1.25em; }
+  .market-subtitle, .market-sell-hint { margin: 0 0 10px; font-size: 0.85em; }
+  .market-grid { gap: 12px 6px; align-items: start; }
+  .market-card-slot, .market-deck-card { gap: 4px; }
+  .market-deck-card { width: 88px; }
+  .market-card-slot .card, .market-deck-card .card {
+    box-sizing: border-box;
+    width: var(--card-w);
+    min-width: 0;
+    height: var(--card-h);
+    padding: 5px 2px;
+    font-size: 12px;
+    line-height: 1.15;
+  }
+  .market-card-slot .card small, .market-deck-card .card small { display: none; }
+  .market-effect { display: block; font-size: 11px; line-height: 1.2; }
+  .market-sell-slot { box-sizing: border-box; justify-self: center; width: 90px; height: var(--card-h); padding: 4px; font-size: 11px; }
+  .market-sell-slot .sell-icon { font-size: 1.6em; margin-bottom: 2px; }
+  .market-sell-grid { max-height: none; overflow: visible; margin-bottom: 10px; }
+  .market-skip { position: static; min-height: 44px; }
+
+  #event-reveal { box-sizing: border-box; width: min(320px, 88vw); padding: 12px; }
+  .event-card-wrap { margin-bottom: 8px; }
+  .event-adverse-title { font-size: 1.3em; }
+  #event-result { box-sizing: border-box; bottom: 125px; width: max-content; padding: 8px 12px; gap: 12px; font-size: 0.95em; }
+  .event-continue { min-height: 44px; padding: 8px 14px; }
+}
+
+/* Phone held upright: the deck and End Turn go above the hand, which takes the whole width */
+@media (max-width: 700px) and (orientation: portrait) {
+  #hand { --hand-space: calc(100vw - 16px); }
+  .deck-pile { bottom: calc(var(--card-h) + 30px + env(safe-area-inset-bottom)); }
+  #btn-end-turn { bottom: calc(var(--card-h) + 34px + env(safe-area-inset-bottom)); }
+  #event-result { bottom: calc(var(--card-h) + 130px); }
+}
+
+/* Phone held sideways: the market fits in one row */
+@media (max-height: 500px) and (min-width: 560px) {
+  .market-grid { grid-template-columns: repeat(6, 1fr); }
+  .event-card-wrap .card { box-sizing: border-box; flex: none; width: 100px; height: 124px; padding: 5px; font-size: 13px; }
+  .event-adverse-title { margin: 2px 0 4px; }
+}
+
+/* Without a keyboard, the deck does not need to look selected */
+@media (hover: none) {
+  .deck-pile.selected { border-color: #d4a017; box-shadow: none; }
 }

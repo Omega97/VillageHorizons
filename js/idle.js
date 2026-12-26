@@ -31,7 +31,7 @@ function remindPlayer() {
   }
 }
 
-for (const type of ['mousemove', 'mousedown', 'wheel', 'keydown']) {
+for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown']) {
   window.addEventListener(type, restartIdleTimer, { passive: true });
 }
 restartIdleTimer();

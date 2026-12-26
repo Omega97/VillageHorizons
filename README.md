@@ -27,7 +27,9 @@ The board is a *procedurally generated* hexagonal grid, and the user can see it 
 - Oak
 - Mountain
 
-At the bottom of the screen you have: Deck, cards in hand, and a discard pile. Click on the deck to draw (-1AP), and click on the cards (or drag them onto the board) to use them.
+At the bottom of the screen you have: Deck, cards in hand, and a discard pile. Click on the deck to draw (-1AP), and click on the cards (or drag them onto the board) to use them. The panel at the top right shows what the selected card does, and why it can't be used. Drag the map to move it, and use the mouse wheel to zoom.
+
+Phones and tablets: tap a card to read what it does, and tap it again to play it (or drag it onto the board). Drag the map with one finger, and zoom with two. To try it on your phone, start `run-game-phone.bat` on a computer in the same Wi-Fi, and open the address it shows.
 
 Keyboard (W A S D work like the arrows): Left / Right or 1-9 to select a card, Space or Enter to use it, Escape to cancel. The deck comes before the first card, and End Turn after the last one. When no card can be used, Space draws a card, or ends the turn if you can't draw. Space also presses OK and Continue. In the market, use the arrows to select an item, Space or Enter to press it, and Escape to skip.
 

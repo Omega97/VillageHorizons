@@ -2,15 +2,27 @@
 // Play a card by dragging it: onto a valid tile (cards with a target), or anywhere on the board (other cards).
 // Released anywhere else, the card goes back to the hand at no cost.
 
-const CARD_DRAG_THRESHOLD = 5; // Pixels the mouse must move before a click becomes a drag
+const CARD_DRAG_THRESHOLD = 5; // Pixels the mouse must move before a click becomes a drag. For fingers: TOUCH_THRESHOLD
+const TOUCH_DROP_OFFSET = 55;  // Pixels between the finger and the tile it points at, above it: the finger would hide it
 
-// The card being pressed or dragged: { name, index, startX, startY, ghost, hoveredHex }
+// The card being pressed or dragged: { name, index, pointerId, isTouch, startX, startY, ghost, hoveredHex }
 let cardDrag = null;
 
-/** Called when the mouse is pressed on a card in the hand */
+let isTouching = false;    // Whether the last press was with a finger, and not with the mouse
+let wasCardDragged = false; // The click that comes at the end of a drag must be ignored
+
+window.addEventListener('pointerdown', (e) => {
+  isTouching = e.pointerType !== 'mouse';
+  wasCardDragged = false;
+}, { capture: true });
+
+/** Called when the mouse or a finger is pressed on a card in the hand */
 function pressCard(e, name, index) {
-  if (e.button !== 0) return;
-  cardDrag = { name, index, startX: e.clientX, startY: e.clientY, ghost: null, hoveredHex: null };
+  if (e.button !== 0 || cardDrag) return;
+  cardDrag = {
+    name, index, pointerId: e.pointerId, isTouch: isTouching,
+    startX: e.clientX, startY: e.clientY, ghost: null, hoveredHex: null
+  };
 }
 
 function startCardDrag() {
@@ -18,8 +30,9 @@ function startCardDrag() {
   selectedCard = TARGET_CARDS.includes(name) ? { name, index } : null;
   keyboardIndex = -1;
   closeMapCursor();
-  // This also replaces the pressed card element, so that releasing the mouse on it does not count as a click
-  renderHand();
+  wasCardDragged = true;
+  updateHandSelection();
+  showCardInfo(name);
   renderBoard();
 
   const handEl = document.getElementById('hand');
@@ -32,9 +45,12 @@ function startCardDrag() {
   cardDrag.ghost = ghost;
 }
 
-/** What is under the mouse: the tile (if any), and whether the dragged card can be played there */
+/** What the mouse (or the finger) points at: the tile (if any), and whether the dragged card can be played there */
 function getDropTarget(x, y) {
-  const el = document.elementFromPoint(x, y);
+  let el = document.elementFromPoint(x, y);
+  if (cardDrag.isTouch && TARGET_CARDS.includes(cardDrag.name) && el && el.closest('#board-viewport')) {
+    el = document.elementFromPoint(x, y - TOUCH_DROP_OFFSET);
+  }
   const hex = el ? el.closest('.hex') : null;
   if (!TARGET_CARDS.includes(cardDrag.name)) {
     return { hex: null, isValid: Boolean(el && el.closest('#board-viewport')) };
@@ -68,24 +84,29 @@ function cancelCardDrag() {
   cardDrag = null;
 }
 
-window.addEventListener('mousemove', (e) => {
-  if (!cardDrag) return;
+window.addEventListener('pointermove', (e) => {
+  if (!cardDrag || e.pointerId !== cardDrag.pointerId) return;
   if (!(e.buttons & 1)) { // The button was released outside of the window
     cancelCardDrag();
     return;
   }
   if (!cardDrag.ghost) {
-    if (Math.hypot(e.clientX - cardDrag.startX, e.clientY - cardDrag.startY) < CARD_DRAG_THRESHOLD) return;
+    if (Math.hypot(e.clientX - cardDrag.startX, e.clientY - cardDrag.startY) < (cardDrag.isTouch ? TOUCH_THRESHOLD : CARD_DRAG_THRESHOLD)) return;
     startCardDrag();
   }
-  // The card floats above the mouse, so that the tile stays visible
-  cardDrag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -108%) scale(0.8)`;
+  // The card floats above the tile, so that the tile stays visible
+  const [offset, scale] = cardDrag.isTouch ? [TOUCH_DROP_OFFSET, 0.6] : [0, 0.8];
+  cardDrag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY - offset}px) translate(-50%, -108%) scale(${scale})`;
   const { hex, isValid } = getDropTarget(e.clientX, e.clientY);
   setHoveredHex(hex, isValid);
 });
 
-window.addEventListener('mouseup', async (e) => {
-  if (!cardDrag || e.button !== 0) return;
+window.addEventListener('pointercancel', (e) => {
+  if (cardDrag && e.pointerId === cardDrag.pointerId) cancelCardDrag();
+});
+
+window.addEventListener('pointerup', async (e) => {
+  if (!cardDrag || e.pointerId !== cardDrag.pointerId || e.button !== 0) return;
   if (!cardDrag.ghost) { // Not a drag: the click handler of the card takes care of it
     cardDrag = null;
     return;

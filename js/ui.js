@@ -2,6 +2,11 @@ let game;
 let selectedCard = null; // Card waiting for a target tile: { name, index }
 let keyboardIndex = -1; // Position selected with the keyboard, from the left (-1 = deck, number of cards = End Turn)
 let infoTile = null; // Tile shown in the info panel: { q, r }
+let infoCard = null; // Name of the selected card, shown in the info panel instead of the tile
+let hoveredCard = null; // Name of the card under the mouse: it comes before the others
+// Position selected at the start of a year: the first card, so that pressing Space does not draw by mistake.
+// Nothing on touch screens, where a tap on the selected card would play it
+const FIRST_POSITION = matchMedia('(pointer: coarse)').matches ? -1 : 0;
 const CARD_ASSETS_PATH = 'assets/cards/';
 const TARGET_CARDS = ['House', 'Field', 'Expand', 'Axe']; // Cards that need a target tile
 
@@ -43,16 +48,49 @@ function renderBoard() {
 }
 
 /**
- * Whether a card can be played now: enough AP and resources, and something to use it on.
+ * Why a card cannot be played now, or null if it can.
  */
-function canUseCard(cardName) {
+function getCardProblem(cardName) {
   const card = CARD_TEMPLATES[cardName];
-  if (!card || card.ap > game.ap || game.getAffordError(card)) return false;
-  if (cardName === 'Citizen') return game.citizens < game.getPopulationLimit();
-  if (cardName === 'Food') return game.food < game.getFoodLimit();
-  if (cardName === 'Draw_3') return game.deck.deck.length > 0;
-  if (TARGET_CARDS.includes(cardName)) return getValidTargets(game.board, cardName).size > 0;
-  return true;
+  if (!card) return 'Unknown card.';
+  if (card.ap > game.ap) return `Not enough AP: it needs ${card.ap}, and you have ${game.ap}.`;
+  for (const [name, amount] of Object.entries(card.cost)) {
+    if (amount > game[name]) return `Not enough ${name[0].toUpperCase()}${name.slice(1)}: it needs ${amount}, and you have ${game[name]}.`;
+  }
+  if (cardName === 'Citizen' && game.citizens >= game.getPopulationLimit()) return 'No room for more Citizens: build a House first.';
+  if (cardName === 'Food' && game.food >= game.getFoodLimit()) return 'No room for more Food: build a House first.';
+  if (cardName === 'Draw_3' && game.deck.deck.length === 0) return 'There are no cards left in the deck.';
+  if (TARGET_CARDS.includes(cardName) && getValidTargets(game.board, cardName).size === 0) return NO_TARGET_MESSAGES[cardName];
+  return null;
+}
+
+const NO_TARGET_MESSAGES = {
+  House: 'You have no free Prairie: claim one with Expand.',
+  Field: 'You have no free Prairie: claim one with Expand.',
+  Axe: 'You have no Woods or Oak: claim one with Expand.',
+  Expand: 'There is nothing left to claim next to your land.'
+};
+
+function canUseCard(cardName) {
+  return getCardProblem(cardName) === null;
+}
+
+/**
+ * Click or tap on a card. A finger cannot hover, so the first tap shows what the card does, and the second one plays it.
+ * Cards with a target are never played by mistake: the first tap already asks for the tile.
+ */
+function clickCard(index) {
+  if (wasCardDragged) return;
+  const cardName = game.deck.hand[index];
+  const position = game.deck.hand.length - 1 - index;
+  const isUsable = canUseCard(cardName);
+  if (!isTouching) {
+    if (isUsable) useCard(index);
+  } else if (isUsable && (TARGET_CARDS.includes(cardName) || keyboardIndex === position)) {
+    useCard(index);
+  } else {
+    selectPosition(position);
+  }
 }
 
 /**
@@ -108,6 +146,9 @@ function updateHandSelection() {
   }
   document.getElementById('btn-end-turn').classList.toggle('selected', keyboardIndex === cards.length);
   document.getElementById('deck-pile').classList.toggle('selected', keyboardIndex < 0 && selectedCard === null);
+
+  const position = getSelectedPosition();
+  showCardInfo(position < 0 ? null : game.deck.hand[game.deck.hand.length - 1 - position]);
 }
 
 /**
@@ -127,15 +168,20 @@ function renderHand() {
     cardEl.style.zIndex = originalIndex + 1;
     cardEl.dataset.card = cardName;
 
+    cardEl.onclick = () => clickCard(originalIndex);
     if (canUseCard(cardName)) {
-      cardEl.onmousedown = (e) => pressCard(e, cardName, originalIndex); // Dragging: see drag.js
-      cardEl.onclick = () => useCard(originalIndex);
+      cardEl.onpointerdown = (e) => pressCard(e, cardName, originalIndex); // Dragging: see drag.js
     } else {
       cardEl.classList.add('unusable');
     }
+    cardEl.onpointerenter = (e) => { if (e.pointerType === 'mouse') hoverCard(cardName); };
+    cardEl.onpointerleave = (e) => { if (e.pointerType === 'mouse') hoverCard(null); };
 
     handEl.appendChild(cardEl);
   });
+  // Used by the small screens, to overlap the cards when they do not fit
+  handEl.style.setProperty('--cards', reversedHand.length);
+  handEl.style.setProperty('--gaps', Math.max(1, reversedHand.length - 1));
   updateHandSelection();
   resumeFlights(handEl, oldCards);
 }
@@ -165,7 +211,6 @@ function renderAll() {
 
   keyboardIndex = Math.min(keyboardIndex, game.deck.hand.length);
   if (selectedCard && !canUseCard(selectedCard.name)) selectedCard = null;
-  if (infoTile) updateTileInfoDisplay(infoTile.q, infoTile.r);
   renderBoard();
   renderHand();
 }
@@ -183,18 +228,53 @@ const TILE_DESCRIPTIONS = {
   'Deep Sea': 'Nothing can be built here.'
 };
 
-/**
- * Updates the tile information panel.
- */
+// ====================== INFO PANEL ======================
+// Top right: what the selected card does (and why it cannot be used), or what a tile does.
+
 function updateTileInfoDisplay(q, r) {
+  infoTile = { q, r };
+  showCardInfo(null);
+}
+
+/** Show a card instead of the last tile. null: show the tile again */
+function showCardInfo(cardName) {
+  infoCard = cardName || null;
+  hoveredCard = null;
+  renderInfoPanel();
+}
+
+function hoverCard(cardName) {
+  hoveredCard = cardName;
+  renderInfoPanel();
+}
+
+function renderInfoPanel() {
+  const cardName = hoveredCard || infoCard;
+  const infoEl = document.getElementById('tile-info');
+  if (cardName) infoEl.innerHTML = getCardInfo(cardName);
+  else if (infoTile) infoEl.innerHTML = getTileInfo(infoTile);
+  else infoEl.textContent = 'Choose a card or a tile';
+}
+
+function getCardInfo(cardName) {
+  const card = CARD_TEMPLATES[cardName];
+  const costs = Object.entries({ ap: card.ap, ...card.cost }).map(([name, amount]) => `${RESOURCE_ICONS[name]}${amount}`);
+  const isStructure = card.type === 'structure';
+  const effect = isStructure ? `Build it on a Prairie. ${TILE_DESCRIPTIONS[cardName]}` : `${card.effect}.`;
+
+  const problem = getCardProblem(cardName);
+  let status = '';
+  if (problem) status = `<span class="card-problem">⛔ ${problem}</span>`;
+  else if (selectedCard && selectedCard.name === cardName) status = '<span class="card-hint">👉 Choose a bright tile.</span>';
+  else if (isTouching && !cardDrag) status = '<span class="card-hint">👉 Tap again to play it.</span>';
+
+  return `<strong>${card.name}</strong> <small>${costs.join(' ')}</small><br>${effect}${status}`;
+}
+
+function getTileInfo({ q, r }) {
   const tile = game.board.getTile(q, r);
   const name = game.board.structures.get(`${q},${r}`) || (tile ? tile.type : 'Sea');
-  infoTile = { q, r };
-
-  const infoEl = document.getElementById('tile-info');
-  if (!infoEl) return;
-
-  infoEl.innerHTML = `
+  return `
     <strong>${name}</strong> <small>(${q}, ${r})</small><br>
     <small>${tile && tile.owned ? '✅ Your land' : '🔒 Not yours: claim it with Expand first'}</small><br>
     ${TILE_DESCRIPTIONS[name] || ''}
@@ -243,6 +323,14 @@ function getRandomMarketCards(n = 5) {
   return shuffled.slice(0, n);
 }
 
+/** Effect of a card, below it: on small screens there is no room for it on the card */
+function createMarketEffect(cardId) {
+  const el = document.createElement('div');
+  el.className = 'market-effect';
+  el.textContent = CARD_TEMPLATES[cardId]?.effect || '';
+  return el;
+}
+
 function hideSellPanel() {
   const main = document.getElementById('market-main');
   const panel = document.getElementById('market-sell-panel');
@@ -270,7 +358,7 @@ function showSellPanel() {
     const wrap = document.createElement('div');
     wrap.className = 'market-card-wrap';
     wrap.appendChild(createHandStyleCard(cardId));
-    slot.appendChild(wrap);
+    slot.append(wrap, createMarketEffect(cardId));
 
     const badge = document.createElement('div');
     badge.className = 'market-price-label market-sell-label';
@@ -317,7 +405,7 @@ function renderMarket() {
       wrap.appendChild(overlay);
     }
 
-    slot.appendChild(wrap);
+    slot.append(wrap, createMarketEffect(cardId));
 
     const badge = document.createElement('div');
     badge.className = 'market-price-label market-buy-label';
@@ -485,7 +573,7 @@ function endEventPhase() {
   currentEventCard = null;
   currentEventResult = null;
   game._prepareTurn();
-  keyboardIndex = 0; // Not the deck, so that pressing Space does not spend AP by mistake
+  keyboardIndex = FIRST_POSITION;
   renderAll();
   animateDrawnCards(game.deck.hand.length);
 }

@@ -2,25 +2,25 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Village Horizons</title>
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body>
   <div id="game-container">
 
     <!-- Tile info -->
-    <div id="tile-info">Click a tile...</div>
+    <div id="tile-info">Choose a card or a tile</div>
 
     <!-- Top bar -->
     <div id="top-bar">
-      <div>📅 Year: <span id="year">1</span></div>
-      <div>👥 Citizens: <span id="citizens">5</span>/<span id="population-limit">5</span></div>
-      <div>⚡ AP: <span id="ap">5</span></div>
-      <div>🍞 Food: <span id="food">0</span>/<span id="food-limit">6</span></div>
-      <div>💰 Gold: <span id="gold">10</span></div>
-      <div>🪵 Wood: <span id="wood">5</span></div>
-      <div>🪨 Stone: <span id="stone">5</span></div>
+      <div>📅 <span class="label">Year: </span><span id="year">1</span></div>
+      <div>👥 <span class="label">Citizens: </span><span id="citizens">5</span>/<span id="population-limit">5</span></div>
+      <div>⚡ <span class="label">AP: </span><span id="ap">5</span></div>
+      <div>🍞 <span class="label">Food: </span><span id="food">0</span>/<span id="food-limit">6</span></div>
+      <div>💰 <span class="label">Gold: </span><span id="gold">10</span></div>
+      <div>🪵 <span class="label">Wood: </span><span id="wood">5</span></div>
+      <div>🪨 <span class="label">Stone: </span><span id="stone">5</span></div>
     </div>
 
     <!-- Board -->
@@ -73,7 +73,7 @@
       </div>
       <div id="market-sell-panel" class="market-sell-panel" hidden>
         <h3>Sell a card from your deck</h3>
-        <p class="market-sell-hint">Click a card to sell it for Gold.</p>
+        <p class="market-sell-hint">Choose a card to sell it for Gold.</p>
         <div id="market-sell-grid" class="market-sell-grid"></div>
         <button type="button" id="market-sell-cancel" class="market-sell-cancel">← Back</button>
       </div>
@@ -97,17 +97,17 @@
 
   <script src="js/utils.js?v=4"></script>
   <script src="js/dialog.js?v=4"></script>
-  <script src="js/board.js?v=13"></script>
+  <script src="js/board.js?v=14"></script>
   <script src="js/deck.js?v=4"></script>
   <script src="js/game.js?v=9"></script>
   <script src="js/events.js?v=3"></script>
-  <script src="js/ui.js?v=18"></script>
+  <script src="js/ui.js?v=19"></script>
   <script src="js/animations.js?v=6"></script>
   <script src="js/map-cursor.js?v=3"></script>
-  <script src="js/drag.js?v=4"></script>
+  <script src="js/drag.js?v=5"></script>
   <script src="js/keyboard.js?v=7"></script>
-  <script src="js/idle.js?v=1"></script>
-  <script src="js/main.js?v=9"></script>
+  <script src="js/idle.js?v=2"></script>
+  <script src="js/main.js?v=10"></script>
 
 </body>
 </html>

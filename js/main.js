@@ -76,12 +76,12 @@ window.onload = async () => {
   preloadTextures(); // Runs in the background: the game starts right away
 
   game = new Game();
-  keyboardIndex = 0;
+  keyboardIndex = FIRST_POSITION;
   renderAll();
   animateDrawnCards(game.deck.hand.length);
 
-  const boardEl = document.getElementById('board');
-  if (boardEl) initBoardPanning(boardEl);
+  initBoardPanning(document.getElementById('board-viewport'));
+  window.addEventListener('resize', renderBoard); // Also when a phone is turned: keep the map centered
 
   // Deck click handler
   const deckPile = document.getElementById('deck-pile');

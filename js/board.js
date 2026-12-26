@@ -28,11 +28,13 @@ const CAMERA_ZOOM = 0.64;  // Camera zoom (default = 0.64)
 
 // Board Panning State
 const boardPan = {
-  x: 0, y: 0,
-  isDragging: false,
-  hasMoved: false,
-  startX: 0, startY: 0
+  x: 0, y: 0, zoom: 1,
+  hasMoved: false, // Whether the map moved since the button (or the finger) went down
+  sharpenTimer: null
 };
+const ZOOM_MIN = 0.5; // (default = 0.5)
+const ZOOM_MAX = 2.5; // (default = 2.5)
+const TOUCH_THRESHOLD = 10; // Like PAN_THRESHOLD, but fingers are less precise
 const PAN_THRESHOLD = 5; // Pixels the mouse must move before a click becomes a drag
 
 
@@ -478,39 +480,84 @@ async function tryPlaceStructure(q, r) {
 }
 
 
+/** Move the map. There is always a tile in the middle of the screen, so the map cannot get lost */
 function setBoardPan(x, y) {
-  boardPan.x = x;
-  boardPan.y = y;
-  document.getElementById('board').style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  const { zoom } = boardPan;
+
+  // Coordinates (q, r) of the point in the middle, and its distance from the center in tiles. See hexToPixel
+  const { m11, m12, m21, m22 } = getPerspectiveMatrix(CAMERA_AX, CAMERA_AY, CAMERA_AZ, CAMERA_ZOOM);
+  const scale = -1 / (zoom * TILE_DISTANCE * (m11 * m22 - m12 * m21));
+  const q = scale * (m22 * x - m12 * y) / 1.5;
+  const r = scale * (m11 * y - m21 * x) / Math.sqrt(3) - q / 2;
+  const excess = Math.max(1, hexDistance(0, 0, q, r) / (BOARD_SIZE - 1));
+
+  boardPan.x = x / excess;
+  boardPan.y = y / excess;
+  document.getElementById('board').style.transform = `translate3d(${boardPan.x}px, ${boardPan.y}px, 0) scale(${zoom})`;
 }
 
-// Panning
-function initBoardPanning(container) {
-  container.style.transform = 'translate3d(0, 0, 0)'; // Initialize GPU layer
+/** Zoom around a point of the screen, which stays where it is */
+function zoomBoard(factor, x, y) {
+  const board = document.getElementById('board');
+  const zoom = Math.min(Math.max(boardPan.zoom * factor, ZOOM_MIN), ZOOM_MAX);
+  const change = zoom / boardPan.zoom;
+  if (change === 1) return;
+  const origin = board.getBoundingClientRect();
+  boardPan.zoom = zoom;
 
-  container.addEventListener('mousedown', (e) => {
+  // While zooming, the browser stretches the picture it already has. Once done, it draws a sharp one
+  board.style.willChange = 'transform';
+  clearTimeout(boardPan.sharpenTimer);
+  boardPan.sharpenTimer = setTimeout(() => { board.style.willChange = ''; }, 200);
+
+  setBoardPan(boardPan.x + (x - origin.left) * (1 - change), boardPan.y + (y - origin.top) * (1 - change));
+}
+
+/** Drag the map with the mouse or a finger. Zoom with the wheel or two fingers */
+function initBoardPanning(viewport) {
+  const pointers = new Map(); // Buttons and fingers that are down on the map: id -> { x, y }
+
+  viewport.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
-    boardPan.isDragging = true;
-    boardPan.hasMoved = false;
-    boardPan.startX = e.clientX - boardPan.x;
-    boardPan.startY = e.clientY - boardPan.y;
-    e.preventDefault();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    boardPan.hasMoved = pointers.size > 1; // Two fingers never count as a click
   });
 
-  window.addEventListener('mousemove', (e) => {
-    if (!boardPan.isDragging) return;
-    const newX = e.clientX - boardPan.startX;
-    const newY = e.clientY - boardPan.startY;
-
-    if (!boardPan.hasMoved && Math.hypot(newX - boardPan.x, newY - boardPan.y) < PAN_THRESHOLD) return;
-
+  window.addEventListener('pointermove', (e) => {
+    const last = pointers.get(e.pointerId);
+    if (!last) return;
+    if (!(e.buttons & 1)) { // Released outside of the window
+      pointers.delete(e.pointerId);
+      return;
+    }
+    const dx = e.clientX - last.x;
+    const dy = e.clientY - last.y;
+    const threshold = e.pointerType === 'mouse' ? PAN_THRESHOLD : TOUCH_THRESHOLD;
+    if (!boardPan.hasMoved && Math.hypot(dx, dy) < threshold) return;
     boardPan.hasMoved = true;
-    setBoardPan(newX, newY);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    const other = [...pointers].find(([id]) => id !== e.pointerId)?.[1];
+    if (!other) {
+      setBoardPan(boardPan.x + dx, boardPan.y + dy);
+      return;
+    }
+    // Two fingers: follow the point in the middle, and zoom by how much they move apart
+    const before = Math.hypot(last.x - other.x, last.y - other.y);
+    const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+    setBoardPan(boardPan.x + dx / 2, boardPan.y + dy / 2);
+    if (before > 0 && after > 0) zoomBoard(after / before, (e.clientX + other.x) / 2, (e.clientY + other.y) / 2);
   });
 
-  window.addEventListener('mouseup', () => {
-    // Keep hasMoved: the click event comes after this one, and must be ignored after a drag.
-    // The next mousedown resets it.
-    boardPan.isDragging = false;
-  });
+  // Keep hasMoved: the click event comes after this one, and must be ignored after a drag.
+  // The next pointerdown resets it.
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, (e) => pointers.delete(e.pointerId));
+  }
+
+  viewport.addEventListener('wheel', (e) => {
+    e.preventDefault(); // Do not zoom the page (trackpads)
+    const pixels = e.deltaMode === 0 ? e.deltaY : e.deltaY * 33; // Some browsers count in lines
+    zoomBoard(Math.exp(-pixels * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
+  }, { passive: false });
 }

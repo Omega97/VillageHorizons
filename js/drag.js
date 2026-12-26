@@ -126,7 +126,7 @@ window.addEventListener('pointerup', async (e) => {
     const r = Number(hex.dataset.r);
     updateTileInfoDisplay(q, r);
     await playSelectedCardOn(q, r);
-    deselectCard(); // In case it could not be played
+    if (!selectedCard?.bridgeKey) deselectCard(); // In case it could not be played. A bridge can need a second tile
   } else if (await game.playCard(name)) {
     renderAll();
     animateChanges(before, { x: e.clientX, y: e.clientY });

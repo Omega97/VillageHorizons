@@ -88,7 +88,9 @@ function handleMapKey(key) {
     } else {
       const { q, r } = mapCursor;
       closeMapCursor();
-      playSelectedCardOn(q, r); // Without a card, this only goes back to the hand
+      playSelectedCardOn(q, r).then(() => { // Without a card, this only goes back to the hand
+        if (selectedCard?.bridgeKey) openMapCursor(); // A bridge can need a second tile
+      });
     }
   } else if (key === 'Escape') {
     const position = getSelectedPosition();

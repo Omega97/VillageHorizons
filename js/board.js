@@ -46,11 +46,75 @@ class Board {
   constructor(seed = RANDOM_SEED) {
     this.tiles = new Map();
     this.structures = new Map();
+    this.bridges = new Map(); // "q,r" -> direction of the bridge: index in HEX_DIRECTIONS (0, 1 or 2)
     this.visibleRadius = FOW_RADIUS;
     this.noise = createNoise(seed);
     this.woodsNoise = createNoise(seed + 999); // Separate noise map for Woods clusters
     this.generateTerrain(BOARD_SIZE-1);
     this.setupStartingArea();
+    this.islands = this.findIslands();
+  }
+
+  isLand(key) {
+    const tile = this.tiles.get(key);
+    return Boolean(tile) && tile.type !== 'Sea' && tile.type !== 'Deep Sea';
+  }
+
+  /** Number of the island of each land tile: "q,r" -> number */
+  findIslands() {
+    const islands = new Map();
+    let count = 0;
+    for (const start of this.tiles.keys()) {
+      if (!this.isLand(start) || islands.has(start)) continue;
+      const toVisit = [start];
+      islands.set(start, count);
+      while (toVisit.length > 0) {
+        for (const key of getHexNeighbors(...toVisit.pop().split(',').map(Number))) {
+          if (!this.isLand(key) || islands.has(key)) continue;
+          islands.set(key, count);
+          toVisit.push(key);
+        }
+      }
+      count++;
+    }
+    return islands;
+  }
+
+  /** Numbers of the islands that can be reached from the village, by land or through the bridges */
+  getReachableIslands() {
+    const reachable = new Set([this.islands.get('0,0')]);
+    let size;
+    do { // A bridge can lead to another bridge
+      size = reachable.size;
+      for (const [key, direction] of this.bridges) {
+        const ends = getOppositeTiles(key, direction).map(end => this.islands.get(end));
+        if (ends.some(island => reachable.has(island))) ends.forEach(island => reachable.add(island));
+      }
+    } while (reachable.size > size);
+    return reachable;
+  }
+
+  /** Where a bridge can go: water between two opposite land tiles, at least one of them owned. "q,r" -> [directions] */
+  getBridgeSites() {
+    const sites = new Map();
+    for (const [land, tile] of this.tiles) {
+      if (!tile.owned || !this.isLand(land)) continue;
+      getHexNeighbors(...land.split(',').map(Number)).forEach((key, i) => {
+        const direction = i % 3; // The last three directions are the opposite of the first three
+        if (!this.tiles.has(key) || this.isLand(key) || this.structures.has(key)) return;
+        if (!getOppositeTiles(key, direction).every(end => this.isLand(end))) return;
+        const directions = sites.get(key) || [];
+        if (!directions.includes(direction)) sites.set(key, [...directions, direction]);
+      });
+    }
+    return sites;
+  }
+
+  /** The tile of the bridge becomes part of the territory, so that Expand can go on from there */
+  placeBridge(q, r, direction) {
+    this.placeStructure(q, r, 'Bridge');
+    this.bridges.set(`${q},${r}`, direction);
+    this.claimTile(q, r);
   }
 
   /** Procedurally generates island → archipelago → ocean */
@@ -179,6 +243,7 @@ class Board {
     const key = `${q},${r}`;
     const had = this.structures.has(key);
     this.structures.delete(key);
+    this.bridges.delete(key);
     return had;
   }
 
@@ -256,9 +321,22 @@ const CAMERA_VERTICAL_OFFSET = 45; // (default = 45)
 const boardView = { board: null, tiles: new Map(), border: null };
 
 /** Tiles a card can target (by default, the selected card) */
+/** The two tiles on the opposite sides of a tile, along a direction (0, 1 or 2) */
+function getOppositeTiles(key, direction) {
+  const neighbors = getHexNeighbors(...key.split(',').map(Number));
+  return [neighbors[direction], neighbors[direction + 3]];
+}
+
 function getValidTargets(board, cardName = selectedCard?.name) {
   const targets = new Set();
   if (!TARGET_CARDS.includes(cardName)) return targets;
+  if (cardName === 'Bridge') {
+    const sites = board.getBridgeSites();
+    if (!selectedCard?.bridgeKey) return new Set(sites.keys());
+    // The tile is chosen, but the bridge could go in more than one direction: choose one of its ends
+    return new Set(sites.get(selectedCard.bridgeKey).flatMap(direction => getOppositeTiles(selectedCard.bridgeKey, direction)));
+  }
+  const reachable = cardName === 'Expand' ? board.getReachableIslands() : null;
 
   for (const [key, tile] of board.tiles) {
     if (!tile.owned) continue;
@@ -270,7 +348,8 @@ function getValidTargets(board, cardName = selectedCard?.name) {
       const [q, r] = key.split(',').map(Number);
       getHexNeighbors(q, r).forEach(nKey => {
         const nTile = board.tiles.get(nKey);
-        if (nTile && !nTile.owned) targets.add(nKey);
+        if (!nTile || nTile.owned) return;
+        if (!board.isLand(nKey) || reachable.has(board.islands.get(nKey))) targets.add(nKey); // Other islands need a bridge
       });
     }
   }
@@ -360,11 +439,18 @@ function getTileAppearance(board, key, targetingClass) {
   if (structure) {
     classes += ` has-${structure.toLowerCase()} placed`;
     icons.push(`tile-icon ${structure.toLowerCase()}-icon`);
+    if (structure === 'Bridge') icons.push(`${icons.pop()} bridge-${board.bridges.get(key)}`);
   }
   return { classes, iconClasses: icons.join('|') };
 }
 
 /** Replace the icons of a tile */
+/** The picture of the bridge is vertical: turn it along its direction, then project it on the board */
+function getBridgeTransform(direction) {
+  const { m11, m12, m21, m22 } = getPerspectiveMatrix(CAMERA_AX, CAMERA_AY, CAMERA_AZ, CAMERA_ZOOM);
+  return `matrix(${m11}, ${m21}, ${m12}, ${m22}, 0, 0) rotate(${[-60, 0, 60][direction]}deg)`;
+}
+
 function updateTileIcons(view, iconClasses) {
   view.icons.forEach(icon => icon.remove());
   view.icons = iconClasses.split('|').filter(Boolean).map(className => {
@@ -373,7 +459,10 @@ function updateTileIcons(view, iconClasses) {
     // translate(-50%, -50%) handles centering, so we pass the exact center coordinates
     icon.style.left = view.iconLeft;
     icon.style.top = view.iconTop;
-    icon.style.transform = `translate(-50%, -50%) scale(${CAMERA_ZOOM})`;
+    // Icons stand upright, but a bridge lies on the board like the tiles. shape: used also by jiggleTile
+    const bridge = className.match(/bridge-(\d)/);
+    icon.dataset.shape = bridge ? getBridgeTransform(Number(bridge[1])) : `scale(${CAMERA_ZOOM})`;
+    icon.style.transform = `translate(-50%, -50%) ${icon.dataset.shape}`;
     return icon;
   });
   view.hex.after(...view.icons);
@@ -458,16 +547,43 @@ async function applySelectedCard(q, r) {
     return; // Stop here
   }
 
+  if (selectedCard.name === 'Bridge') {
+    await applyBridge(`${q},${r}`);
+    return;
+  }
+
   // Structure placement
   await tryPlaceStructure(q, r);
 }
 
 
+/** The first tile is where the bridge goes. If it has more than one possible direction, the second is one of its ends */
+async function applyBridge(key) {
+  const { bridgeKey } = selectedCard;
+  if (!getValidTargets(game.board).has(key)) {
+    await showAlert(bridgeKey
+      ? '⚠️ Choose one of the bright tiles, to decide where the bridge goes!'
+      : '⚠️ A Bridge goes on water, between your land and more land on the opposite side!');
+    return;
+  }
+
+  let directions = game.board.getBridgeSites().get(bridgeKey || key);
+  if (bridgeKey) directions = directions.filter(direction => getOppositeTiles(bridgeKey, direction).includes(key));
+  if (directions.length > 1) {
+    selectedCard.bridgeKey = key;
+    showCardInfo('Bridge');
+    renderBoard();
+    return;
+  }
+  const [q, r] = (bridgeKey || key).split(',').map(Number);
+  await tryPlaceStructure(q, r, directions[0]);
+}
+
 // Place structures on tiles
-async function tryPlaceStructure(q, r) {
+async function tryPlaceStructure(q, r, direction = null) {
   if (!selectedCard) return;
   const cardName = selectedCard.name;
-  const success = await game.playCard(cardName, q, r);
+  const success = await game.playCard(cardName, q, r, direction);
 
   if (success) {
     selectedCard = null;

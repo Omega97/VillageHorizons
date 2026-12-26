@@ -8,7 +8,7 @@ let hoveredCard = null; // Name of the card under the mouse: it comes before the
 // Nothing on touch screens, where a tap on the selected card would play it
 const FIRST_POSITION = matchMedia('(pointer: coarse)').matches ? -1 : 0;
 const CARD_ASSETS_PATH = 'assets/cards/';
-const TARGET_CARDS = [...STRUCTURES, 'Expand', 'Axe']; // Cards that need a target tile
+const TARGET_CARDS = [...STRUCTURES, 'Expand', 'Axe', 'Bridge']; // Cards that need a target tile
 
 
 /**
@@ -58,7 +58,7 @@ function getCardProblem(cardName) {
     if (amount > game[name]) return `Not enough ${name[0].toUpperCase()}${name.slice(1)}: it needs ${amount}, and you have ${game[name]}.`;
   }
   if (cardName === 'Citizen' && game.citizens >= game.getPopulationLimit()) return 'No room for more Citizens: build a House first.';
-  if (cardName === 'Food' && game.food >= game.getFoodLimit()) return 'No room for more Food: build a House or a Granary first.';
+  if (FOOD_CARDS[cardName] && game.food >= game.getFoodLimit()) return 'No room for more Food: build a House or a Granary first.';
   if (cardName === 'Draw_3' && game.deck.deck.length === 0) return 'There are no cards left in the deck.';
   if (TARGET_CARDS.includes(cardName) && getValidTargets(game.board, cardName).size === 0) {
     return NO_TARGET_MESSAGES[cardName] || 'You have no free Prairie: claim one with Expand.';
@@ -68,6 +68,7 @@ function getCardProblem(cardName) {
 
 const NO_TARGET_MESSAGES = {
   Axe: 'You have no Woods or Oak: claim one with Expand.',
+  Bridge: 'You have no land next to a tile of water with more land on the opposite side.',
   Expand: 'There is nothing left to claim next to your land.'
 };
 
@@ -220,6 +221,7 @@ const TILE_DESCRIPTIONS = {
   House: `+${STRUCTURE_INCOME} Gold per turn. Room for ${CITIZENS_PER_HOUSE} Citizens and ${FOOD_PER_HOUSE} Food.`,
   Field: `+${STRUCTURE_INCOME} Food per turn.`,
   Granary: `+${GRANARY_INCOME} Food per turn for each Field next to it. Room for ${FOOD_PER_GRANARY} Food.`,
+  Bridge: 'It joins two pieces of land: Expand can go on from here.',
   Prairie: 'You can build a House, a Field or a Granary here.',
   Woods: 'Use an Axe to get 3 Wood and turn it into a Prairie.',
   Oak: 'Use an Axe to get 3 Wood and turn it into a Prairie.',
@@ -261,23 +263,28 @@ function getCardInfo(cardName) {
   const card = CARD_TEMPLATES[cardName];
   const costs = Object.entries({ ap: card.ap, ...card.cost }).map(([name, amount]) => `${RESOURCE_ICONS[name]}${amount}`);
   const isStructure = card.type === 'structure';
-  const effect = isStructure ? `Build it on a Prairie. ${TILE_DESCRIPTIONS[cardName]}` : `${card.effect}.`;
+  const effect = cardName === 'Bridge' ? BRIDGE_DESCRIPTION : isStructure ? `Build it on a Prairie. ${TILE_DESCRIPTIONS[cardName]}` : `${card.effect}.`;
 
   const problem = getCardProblem(cardName);
   let status = '';
   if (problem) status = `<span class="card-problem">⛔ ${problem}</span>`;
-  else if (selectedCard && selectedCard.name === cardName) status = '<span class="card-hint">👉 Choose a bright tile.</span>';
+  else if (selectedCard && selectedCard.name === cardName) status = `<span class="card-hint">👉 ${selectedCard.bridgeKey ? 'Now choose where it goes.' : 'Choose a bright tile.'}</span>`;
   else if (isTouching && !cardDrag) status = '<span class="card-hint">👉 Tap again to play it.</span>';
 
   return `<strong>${card.name}</strong> <small>${costs.join(' ')}</small><br>${effect}${status}`;
 }
 
+const BRIDGE_DESCRIPTION = 'Build it on water, between your land and more land on the opposite side. It also reaches other islands.';
+
 function getTileInfo({ q, r }) {
-  const tile = game.board.getTile(q, r);
+  const { board } = game;
+  const tile = board.getTile(q, r);
+  const island = board.islands.get(`${q},${r}`);
+  const isFar = island !== undefined && !board.getReachableIslands().has(island);
   const name = game.board.structures.get(`${q},${r}`) || (tile ? tile.type : 'Sea');
   return `
     <strong>${name}</strong> <small>(${q}, ${r})</small><br>
-    <small>${tile && tile.owned ? '✅ Your land' : '🔒 Not yours: claim it with Expand first'}</small><br>
+    <small>${tile && tile.owned ? '✅ Your land' : isFar ? '🔒 Another island: build a Bridge first' : '🔒 Not yours: claim it with Expand first'}</small><br>
     ${TILE_DESCRIPTIONS[name] || ''}${name === 'Granary' ? ` Now: +${game.getIncome(`${q},${r}`).amount}.` : ''}
   `;
 }
@@ -301,13 +308,17 @@ function getCardSellValue() {
  * Show the Market overlay after end of turn
  */
 function showMarket() {
-  currentMarketCards = getRandomMarketCards(5);
+  currentMarketCards = getMarketCards(5);
   marketActionTaken = false;
 
   const overlay = document.getElementById('market-overlay');
   const yearEl = document.getElementById('market-year');
 
-  if (yearEl) yearEl.textContent = game.year;
+  const era = getEra(game.year);
+  if (yearEl) yearEl.textContent = `${game.year} · Era ${ROMAN[era]}`;
+  const isNewEra = era > 1 && game.year === ERA_YEARS[era - 1];
+  document.getElementById('market-subtitle').textContent = (isNewEra ? '✨ A new era begins, with new cards! ' : '')
+    + 'Buy 1 card or sell 1 card from your deck — one action only.';
 
   hideSellPanel();
   renderMarket();
@@ -315,13 +326,27 @@ function showMarket() {
   selectMarketItem(0, 0);
 }
 
+const ROMAN = ['', 'I', 'II', 'III'];
+
+/** Era of a year: 1, 2 or 3 */
+function getEra(year) {
+  return ERA_YEARS.filter(firstYear => year >= firstYear).length;
+}
+
 /**
- * Pick N random distinct cards from the full card pool
+ * Cards for sale: n different ones, among the copies of this era that the player does not own.
+ * When there are not enough, the other places go to the previous eras.
  */
-function getRandomMarketCards(n = 5) {
-  const allCardIds = Object.keys(CARD_TEMPLATES);
-  const shuffled = [...allCardIds].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, n);
+function getMarketCards(n) {
+  const era = getEra(game.year);
+  const pickFrom = (isRightEra) => {
+    const copies = Object.entries(CARD_TEMPLATES).filter(([, card]) => isRightEra(card.era)).flatMap(([id, card]) => {
+      const owned = game.player_cards.filter(cardId => cardId === id).length;
+      return Array(Math.max(0, card.copies - owned)).fill(id);
+    });
+    return [...new Set(shuffleArray(copies))];
+  };
+  return [...pickFrom(e => e === era), ...pickFrom(e => e < era)].slice(0, n);
 }
 
 /** Effect of a card, below it: on small screens there is no room for it on the card */

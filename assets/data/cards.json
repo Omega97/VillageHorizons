@@ -1,9 +1,12 @@
 {
+  "eraYears": [1, 6, 11],
   "cards": [
     {
       "id": "Food",
       "name": "Food",
       "effect": "+3 Food",
+      "era": 1,
+      "copies": 2,
       "ap": 1,
       "gold": 2,
       "type": "resource",
@@ -13,6 +16,8 @@
       "id": "Gold",
       "name": "Gold",
       "effect": "+2 Gold",
+      "era": 1,
+      "copies": 2,
       "ap": 1,
       "gold": 2,
       "type": "resource",
@@ -22,6 +27,8 @@
       "id": "Wood",
       "name": "Wood",
       "effect": "+1 Wood",
+      "era": 1,
+      "copies": 2,
       "ap": 1,
       "gold": 2,
       "type": "resource",
@@ -31,6 +38,8 @@
       "id": "Stone",
       "name": "Stone",
       "effect": "+1 Stone",
+      "era": 1,
+      "copies": 2,
       "ap": 1,
       "gold": 2,
       "type": "resource",
@@ -40,6 +49,8 @@
       "id": "House",
       "name": "House",
       "effect": "+2 Gold/turn. Room: 5 👥 6 🍞",
+      "era": 1,
+      "copies": 2,
       "ap": 1,
       "gold": 3,
       "type": "structure",
@@ -49,53 +60,98 @@
       "id": "Field",
       "name": "Field",
       "effect": "Place Field (+2 Food/turn)",
+      "era": 1,
+      "copies": 2,
       "ap": 1,
       "gold": 3,
       "type": "structure",
       "cost": { "wood": 1 }
     },
     {
-      "id": "Granary",
-      "name": "Granary",
-      "effect": "+1 Food/turn per Field next to it",
-      "ap": 3,
-      "gold": 5,
-      "type": "structure",
-      "cost": { "wood": 2, "stone": 1 }
-    },
-    {
       "id": "Citizen",
       "name": "Citizen",
       "effect": "+1 Citizen (+1 AP/turn)",
+      "era": 1,
+      "copies": 2,
       "ap": 1,
       "gold": 4,
       "type": "other",
       "cost": { "food": 2 }
     },
     {
-      "id": "Draw_3",
-      "name": "Draw 3",
-      "effect": "Draw 3 cards",
-      "ap": 1,
-      "gold": 10,
-      "type": "action",
-      "cost": {}
-    },
-    {
       "id": "Expand",
       "name": "Expand",
       "effect": "Claim adjacent tile",
+      "era": 1,
+      "copies": 2,
       "ap": 3,
       "gold": 5,
       "type": "action",
       "cost": {}
     },
     {
+      "id": "Food_2",
+      "name": "Food II",
+      "effect": "+6 Food",
+      "era": 2,
+      "copies": 2,
+      "ap": 1,
+      "gold": 4,
+      "type": "resource",
+      "cost": {}
+    },
+    {
       "id": "Axe",
       "name": "Axe",
       "effect": "Clear Woods → +3 Wood",
+      "era": 2,
+      "copies": 2,
       "ap": 2,
       "gold": 2,
+      "type": "action",
+      "cost": {}
+    },
+    {
+      "id": "Granary",
+      "name": "Granary",
+      "effect": "+1 Food/turn per Field next to it",
+      "era": 2,
+      "copies": 2,
+      "ap": 3,
+      "gold": 5,
+      "type": "structure",
+      "cost": { "wood": 2, "stone": 1 }
+    },
+    {
+      "id": "Bridge",
+      "name": "Bridge",
+      "effect": "Cross 1 tile of water",
+      "era": 2,
+      "copies": 1,
+      "ap": 2,
+      "gold": 5,
+      "type": "action",
+      "cost": { "wood": 3 }
+    },
+    {
+      "id": "Food_3",
+      "name": "Food III",
+      "effect": "+9 Food",
+      "era": 3,
+      "copies": 2,
+      "ap": 1,
+      "gold": 6,
+      "type": "resource",
+      "cost": {}
+    },
+    {
+      "id": "Draw_3",
+      "name": "Draw 3",
+      "effect": "Draw 3 cards",
+      "era": 3,
+      "copies": 1,
+      "ap": 1,
+      "gold": 10,
       "type": "action",
       "cost": {}
     }
@@ -108,7 +164,6 @@
     "Expand",
     "Field",
     "House",
-    "Draw_3",
     "Citizen"
   ],
   "handSize": 5

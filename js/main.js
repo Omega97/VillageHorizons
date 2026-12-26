@@ -3,6 +3,7 @@
 let CARD_TEMPLATES = {};
 let STARTING_DECK = [];
 let HAND_SIZE = 5;
+let ERA_YEARS = [1]; // First year of each era
 
 // Load cards and configuration from JSON
 async function loadCards() {
@@ -21,6 +22,8 @@ async function loadCards() {
       CARD_TEMPLATES[card.id] = {
         name: card.name,
         effect: card.effect,
+        era: card.era,
+        copies: card.copies, // How many of these exist: the market never sells more
         ap: card.ap,
         gold: card.gold,
         type: card.type,
@@ -30,6 +33,7 @@ async function loadCards() {
 
     STARTING_DECK = data.startingDeck || [];
     HAND_SIZE = data.handSize || 5;
+    ERA_YEARS = data.eraYears;
 
     console.log(`✅ Cards loaded: ${Object.keys(CARD_TEMPLATES).length} cards`);
     return true;
@@ -41,7 +45,7 @@ async function loadCards() {
 }
 
 // ====================== TEXTURES ======================
-const BOARD_TEXTURES = ['forest', 'oak', 'mountain', 'house', 'wheat_field', 'granary'];
+const BOARD_TEXTURES = ['forest', 'oak', 'mountain', 'house', 'wheat_field', 'granary', 'bridge_vertical'];
 const loadedTextures = []; // Keeps the images in memory, so they never have to be downloaded again
 
 async function loadTexture(url, attempts = 3) {

@@ -422,6 +422,13 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   background-image: url('../assets/board/house.png');
 }
 
+/* Lies on the board: see getBridgeTransform. The picture has empty margins above and below */
+.bridge-icon {
+  width: 168px;
+  height: 160px;
+  background-image: url('../assets/board/bridge_vertical.png');
+}
+
 .granary-icon {
   background-image: url('../assets/board/granary.png');
 }

@@ -5,6 +5,8 @@ const FOOD_PER_HOUSE = 6;     // Each House raises the food limit (default = 6)
 const FOOD_PER_GRANARY = 10;  // Each Granary raises the food limit (default = 10)
 const GRANARY_INCOME = 1;     // Food from a Granary for each Field next to it, every turn (default = 1)
 
+const FOOD_CARDS = { Food: 3, Food_2: 6, Food_3: 9 }; // Food from each card
+
 // ===== Game =====
 class Game {
   constructor() {
@@ -60,7 +62,7 @@ class Game {
   }
 
   // Play a card - now validates ALL costs (AP + resources)
-  async playCard(cardName, q = null, r = null) {
+  async playCard(cardName, q = null, r = null, direction = null) {
     const card = CARD_TEMPLATES[cardName];
     if (!card) {
       console.error(`Card not found: ${cardName}`);
@@ -107,7 +109,7 @@ class Game {
     }
 
     // PRE-VALIDATION: food limit
-    if (cardName === 'Food' && this.food >= this.getFoodLimit()) {
+    if (FOOD_CARDS[cardName] && this.food >= this.getFoodLimit()) {
       await showAlert(`⚠️ No room for more Food! Build a House or a Granary first.`);
       return false;
     }
@@ -129,7 +131,7 @@ class Game {
     this.payCardCost(card);
 
     // ===== Card effects =====
-    if (cardName === 'Food') this.food = Math.min(this.food + 3, this.getFoodLimit());
+    if (FOOD_CARDS[cardName]) this.food = Math.min(this.food + FOOD_CARDS[cardName], this.getFoodLimit());
     if (cardName === 'Gold') this.gold += 2;
     if (cardName === 'Wood') this.wood += 1;
     if (cardName === 'Stone') this.stone += 1;
@@ -142,6 +144,8 @@ class Game {
     if (STRUCTURES.includes(cardName)) {
       this.board.placeStructure(q, r, cardName);
     }
+
+    if (cardName === 'Bridge') this.board.placeBridge(q, r, direction); // The tile is checked by applyBridge
 
     // Axe effect
     if (cardName === 'Axe') {

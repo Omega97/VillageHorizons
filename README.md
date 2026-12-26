@@ -11,7 +11,7 @@ Actions cost Action Points (AP). **Each citizen grants you 1 AP** to spend durin
 The game is divided in turns (years), and every turn is divided in phases:
 - City-building phase: draw cards from your deck (1 AP), play cards (each one costs AP), and get resources (Food, Gold, Wood, Stone), until you burn all your AP.  
 - Upkeep phase: At the end of the turn, each villager consumes 1 unit of Food. If they can't, they die. The Food left that does not fit in the Houses and Granaries spoils. If the village has 0 villagers, you lose.
-- Market phase: Buy 1 card for your deck, or sell 1 card from it for 1 Gold.
+- Market phase: Buy 1 card for your deck, or sell 1 card from it for 1 Gold. The market sells the cards of the current era: era I from year 1, era II from year 6, era III from year 11. There are only 1 or 2 copies of each card, and the market only offers the ones you don't own. If there are not enough, it adds cards of the previous eras.
 - Event phase: A random card from your deck may trigger a disaster instead of its normal effect. The chance is 0% in the first year and grows by 5% every year, up to 100%. Disasters get more severe over the years.
 
 ---
@@ -42,33 +42,37 @@ The map works with the keyboard too: use a card that needs a tile, move to a sui
 
 #### Resource
 
-| Name  | Effect | Resources | AP Cost | Gold Cost |
-|-------|--------|-----------|---------|-----------|
-| Gold  | -      | +2 Gold   | 1       | 2         |
-| Wood  | -      | +1 Wood   | 1       | 2         |
-| Stone | -      | +1 Stone  | 1       | 2         |
-| Food  | -      | +3 Food   | 1       | 2         |
+| Name | Era | Copies | Effect | Resources | AP Cost | Gold Cost |
+|---|---|---|---|---|---|---|
+| Gold | I | 2 | - | +2 Gold | 1 | 2 |
+| Wood | I | 2 | - | +1 Wood | 1 | 2 |
+| Stone | I | 2 | - | +1 Stone | 1 | 2 |
+| Food | I | 2 | - | +3 Food | 1 | 2 |
+| Food II | II | 2 | - | +6 Food | 1 | 4 |
+| Food III | III | 2 | - | +9 Food | 1 | 6 |
 
 
-#### Structure 
+#### Structure
 
-| Name    | Effect          | Resources            | AP Cost | Gold Cost |
-|---------|-----------------|----------------------|---------|-----------|
-| House   | place a house   | -1 Wood              | 1       | 3         |
-| Field   | place a field   | -1 Wood              | 1       | 3         |
-| Granary | place a granary | -2 Wood, -1 Stone    | 3       | 5         |
+| Name | Era | Copies | Effect | Resources | AP Cost | Gold Cost |
+|---|---|---|---|---|---|---|
+| House | I | 2 | place a house | -1 Wood | 1 | 3 |
+| Field | I | 2 | place a field | -1 Wood | 1 | 3 |
+| Granary | II | 2 | place a granary | -2 Wood, -1 Stone | 3 | 5 |
+| Bridge | II | 1 | cross a tile of water | -3 Wood | 2 | 5 |
 
 
 #### Other
 
-| Name    | Effect                                    | Resources | AP Cost | Gold Cost |
-|---------|-------------------------------------------|-----------|---------|-----------|
-| Citizen | +1 Citizens (if there is room)            | -2 Food   | 1       | 4         |
-| Axe     | turn a Woods tile <br>into a Prairie tile | +3 Wood   | 2       | 2         |
-| Expand  | claim 1 adjacent tile                     | -         | 3       | 5         |
-| Draw 3  | Draw 3 cards                              | -         | 1       | 10        |
+| Name | Era | Copies | Effect | Resources | AP Cost | Gold Cost |
+|---|---|---|---|---|---|---|
+| Citizen | I | 2 | +1 Citizen (if there is room) | -2 Food | 1 | 4 |
+| Axe | II | 2 | turn a Woods tile into a Prairie tile | +3 Wood | 2 | 2 |
+| Expand | I | 2 | claim 1 adjacent tile | - | 3 | 5 |
+| Draw 3 | III | 1 | draw 3 cards | - | 1 | 10 |
 
-At the beginning of the turn, the player draws 5 cards. The deck starts with 9 cards:
+
+At the beginning of the turn, the player draws 5 cards. The deck starts with 8 cards:
 - Food
 - Gold
 - Wood
@@ -76,7 +80,6 @@ At the beginning of the turn, the player draws 5 cards. The deck starts with 9 c
 - Expand
 - Field
 - House
-- Draw_3
 - Citizen
 
 ---
@@ -91,6 +94,7 @@ At the beginning of the turn, the player draws 5 cards. The deck starts with 9 c
 
 - House: +2 Gold each turn, and room for 5 Citizens (the population limit) and 6 Food (the food limit)
 - Field: +2 Food per turn
+- Bridge: goes on a tile of water, between your land and more land on the opposite side. The tile becomes yours, and Expand can go on from there. If it can go in more than one direction, choose one of its ends too. Other islands can only be claimed after a Bridge reaches them
 - Granary: +1 Food per turn for each Field next to it, and room for 10 Food
 
 The player starts with 7 tiles; one House and 6 surrounding tiles, two with a Field.

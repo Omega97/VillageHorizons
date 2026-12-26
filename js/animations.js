@@ -224,7 +224,7 @@ function floatNumber(name, change, label = '') {
 const EVENT_REVEAL_DURATION = 1500; // ms to read the event card (default = 1500)
 const EVENT_HIT_DURATION = 1000;    // ms for the tiles that are hit (default = 1000)
 const EVENT_LOSS_DURATION = 1000;   // ms for the resources that are lost (default = 1000)
-const EVENT_ICONS = { Wood: '🔥', Axe: '🔥', House: '🔥', Food: '🥀', Field: '☀️', Expand: '⚔️' };
+const EVENT_ICONS = { Wood: '🔥', Axe: '🔥', House: '🔥', Food: '🥀', Food_2: '🥀', Food_3: '🥀', Granary: '🐀', Field: '☀️', Expand: '⚔️' };
 
 function takeEventSnapshot() {
   const tiles = new Map();
@@ -277,7 +277,7 @@ function jiggleTile(key) {
   const timing = { duration: 550, easing: 'ease-out' };
   hex.animate({ scale: wobble.map(([x, y]) => `${x} ${y}`) }, timing);
   for (const icon of icons) {
-    icon.animate({ transform: wobble.map(([x, y]) => `translate(-50%, -50%) scale(${CAMERA_ZOOM * x}, ${CAMERA_ZOOM * y})`) }, timing);
+    icon.animate({ transform: wobble.map(([x, y]) => `translate(-50%, -50%) scale(${x}, ${y}) ${icon.dataset.shape}`) }, timing);
   }
 }
 

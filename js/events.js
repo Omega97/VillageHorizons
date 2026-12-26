@@ -44,6 +44,10 @@ function getAdverseMeta(cardId, severity) {
   };
 }
 
+function getStructureCount(type) {
+  return game.board.getStructuresOfType(type).length;
+}
+
 function resolveAdverseEffect(game, cardId, severity) {
   const effect = ADVERSE_EFFECTS[cardId];
   if (!effect) {
@@ -291,6 +295,24 @@ const ADVERSE_EFFECTS = {
     },
   },
 
+  Granary: {
+    title: 'Rats',
+    describe: () => {
+      const n = getStructureCount('Granary');
+      return n === 0 ? 'With no Granary to protect it, rats eat all your Food.' : `Rats eat 1/${n + 1} of your Food. More Granaries protect it better.`;
+    },
+    apply(game) {
+      const amount = Math.ceil(game.food / (getStructureCount('Granary') + 1));
+      const result = applyResourcePenalty(game, 'food', amount, 'Food');
+      return {
+        title: this.title,
+        message: `🐀 Rats! ${result.message}.`,
+        attenuated: result.lost === 0,
+        details: [result.message],
+      };
+    },
+  },
+
   Expand: {
     title: 'Border Raid',
     describe: (s) => `Invaders seize up to ${s} border tile(s) without structures.`,
@@ -353,3 +375,6 @@ const ADVERSE_EFFECTS = {
     },
   },
 };
+
+// The better versions of a card have the same disaster
+ADVERSE_EFFECTS.Food_2 = ADVERSE_EFFECTS.Food_3 = ADVERSE_EFFECTS.Food;

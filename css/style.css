@@ -74,6 +74,22 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
 }
 .card:last-child { margin-right: 0; } /* Don't pull the right edge */
 
+/* The name and two lines of text fit in the colored part */
+.card { padding-top: 6px; padding-bottom: 10px; line-height: 1.15; }
+.card small { display: block; line-height: 1.12; }
+
+/* Thin gold frame, and light from above. Not in the pictures, so that it always follows the edges of the card */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px solid rgba(255, 226, 150, 0.6);
+  border-radius: 6px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04) 26%, transparent 27%);
+  box-shadow: 0 0 0 1px rgba(60, 35, 10, 0.35), inset 0 0 0 1px rgba(60, 35, 10, 0.25);
+  pointer-events: none;
+}
+
 /* Hover: pops out, expands spacing, always on top */
 @media (hover: hover) {
   .card:hover {
@@ -548,7 +564,14 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 
 #market-modal {
   position: relative;
-  background: #9c2a2a;           /* Strong red as requested */
+  /* Red cloth: the light falls from above, on soft folds. It does not move when the content scrolls */
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 12%, rgba(255, 190, 150, 0.2), transparent 70%),
+    radial-gradient(ellipse 85% 85% at 50% 45%, transparent 55%, rgba(35, 0, 5, 0.5)),
+    repeating-linear-gradient(97deg, rgba(0, 0, 0, 0.13) 0, transparent 70px, rgba(255, 170, 150, 0.07) 130px, transparent 190px, rgba(0, 0, 0, 0.13) 260px),
+    #9c2a2a url('../assets/textures/fabric.webp') 0 0 / 192px;
+  outline: 2px dashed rgba(244, 205, 110, 0.75); /* Golden stitches */
+  outline-offset: -15px;
   border: 6px solid #f0c050;
   border-radius: 20px;
   width: 92%;
@@ -1264,7 +1287,7 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   .dialog-message { margin-bottom: 18px; }
   .dialog-btn { min-height: 44px; }
 
-  #market-modal { width: 94%; max-height: 94vh; max-height: 94dvh; box-sizing: border-box; padding: 12px 10px 0; border-width: 4px; }
+  #market-modal { outline-offset: -11px; width: 94%; max-height: 94vh; max-height: 94dvh; box-sizing: border-box; padding: 12px 10px 0; border-width: 4px; }
   #market-modal h2 { margin: 0 0 4px; font-size: 1.25em; }
   .market-subtitle, .market-sell-hint { margin: 0 0 10px; font-size: 0.85em; }
   .market-era { margin-bottom: 6px; font-size: 0.8em; gap: 5px; }

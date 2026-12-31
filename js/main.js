@@ -65,9 +65,9 @@ async function loadTexture(url, attempts = 3) {
 
 /** Load every texture up front, so that cards never show up blank during the game. */
 function preloadTextures() {
-  const cards = Object.keys(CARD_TEMPLATES).map(id => `${CARD_ASSETS_PATH}card_${getTextureName(id)}.png`);
+  const cards = Object.keys(CARD_TEMPLATES).map(id => `${CARD_ASSETS_PATH}card_${getTextureName(id)}.webp`);
   const tiles = BOARD_TEXTURES.map(name => `assets/board/${name}.png`);
-  return Promise.all([...cards, ...tiles].map(url => loadTexture(url)));
+  return Promise.all([...cards, ...tiles, 'assets/textures/fabric.webp'].map(url => loadTexture(url)));
 }
 
 // ====================== GAME INITIALIZATION ======================

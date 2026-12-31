@@ -117,6 +117,7 @@ There is nothing to install or build: `run-game.bat` starts a local server and o
 
 - `js/board.js`: the rules of the map, and the flat board made of HTML. With the 3D board on, it is invisible but still receives the clicks.
 - `js/board3d/`: the 3D board. `main.js` is the camera and the drawing loop, `scene.js` puts the objects on the tiles, `models.js` makes their shapes, `materials.js` has the colors, the water and the sky, `lighting.js` makes the sunbeams and the mist. It reads the flat board and never changes the game.
+- `tools/cards/make_cards.py`: draws the cards and the cloth of the market, all in the same style, from the pictures in `tools/cards/originals`. Use it to add a new card.
 - `js/vendor/three/`: three.js r188 (MIT license), so that the game also works without Internet.
 
 ---

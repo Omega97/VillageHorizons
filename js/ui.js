@@ -25,7 +25,7 @@ function createHandStyleCard(cardId) {
   const textureName = getTextureName(cardId);
   const cardEl = document.createElement('div');
   cardEl.className = 'card';
-  cardEl.style.backgroundImage = `url('${CARD_ASSETS_PATH}card_${textureName}.png')`;
+  cardEl.style.backgroundImage = `url('${CARD_ASSETS_PATH}card_${textureName}.webp')`;
   cardEl.innerHTML = `
     <strong>${cardData.name} (${cardData.ap})</strong><br>
     <small>${cardData.effect}</small>

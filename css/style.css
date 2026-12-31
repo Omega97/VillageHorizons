@@ -74,9 +74,9 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   .card.selected:hover { transform: translateY(-20px) scale(1.1); }
 }
 
-/* Cannot be used now: 10% dimmer */
+/* Cannot be used now: dimmer. A click says why */
 .card.unusable {
-  filter: brightness(0.9);
+  filter: brightness(0.72);
   cursor: not-allowed;
 }
 .card.unusable:hover,
@@ -304,7 +304,7 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 #tile-info {
   position: absolute;
   top: 0px;  /* Sits below the #top-bar  */
-  right: 20px;
+  right: 122px;  /* Next to #btn-show-deck */
   background: #1a2a3a;  /* Matches top-bar color  */
   border: 2px solid #d4a017; /* Matches card/button borders  */
   padding: 10px;
@@ -507,6 +507,43 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   font-size: 2.3em;
   text-shadow: 3px 3px 6px rgba(0,0,0,0.6);
   color: #ffdd99;
+}
+
+/* Eras: green, blue, purple, orange */
+.era-1 { --era: #4f8f4f; }
+.era-2 { --era: #2f78c4; }
+.era-3 { --era: #8a4fc0; }
+.era-4 { --era: #c0622a; }
+
+.market-era { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px; }
+.era-step {
+  padding: 3px 12px;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.3);
+  font-weight: bold;
+  opacity: 0.6;
+}
+.era-step.is-current {
+  background: var(--era);
+  border-color: #ffffff;
+  font-size: 1.3em;
+  opacity: 1;
+}
+
+/* Era of a card for sale, in its corner */
+.era-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  min-width: 14px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--era);
+  font-size: 12px;
+  font-weight: bold;
+  z-index: 2;
+  pointer-events: none;
 }
 
 .market-subtitle {
@@ -861,9 +898,61 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   animation: event-flash 0.2s ease-in-out infinite alternate;
 }
 
+/* ====================== DECK WINDOW ====================== */
+#btn-show-deck {
+  position: absolute;
+  top: 0;
+  right: 20px;
+  box-sizing: border-box;
+  width: 92px;
+  height: 43px;
+  padding: 0;
+  background: #1a2a3a;
+  border: 2px solid #d4a017;
+  border-radius: 8px;
+  color: #f0c050;
+  font: bold 0.95em 'Segoe UI', sans-serif;
+  cursor: pointer;
+  z-index: 110;
+}
+@media (hover: hover) {
+  #btn-show-deck:hover { background: #2c4258; }
+}
+
+#deck-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.7);
+  z-index: 1000;
+}
+#deck-overlay[hidden] { display: none; }
+#deck-window {
+  box-sizing: border-box;
+  width: 92%;
+  max-width: 900px;
+  max-height: 88vh;
+  padding: 20px 25px 25px;
+  overflow-y: auto;
+  background: #1a2a3a;
+  border: 4px solid #d4a017;
+  border-radius: 20px;
+  text-align: center;
+}
+#deck-window h2 { margin: 0 0 6px; color: #f0c050; }
+#deck-window-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+#deck-window .market-deck-card, #deck-window .card { cursor: default; }
+#deck-window .card, #deck-window .market-deck-card:hover .card { transform: none; }
+
+/* Not enough room next to the resources: below them */
+@media (max-width: 1150px) {
+  #btn-show-deck, #tile-info { top: 50px; }
+}
+
 /* ====================== INFO PANEL: CARDS ====================== */
-.card-problem, .card-hint { display: block; margin-top: 6px; }
-.card-problem { color: #ff9a8a; }
+.card-hint { display: block; margin-top: 6px; }
 .card-hint { color: #9fe870; }
 
 .market-effect { display: none; }
@@ -887,11 +976,23 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 
   #tile-info {
     top: calc(var(--bar-h) + 6px);
-    right: max(8px, env(safe-area-inset-right));
+    right: calc(max(8px, env(safe-area-inset-right)) + 50px);
     max-width: 170px;
     padding: 6px 9px;
     font-size: 12px;
   }
+
+  #btn-show-deck {
+    top: calc(var(--bar-h) + 6px);
+    right: max(8px, env(safe-area-inset-right));
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+  }
+  #btn-show-deck .label { display: none; }
+  #deck-window { padding: 12px 10px; }
+  #deck-window h2 { font-size: 1.25em; }
+  #deck-window-grid { gap: 10px 6px; }
 
   /* Hand: when the cards do not fit, each one covers the right side of the previous one */
   #hand { --hand-space: calc(100vw - 190px); padding: 4px 0 calc(6px + env(safe-area-inset-bottom)); }
@@ -936,6 +1037,9 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   #market-modal { width: 94%; max-height: 94vh; max-height: 94dvh; box-sizing: border-box; padding: 12px 10px 0; border-width: 4px; }
   #market-modal h2 { margin: 0 0 4px; font-size: 1.25em; }
   .market-subtitle, .market-sell-hint { margin: 0 0 10px; font-size: 0.85em; }
+  .market-era { margin-bottom: 6px; font-size: 0.8em; gap: 5px; }
+  .era-step { padding: 2px 9px; }
+  .era-badge { right: 4px; bottom: 4px; font-size: 10px; }
   .market-grid { gap: 12px 6px; align-items: start; }
   .market-card-slot, .market-deck-card { gap: 4px; }
   .market-deck-card { width: 88px; }

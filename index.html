@@ -4,13 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Village Horizons</title>
-  <link rel="stylesheet" href="css/style.css?v=20">
+  <link rel="stylesheet" href="css/style.css?v=24">
 </head>
 <body>
   <div id="game-container">
 
     <!-- Tile info -->
     <div id="tile-info">Choose a card or a tile</div>
+
+    <!-- Shows all the cards of the player -->
+    <button type="button" id="btn-show-deck" title="Show your deck" aria-label="Show your deck">🎴<span class="label"> Deck</span></button>
 
     <!-- Top bar -->
     <div id="top-bar">
@@ -63,17 +66,27 @@
   <!-- Blocks the game during the end of the turn -->
   <div id="upkeep-overlay" hidden></div>
 
+  <!-- ====================== DECK WINDOW ====================== -->
+  <div id="deck-overlay" hidden>
+    <div id="deck-window">
+      <h2>🎴 Your deck — <span id="deck-window-count"></span> cards</h2>
+      <p id="deck-window-hint" class="market-subtitle"></p>
+      <div id="deck-window-grid"></div>
+    </div>
+  </div>
+
   <!-- ====================== MARKET OVERLAY ====================== -->
   <div id="market-overlay">
     <div id="market-modal">
       <h2>🌍 MARKET PHASE — Year <span id="market-year"></span></h2>
+      <div id="market-era" class="market-era"></div>
       <p id="market-subtitle" class="market-subtitle">Buy 1 card or sell 1 card from your deck — one action only.</p>
       <div id="market-main">
         <div id="market-grid" class="market-grid"></div>
       </div>
       <div id="market-sell-panel" class="market-sell-panel" hidden>
         <h3>Sell a card from your deck</h3>
-        <p class="market-sell-hint">Choose a card to sell it for Gold.</p>
+        <p class="market-sell-hint">Choose a card to sell it for Gold. That copy leaves the game for good.</p>
         <div id="market-sell-grid" class="market-sell-grid"></div>
         <button type="button" id="market-sell-cancel" class="market-sell-cancel">← Back</button>
       </div>
@@ -97,17 +110,19 @@
 
   <script src="js/utils.js?v=4"></script>
   <script src="js/dialog.js?v=4"></script>
-  <script src="js/board.js?v=16"></script>
+  <script src="js/board.js?v=17"></script>
   <script src="js/deck.js?v=4"></script>
-  <script src="js/game.js?v=11"></script>
-  <script src="js/events.js?v=4"></script>
-  <script src="js/ui.js?v=21"></script>
-  <script src="js/animations.js?v=8"></script>
+  <script src="js/game.js?v=14"></script>
+  <script src="js/events.js?v=8"></script>
+  <script src="js/ui.js?v=27"></script>
+  <script src="js/animations.js?v=11"></script>
   <script src="js/map-cursor.js?v=4"></script>
-  <script src="js/drag.js?v=7"></script>
-  <script src="js/keyboard.js?v=7"></script>
-  <script src="js/idle.js?v=2"></script>
-  <script src="js/main.js?v=12"></script>
+  <script src="js/drag.js?v=9"></script>
+  <script src="js/touch.js?v=1"></script>
+  <script src="js/deck-view.js?v=1"></script>
+  <script src="js/keyboard.js?v=11"></script>
+  <script src="js/idle.js?v=3"></script>
+  <script src="js/main.js?v=16"></script>
 
 </body>
 </html>

@@ -11,8 +11,8 @@ Actions cost Action Points (AP). **Each citizen grants you 1 AP** to spend durin
 The game is divided in turns (years), and every turn is divided in phases:
 - City-building phase: draw cards from your deck (1 AP), play cards (each one costs AP), and get resources (Food, Gold, Wood, Stone), until you burn all your AP.  
 - Upkeep phase: At the end of the turn, each villager consumes 1 unit of Food. If they can't, they die. The Food left that does not fit in the Houses and Granaries spoils. If the village has 0 villagers, you lose.
-- Market phase: Buy 1 card for your deck, or sell 1 card from it for 1 Gold. The market sells the cards of the current era: era I from year 1, era II from year 6, era III from year 11. There are only 1 or 2 copies of each card, and the market only offers the ones you don't own. If there are not enough, it adds cards of the previous eras.
-- Event phase: A random card from your deck may trigger a disaster instead of its normal effect. The chance is 0% in the first year and grows by 5% every year, up to 100%. Disasters get more severe over the years.
+- Market phase: Buy 1 card for your deck, or sell 1 card from it for 1 Gold. The market sells the cards of the current era and of the previous ones: era I from the start, era II when you reach 20 Citizens, era III when you reach 40, era IV when you reach 60. An era is never lost, even if Citizens die later. There are only 1 or 2 copies of each card, and the market only offers the ones you don't own. A copy that you sell leaves the game for good: the market never offers it again.
+- Event phase: A random card from your deck may trigger a disaster instead of its normal effect. The chance is 0% in the first year and grows by 5% every year, up to 100%. Disasters get more severe over the years, but each unit they hit (a Field, a House, 1 Gold...) has a 50% chance to survive. At least one is always lost, if there are any.
 
 ---
 
@@ -27,7 +27,7 @@ The board is a *procedurally generated* hexagonal grid, and the user can see it 
 - Oak
 - Mountain
 
-At the bottom of the screen you have: Deck, cards in hand, and a discard pile. Click on the deck to draw (-1AP), and click on the cards (or drag them onto the board) to use them. The panel at the top right shows what the selected card does, and why it can't be used. Drag the map to move it, and use the mouse wheel to zoom.
+At the bottom of the screen you have: Deck, cards in hand, and a discard pile. Click on the deck to draw (-1AP), and click on the cards (or drag them onto the board) to use them. The panel at the top right shows what the selected card does. If a card can't be used, click on it to read why. With no AP left, clicking on a card ends the turn. The Deck button at the top right shows all the cards you own: press any key to close the window (or tap, on a phone). Drag the map to move it, and use the mouse wheel to zoom.
 
 Phones and tablets: tap a card to read what it does, and tap it again to play it (or drag it onto the board). Drag the map with one finger, and zoom with two. To try it on your phone, start `run-game-phone.bat` on a computer in the same Wi-Fi, and open the address it shows.
 
@@ -59,7 +59,7 @@ The map works with the keyboard too: use a card that needs a tile, move to a sui
 | House | I | 2 | place a house | -1 Wood | 1 | 3 |
 | Field | I | 2 | place a field | -1 Wood | 1 | 3 |
 | Granary | II | 2 | place a granary | -2 Wood, -1 Stone | 3 | 5 |
-| Bridge | II | 1 | cross a tile of water | -3 Wood | 2 | 5 |
+| Bridge | IV | 1 | cross a tile of water | -3 Wood | 2 | 5 |
 
 
 #### Other
@@ -68,16 +68,15 @@ The map works with the keyboard too: use a card that needs a tile, move to a sui
 |---|---|---|---|---|---|---|
 | Citizen | I | 2 | +1 Citizen (if there is room) | -2 Food | 1 | 4 |
 | Axe | II | 2 | turn a Woods tile into a Prairie tile | +3 Wood | 2 | 2 |
-| Expand | I | 2 | claim 1 adjacent tile | - | 3 | 5 |
+| Expand | II | 2 | claim 1 adjacent tile | - | 3 | 5 |
 | Draw 3 | III | 1 | draw 3 cards | - | 1 | 10 |
 
 
-At the beginning of the turn, the player draws 5 cards. The deck starts with 8 cards:
+At the beginning of the turn, the player draws 4 cards. In the first year, the cards that can be used right away are on top of the deck. The deck starts with 7 cards:
 - Food
 - Gold
 - Wood
 - Stone
-- Expand
 - Field
 - House
 - Citizen
@@ -94,7 +93,7 @@ At the beginning of the turn, the player draws 5 cards. The deck starts with 8 c
 
 - House: +2 Gold each turn, and room for 5 Citizens (the population limit) and 6 Food (the food limit)
 - Field: +2 Food per turn
-- Bridge: goes on a tile of water, between your land and more land on the opposite side. The tile becomes yours, and Expand can go on from there. If it can go in more than one direction, choose one of its ends too. Other islands can only be claimed after a Bridge reaches them
+- Bridge: goes on a tile of water, between your land and more land on the opposite side. The tile becomes yours, and Expand can go on from there. If it can go in more than one direction, choose one of its ends too. Other islands can only be claimed after a Bridge reaches them, and water only if it is next to land
 - Granary: +1 Food per turn for each Field next to it, and room for 10 Food
 
 The player starts with 7 tiles; one House and 6 surrounding tiles, two with a Field.

@@ -16,7 +16,7 @@ function restartIdleTimer() {
 
 function remindPlayer() {
   idleTimer = setTimeout(remindPlayer, IDLE_REPEAT);
-  const isBusy = ['dialog-overlay', 'upkeep-overlay', 'market-overlay', 'event-overlay'].some(isOverlayOpen);
+  const isBusy = ['dialog-overlay', 'upkeep-overlay', 'market-overlay', 'event-overlay', 'deck-overlay'].some(isOverlayOpen);
   if (!game || isBusy || selectedCard || mapCursor || cardDrag) return;
 
   const cards = [...document.querySelectorAll('#hand .card:not(.unusable)')];

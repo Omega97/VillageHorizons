@@ -2,8 +2,8 @@
 // ====================== GLOBAL GAME DATA ======================
 let CARD_TEMPLATES = {};
 let STARTING_DECK = [];
-let HAND_SIZE = 5;
-let ERA_YEARS = [1]; // First year of each era
+let HAND_SIZE = 4;
+let ERA_POPULATIONS = [0]; // Citizens needed to reach each era
 
 // Load cards and configuration from JSON
 async function loadCards() {
@@ -32,8 +32,8 @@ async function loadCards() {
     });
 
     STARTING_DECK = data.startingDeck || [];
-    HAND_SIZE = data.handSize || 5;
-    ERA_YEARS = data.eraYears;
+    HAND_SIZE = data.handSize || 4;
+    ERA_POPULATIONS = data.eraPopulations;
 
     console.log(`✅ Cards loaded: ${Object.keys(CARD_TEMPLATES).length} cards`);
     return true;
@@ -80,7 +80,8 @@ window.onload = async () => {
   preloadTextures(); // Runs in the background: the game starts right away
 
   game = new Game();
-  keyboardIndex = FIRST_POSITION;
+  game._prepareTurn();
+  keyboardIndex = getFirstPosition();
   renderAll();
   animateDrawnCards(game.deck.hand.length);
 

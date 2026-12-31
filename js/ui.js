@@ -4,9 +4,6 @@ let keyboardIndex = -1; // Position selected with the keyboard, from the left (-
 let infoTile = null; // Tile shown in the info panel: { q, r }
 let infoCard = null; // Name of the selected card, shown in the info panel instead of the tile
 let hoveredCard = null; // Name of the card under the mouse: it comes before the others
-// Position selected at the start of a year: the first card, so that pressing Space does not draw by mistake.
-// Nothing on touch screens, where a tap on the selected card would play it
-const FIRST_POSITION = matchMedia('(pointer: coarse)').matches ? -1 : 0;
 const CARD_ASSETS_PATH = 'assets/cards/';
 const TARGET_CARDS = [...STRUCTURES, 'Expand', 'Axe', 'Bridge']; // Cards that need a target tile
 
@@ -72,22 +69,41 @@ const NO_TARGET_MESSAGES = {
   Expand: 'There is nothing left to claim next to your land.'
 };
 
+/** When an unusable card is used: a popup says why. With no AP left there is nothing else to do, so the turn ends */
+function refuseCard(cardName) {
+  if (game.ap === 0) document.getElementById('btn-end-turn').click();
+  else showAlert(`⛔ You can't use ${CARD_TEMPLATES[cardName]?.name || cardName} now. ${getCardProblem(cardName)}`);
+}
+
 function canUseCard(cardName) {
   return getCardProblem(cardName) === null;
 }
 
 /**
+ * Position selected at the start of a year: the first card from the left that can be used, or the first one if there are none.
+ * It is never the deck, so that pressing Space does not draw by mistake.
+ * Nothing on touch screens, where a tap on the selected card would play it.
+ */
+function getFirstPosition() {
+  if (matchMedia('(pointer: coarse)').matches) return -1;
+  return Math.max(0, [...game.deck.hand].reverse().findIndex(canUseCard)); // The hand is displayed in reverse
+}
+
+/**
  * Click or tap on a card. A finger cannot hover, so the first tap shows what the card does, and the second one plays it.
  * Cards with a target are never played by mistake: the first tap already asks for the tile.
+ * If the card cannot be used, a popup says why (or the turn ends, with no AP left).
  */
 function clickCard(index) {
   if (wasCardDragged) return;
   const cardName = game.deck.hand[index];
   const position = game.deck.hand.length - 1 - index;
-  const isUsable = canUseCard(cardName);
-  if (!isTouching) {
-    if (isUsable) useCard(index);
-  } else if (isUsable && (TARGET_CARDS.includes(cardName) || keyboardIndex === position)) {
+  if (!canUseCard(cardName)) {
+    if (isTouching) selectPosition(position); // The info panel shows what the card does
+    refuseCard(cardName);
+  } else if (!isTouching) {
+    useCard(index);
+  } else if (TARGET_CARDS.includes(cardName) || keyboardIndex === position) {
     useCard(index);
   } else {
     selectPosition(position);
@@ -161,7 +177,7 @@ function renderHand() {
   const oldCards = getHandFlights(handEl);
   handEl.innerHTML = '';
 
-  const reversedHand = [...game.deck.hand].reverse();
+  const reversedHand = [...game.deck.hand].reverse(); // New cards appear on the left
 
   reversedHand.forEach((cardName, i) => {
     const originalIndex = game.deck.hand.length - 1 - i;
@@ -232,7 +248,7 @@ const TILE_DESCRIPTIONS = {
 };
 
 // ====================== INFO PANEL ======================
-// Top right: what the selected card does (and why it cannot be used), or what a tile does.
+// Top right: what the selected card does, or what a tile does.
 
 function updateTileInfoDisplay(q, r) {
   infoTile = { q, r };
@@ -265,11 +281,9 @@ function getCardInfo(cardName) {
   const isStructure = card.type === 'structure';
   const effect = cardName === 'Bridge' ? BRIDGE_DESCRIPTION : isStructure ? `Build it on a Prairie. ${TILE_DESCRIPTIONS[cardName]}` : `${card.effect}.`;
 
-  const problem = getCardProblem(cardName);
   let status = '';
-  if (problem) status = `<span class="card-problem">⛔ ${problem}</span>`;
-  else if (selectedCard && selectedCard.name === cardName) status = `<span class="card-hint">👉 ${selectedCard.bridgeKey ? 'Now choose where it goes.' : 'Choose a bright tile.'}</span>`;
-  else if (isTouching && !cardDrag) status = '<span class="card-hint">👉 Tap again to play it.</span>';
+  if (selectedCard && selectedCard.name === cardName) status = `<span class="card-hint">👉 ${selectedCard.bridgeKey ? 'Now choose where it goes.' : 'Choose a bright tile.'}</span>`;
+  else if (isTouching && !cardDrag && canUseCard(cardName)) status = '<span class="card-hint">👉 Tap again to play it.</span>';
 
   return `<strong>${card.name}</strong> <small>${costs.join(' ')}</small><br>${effect}${status}`;
 }
@@ -284,7 +298,7 @@ function getTileInfo({ q, r }) {
   const name = game.board.structures.get(`${q},${r}`) || (tile ? tile.type : 'Sea');
   return `
     <strong>${name}</strong> <small>(${q}, ${r})</small><br>
-    <small>${tile && tile.owned ? '✅ Your land' : isFar ? '🔒 Another island: build a Bridge first' : '🔒 Not yours: claim it with Expand first'}</small><br>
+    <small>${tile && tile.owned ? '✅ Your land' : isFar ? '🔒 Another island: build a Bridge first' : !board.isLand(`${q},${r}`) && !board.isCoast(q, r) ? '🔒 Open sea: it cannot be claimed' : '🔒 Not yours: claim it with Expand first'}</small><br>
     ${TILE_DESCRIPTIONS[name] || ''}${name === 'Granary' ? ` Now: +${game.getIncome(`${q},${r}`).amount}.` : ''}
   `;
 }
@@ -314,9 +328,10 @@ function showMarket() {
   const overlay = document.getElementById('market-overlay');
   const yearEl = document.getElementById('market-year');
 
-  const era = getEra(game.year);
-  if (yearEl) yearEl.textContent = `${game.year} · Era ${ROMAN[era]}`;
-  const isNewEra = era > 1 && game.year === ERA_YEARS[era - 1];
+  if (yearEl) yearEl.textContent = game.year;
+  renderMarketEra();
+  const isNewEra = game.era > game.lastMarketEra;
+  game.lastMarketEra = game.era;
   document.getElementById('market-subtitle').textContent = (isNewEra ? '✨ A new era begins, with new cards! ' : '')
     + 'Buy 1 card or sell 1 card from your deck — one action only.';
 
@@ -326,27 +341,37 @@ function showMarket() {
   selectMarketItem(0, 0);
 }
 
-const ROMAN = ['', 'I', 'II', 'III'];
-
-/** Era of a year: 1, 2 or 3 */
-function getEra(year) {
-  return ERA_YEARS.filter(firstYear => year >= firstYear).length;
-}
+const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 
 /**
- * Cards for sale: n different ones, among the copies of this era that the player does not own.
- * When there are not enough, the other places go to the previous eras.
+ * Cards for sale: n different ones, picked at random among the copies that the player does not own and never sold,
+ * from this era and all the previous ones.
  */
 function getMarketCards(n) {
-  const era = getEra(game.year);
-  const pickFrom = (isRightEra) => {
-    const copies = Object.entries(CARD_TEMPLATES).filter(([, card]) => isRightEra(card.era)).flatMap(([id, card]) => {
-      const owned = game.player_cards.filter(cardId => cardId === id).length;
-      return Array(Math.max(0, card.copies - owned)).fill(id);
-    });
-    return [...new Set(shuffleArray(copies))];
-  };
-  return [...pickFrom(e => e === era), ...pickFrom(e => e < era)].slice(0, n);
+  const { era } = game;
+  const copies = Object.entries(CARD_TEMPLATES).filter(([, card]) => card.era <= era).flatMap(([id, card]) => {
+    const taken = [...game.player_cards, ...game.sold_cards].filter(cardId => cardId === id).length;
+    return Array(Math.max(0, card.copies - taken)).fill(id);
+  });
+  return [...new Set(shuffleArray(copies))].slice(0, n);
+}
+
+/** Show all the eras in the market, with the current one highlighted */
+function renderMarketEra() {
+  const { era } = game;
+  document.getElementById('market-era').innerHTML = ERA_POPULATIONS.map((population, i) => {
+    const number = i + 1;
+    const when = number > era ? ` <small>${population} 👥</small>` : '';
+    return `<span class="era-step era-${number}${number === era ? ' is-current' : ''}">ERA ${ROMAN[number]}${when}</span>`;
+  }).join('');
+}
+
+function createEraBadge(cardId) {
+  const { era } = CARD_TEMPLATES[cardId];
+  const el = document.createElement('div');
+  el.className = `era-badge era-${era}`;
+  el.textContent = ROMAN[era];
+  return el;
 }
 
 /** Effect of a card, below it: on small screens there is no room for it on the card */
@@ -383,7 +408,7 @@ function showSellPanel() {
 
     const wrap = document.createElement('div');
     wrap.className = 'market-card-wrap';
-    wrap.appendChild(createHandStyleCard(cardId));
+    wrap.append(createHandStyleCard(cardId), createEraBadge(cardId));
     slot.append(wrap, createMarketEffect(cardId));
 
     const badge = document.createElement('div');
@@ -423,7 +448,7 @@ function renderMarket() {
 
     const wrap = document.createElement('div');
     wrap.className = 'market-card-wrap';
-    wrap.appendChild(createHandStyleCard(cardId));
+    wrap.append(createHandStyleCard(cardId), createEraBadge(cardId));
 
     if (!canAfford && !disabled) {
       const overlay = document.createElement('div');
@@ -522,6 +547,7 @@ async function sellMarketCard(index) {
   if (!await showConfirm(`Sell ${card.name} for ${sellValue} Gold?`)) return;
 
   game.player_cards.splice(index, 1);
+  game.sold_cards.push(cardId);
   game.gold += sellValue;
   marketActionTaken = true;
 
@@ -599,7 +625,7 @@ function endEventPhase() {
   currentEventCard = null;
   currentEventResult = null;
   game._prepareTurn();
-  keyboardIndex = FIRST_POSITION;
+  keyboardIndex = getFirstPosition();
   renderAll();
   animateDrawnCards(game.deck.hand.length);
 }

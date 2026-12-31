@@ -13,6 +13,8 @@ class Game {
     // Initial values for resources
     this.year = 1;
     this.citizens = 5;
+    this.era = 1;           // Highest era reached: 1, 2, 3 or 4
+    this.lastMarketEra = 1; // Era of the last market, to announce the new ones
     this.ap = this.citizens;
     this.food = 0;
     this.gold = 0;
@@ -24,10 +26,15 @@ class Game {
 
     // Use data loaded from JSON
     this.player_cards = [...STARTING_DECK];
+    this.sold_cards = []; // Sold copies: they never come back to the market
     this.eventDebuffs = { apPenalty: 0 };
+    // Turn 1 is prepared by main.js: it needs the global game, to know which cards can be used
+  }
 
-    // Manual initialization for Turn 1
-    this._prepareTurn();
+  /** Go to the next era when there are enough citizens. An era is never lost, even if citizens die later */
+  updateEra() {
+    const reached = ERA_POPULATIONS.filter(population => this.citizens >= population).length;
+    this.era = Math.max(this.era, reached);
   }
 
   /** Maximum number of citizens. If Houses are lost, the citizens in excess stay, but no new ones can come */
@@ -135,7 +142,10 @@ class Game {
     if (cardName === 'Gold') this.gold += 2;
     if (cardName === 'Wood') this.wood += 1;
     if (cardName === 'Stone') this.stone += 1;
-    if (cardName === 'Citizen') this.citizens++;
+    if (cardName === 'Citizen') {
+      this.citizens++;
+      this.updateEra();
+    }
 
     // Draw cards
     if (cardName === 'Draw_3' && this.deck.deck.length > 0) this.deck.draw(3);
@@ -182,6 +192,13 @@ class Game {
     if (cost.stone) this.stone -= cost.stone;
   }
 
+  /** Only in the first year, so that the game does not start with a hand of unusable cards. Both parts stay shuffled */
+  _putUsableCardsOnTop() {
+    const { deck } = this.deck;
+    const isUsable = deck.map(canUseCard);
+    this.deck.deck = [...deck.filter((_, i) => !isUsable[i]), ...deck.filter((_, i) => isUsable[i])]; // Cards are drawn from the end
+  }
+
   /**
    * Centralized turn preparation:
    * - Scratches hand
@@ -200,6 +217,7 @@ class Game {
 
     // 3. Shuffle
     this.deck.shuffle();
+    if (this.year === 1) this._putUsableCardsOnTop();
 
     // 4. Draw starting hand for free
     this.deck.draw(HAND_SIZE);

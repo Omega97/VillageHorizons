@@ -60,6 +60,11 @@ class Board {
     return Boolean(tile) && tile.type !== 'Sea' && tile.type !== 'Deep Sea';
   }
 
+  /** Water next to land: the only water that can be claimed */
+  isCoast(q, r) {
+    return !this.isLand(`${q},${r}`) && getHexNeighbors(q, r).some(key => this.isLand(key));
+  }
+
   /** Number of the island of each land tile: "q,r" -> number */
   findIslands() {
     const islands = new Map();
@@ -349,7 +354,9 @@ function getValidTargets(board, cardName = selectedCard?.name) {
       getHexNeighbors(q, r).forEach(nKey => {
         const nTile = board.tiles.get(nKey);
         if (!nTile || nTile.owned) return;
-        if (!board.isLand(nKey) || reachable.has(board.islands.get(nKey))) targets.add(nKey); // Other islands need a bridge
+        // Other islands need a bridge, and the open sea cannot be claimed
+        const canClaim = board.isLand(nKey) ? reachable.has(board.islands.get(nKey)) : board.isCoast(...nKey.split(',').map(Number));
+        if (canClaim) targets.add(nKey);
       });
     }
   }
@@ -532,7 +539,7 @@ async function applySelectedCard(q, r) {
   // EXPAND CARD LOGIC
   if (selectedCard && selectedCard.name === 'Expand') {
     if (!getValidTargets(board).has(`${q},${r}`)) {
-      await showAlert("⚠️ Can only expand to unowned tiles adjacent to your territory!");
+      await showAlert("⚠️ Can only expand to tiles next to your territory: land of this island, or water next to land!");
     } else if (!game.spendAP(CARD_TEMPLATES.Expand.ap)) {
       await showAlert("Not enough AP to expand!");
     } else {

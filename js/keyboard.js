@@ -50,7 +50,7 @@ function useSelection(key) {
     if (canUseCard(hand[index])) {
       useCard(index, keyboardIndex >= 0);
       if (selectedCard) openMapCursor(); // Choose the target
-    } else wiggleCard(document.getElementById('hand').children[position]);
+    } else refuseCard(hand[index]);
   }
 }
 

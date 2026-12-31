@@ -1,7 +1,7 @@
 // ====================== MENU AND GAME OVER ======================
 // Two windows made of buttons. Keys: the arrows move between the buttons, Space / Enter press one, Escape closes the menu.
 
-const MENU_LABELS = { off: 'Off', low: 'Low', medium: 'Medium', high: 'High', normal: 'Normal', fast: 'Fast' };
+const MENU_LABELS = { off: 'Off', low: 'Low', medium: 'Medium', high: 'High', normal: 'Normal', fast: 'Fast', '3D': '3D', '2D': '2D' };
 
 function showMenu() {
   renderMenu();

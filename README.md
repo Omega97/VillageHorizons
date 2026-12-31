@@ -12,7 +12,7 @@ The game is divided in turns (years), and every turn is divided in phases:
 - City-building phase: draw cards from your deck (1 AP), play cards (each one costs AP), and get resources (Food, Gold, Wood, Stone), until you burn all your AP.  
 - Upkeep phase: At the end of the turn, each villager consumes 1 unit of Food. If they can't, they die. The Food left that does not fit in the Houses and Granaries spoils. If the village has 0 villagers, you lose.
 - Market phase: Buy 1 card for your deck, or sell 1 card from it for 1 Gold. The market sells the cards of the current era and of the previous ones: era I from the start, era II when you reach 20 Citizens, era III when you reach 40, era IV when you reach 60. An era is never lost, even if Citizens die later. There are only 1 or 2 copies of each card, and the market only offers the ones you don't own. A copy that you sell leaves the game for good: the market never offers it again.
-- Event phase: A random card from your deck may trigger a disaster instead of its normal effect. The chance is 0% in the first year and grows by 5% every year, up to 100%. Disasters get more severe over the years, but each unit they hit (a Field, a House, 1 Gold...) has a 50% chance to survive. At least one is always lost, if there are any.
+- Event phase: A random card from your deck may trigger a disaster instead of its normal effect. The chance is 0% in the first year and grows by 5% every year, up to 100%. Disasters get more severe over the years, but each unit they hit (a Field, a House, 1 Gold...) has a 50% chance to survive. At least one is always lost, if there are any. Before the disaster happens, you can pay to avoid it: 20 Gold in era I, 40 in era II, 60 in era III, 80 in era IV.
 
 ---
 
@@ -29,15 +29,17 @@ The board is a *procedurally generated* hexagonal grid, and the user can see it 
 
 At the bottom of the screen you have: Deck, cards in hand, and a discard pile. Click on the deck to draw (-1AP), and click on the cards (or drag them onto the board) to use them. The panel at the top right shows what the selected card does. If a card can't be used, click on it to read why. With no AP left, clicking on a card ends the turn. The Deck button at the top right (or Tab) shows all the cards you own, also in the market, with the ones already drawn this year shaded: press any key to close the window (or tap, on a phone). Drag the map to move it, and use the mouse wheel to zoom.
 
+The board is drawn in 3D with [three.js](https://threejs.org): waves that mirror the land and the sky, shadows, moving clouds, trees in the wind, smoke from the chimneys. The quality adapts to the device. If it is still too slow, or if the browser cannot do 3D, the game shows the flat board, which can also be chosen in the menu.
+
 The top bar also shows what comes next: in brackets, the change of Food and Gold at the end of the turn (red if someone will starve, orange if Food will spoil), then the risk of a disaster this year, and the Citizens needed for the next era. End Turn asks for a confirmation only if someone will starve and you can still do something.
 
-The game is saved in your browser at the start of every year, so you can close the page and continue later. The menu (⚙️ or M) starts a new game, lists the controls, and changes the volume of the sounds, and makes the animations faster or turns them off: they are already off if your system asks for less motion. Your best result is remembered.
+The game is saved in your browser at the start of every year, so you can close the page and continue later. The menu (⚙️ or M) starts a new game, lists the controls, and changes the volume of the sounds, chooses the 3D or the 2D board, and makes the animations faster or turns them off: they are already off if your system asks for less motion. Your best result is remembered.
 
 In the first game, a few hints explain the first steps (H skips them). While a card needs a tile, an arrow goes from the card to the tile, and the building is shown there with what it would give every turn.
 
 Phones and tablets: tap a card to read what it does, and tap it again to play it (or drag it onto the board). Drag the map with one finger, and zoom with two. To try it on your phone, start `run-game-phone.bat` on a computer in the same Wi-Fi, and open the address it shows.
 
-Keyboard (W A S D work like the arrows): Left / Right or 1-9 to select a card, Space or Enter to use it, Escape to cancel. The deck comes before the first card, and End Turn after the last one. When no card can be used, Space draws a card, or ends the turn if you can't draw. Space also presses OK and Continue. In the market, use the arrows to select an item, Space or Enter to press it, and Escape to skip.
+Keyboard (W A S D work like the arrows): Left / Right or 1-9 to select a card, Space or Enter to use it, F to draw a card, Escape to cancel. The deck comes before the first card, and End Turn after the last one. When no card can be used, Space draws a card, or ends the turn if you can't draw. Space also presses OK and Continue. When a disaster comes, Left and Right choose between Pay and Continue. In the market, use the arrows to select an item, Space or Enter to press it, and Escape to skip.
 
 The map works with the keyboard too: use a card that needs a tile, move to a suitable tile, and press Space or Enter to place it. The arrows and Q / E move along the three directions of the hexagons. Press Up from your hand to look around the map, and Escape to go back.
 
@@ -73,12 +75,12 @@ The map works with the keyboard too: use a card that needs a tile, move to a sui
 | Name | Era | Copies | Effect | Resources | AP Cost | Gold Cost |
 |---|---|---|---|---|---|---|
 | Citizen | I | 2 | +1 Citizen (if there is room) | -2 Food | 1 | 4 |
+| Expand | I | 2 | claim 1 adjacent tile | - | 3 | 5 |
 | Axe | II | 2 | turn a Woods tile into a Prairie tile | +3 Wood | 2 | 2 |
-| Expand | II | 2 | claim 1 adjacent tile | - | 3 | 5 |
 | Draw 3 | III | 1 | draw 3 cards | - | 1 | 10 |
 
 
-At the beginning of the turn, the player draws 4 cards. In the first year, the cards that can be used right away are on top of the deck. The deck starts with 7 cards:
+At the beginning of the turn, the player draws 4 cards. The cards that can be used right away are on top of the deck, so the hand has as many of them as possible. The deck starts with 7 cards:
 - Food
 - Gold
 - Wood
@@ -103,6 +105,16 @@ At the beginning of the turn, the player draws 4 cards. In the first year, the c
 - Granary: +1 Food per turn for each Field next to it, and room for 10 Food
 
 The player starts with 7 tiles; one House and 6 surrounding tiles, two with a Field.
+
+---
+
+## The code
+
+There is nothing to install or build: `run-game.bat` starts a local server and opens the game.
+
+- `js/board.js`: the rules of the map, and the flat board made of HTML. With the 3D board on, it is invisible but still receives the clicks.
+- `js/board3d/`: the 3D board. `main.js` is the camera and the drawing loop, `scene.js` puts the objects on the tiles, `models.js` makes their shapes, `materials.js` has the colors, the water and the sky. It reads the flat board and never changes the game.
+- `js/vendor/three/`: three.js r188 (MIT license), so that the game also works without Internet.
 
 ---
 

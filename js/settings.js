@@ -25,9 +25,10 @@ function writeStorage(name, value) {
 // The choices of each setting, as shown in the menu
 const SETTINGS = {
   sound: ['off', 'low', 'medium', 'high'],
-  animations: ['normal', 'fast', 'off']
+  animations: ['normal', 'fast', 'off'],
+  board: ['3D', '2D']
 };
-const DEFAULT_SETTINGS = { sound: 'medium', animations: 'normal' };
+const DEFAULT_SETTINGS = { sound: 'medium', animations: 'normal', board: '3D' };
 
 let savedSettings = {}; // Only what the player has chosen
 {

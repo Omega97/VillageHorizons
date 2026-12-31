@@ -18,6 +18,12 @@ function getEventRisk(year) {
   return { chance: getEventChance(year), severity: getEventSeverity(year + 1) };
 }
 
+const EVENT_SKIP_COST = 20; // Gold to avoid a disaster, multiplied by the era (default = 20)
+
+function getEventSkipCost() {
+  return EVENT_SKIP_COST * game.era;
+}
+
 function drawEventCard(playerCards) {
   if (!playerCards || playerCards.length === 0) return null;
   return playerCards[Math.floor(Math.random() * playerCards.length)];

@@ -66,7 +66,7 @@ function keepTileInView(key) {
   const top = view.top + MAP_MARGIN.top, bottom = view.bottom - MAP_MARGIN.bottom;
   const dx = Math.max(0, left - x) + Math.min(0, right - x);
   const dy = Math.max(0, top - y) + Math.min(0, bottom - y);
-  if (dx !== 0 || dy !== 0) setBoardPan(boardPan.x + dx, boardPan.y + dy);
+  if (dx !== 0 || dy !== 0) dragBoard(x, y, x + dx, y + dy);
 }
 
 /** Handle a key while the map is in use. Returns false if the key is not for the map */

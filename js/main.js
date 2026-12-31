@@ -91,7 +91,10 @@ window.onload = async () => {
   animateDrawnCards(game.deck.hand.length);
 
   initBoardPanning(document.getElementById('board-viewport'));
-  window.addEventListener('resize', renderBoard); // Also when a phone is turned: keep the map centered
+  window.addEventListener('resize', () => { // Also when a phone is turned: keep the map centered
+    renderBoard();
+    setBoardPan(boardPan.x, boardPan.y);
+  });
 
   // Deck click handler
   const deckPile = document.getElementById('deck-pile');
@@ -105,6 +108,7 @@ window.onload = async () => {
       if (game.spendAP(1)) {
         game.deck.draw(1);
         if (keyboardIndex >= 0) keyboardIndex++; // The new card is on the left: keep the same one selected
+        selectUsableCard();
         renderAll();
         animateChanges(before, getCenter(deckPile));
       } else {

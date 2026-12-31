@@ -4,7 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Village Horizons</title>
-  <link rel="stylesheet" href="css/style.css?v=27">
+  <!-- The names of the modules used by the 3D board -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./js/vendor/three/three.module.js",
+        "board3d/models": "./js/board3d/models.js?v=1",
+        "board3d/materials": "./js/board3d/materials.js?v=1",
+        "board3d/scene": "./js/board3d/scene.js?v=1"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=30">
 </head>
 <body>
   <div id="game-container">
@@ -109,6 +120,7 @@
       <h2>⚙️ Menu</h2>
       <div class="setting"><span>Sound</span><div data-setting="sound"></div></div>
       <div class="setting"><span>Animations</span><div data-setting="animations"></div></div>
+      <div class="setting"><span>Board</span><div data-setting="board"></div></div>
       <details open>
         <summary>Controls</summary>
         <dl class="controls-list">
@@ -116,6 +128,7 @@
           <dt>Drag the map, wheel</dt><dd>move, zoom</dd>
           <dt>← → or 1-9</dt><dd>select a card</dd>
           <dt>Space, Enter</dt><dd>use it</dd>
+          <dt>F</dt><dd>draw a card</dd>
           <dt>↑, then arrows, Q E</dt><dd>move on the map</dd>
           <dt>Escape</dt><dd>cancel</dd>
           <dt>Tab</dt><dd>your deck</dd>
@@ -168,6 +181,11 @@
       <div id="event-severity" class="event-severity"></div>
       <h3 id="event-title" class="event-adverse-title"></h3>
       <p id="event-description" class="event-adverse-desc"></p>
+      <p id="event-pay-info"></p>
+      <div id="event-choice">
+        <button type="button" id="event-pay" class="event-continue"></button>
+        <button type="button" id="event-accept" class="event-continue">Continue →</button>
+      </div>
     </div>
     <div id="event-result" hidden>
       <span id="event-message"></span>
@@ -175,18 +193,18 @@
     </div>
   </div>
 
-  <script src="js/settings.js?v=1"></script>
+  <script src="js/settings.js?v=2"></script>
   <script src="js/sound.js?v=1"></script>
   <script src="js/utils.js?v=4"></script>
   <script src="js/dialog.js?v=4"></script>
-  <script src="js/board.js?v=18"></script>
+  <script src="js/board.js?v=19"></script>
   <script src="js/deck.js?v=4"></script>
-  <script src="js/game.js?v=17"></script>
-  <script src="js/events.js?v=9"></script>
-  <script src="js/ui.js?v=30"></script>
-  <script src="js/animations.js?v=14"></script>
+  <script src="js/game.js?v=18"></script>
+  <script src="js/events.js?v=10"></script>
+  <script src="js/ui.js?v=32"></script>
+  <script src="js/animations.js?v=16"></script>
   <script src="js/forecast.js?v=1"></script>
-  <script src="js/map-cursor.js?v=5"></script>
+  <script src="js/map-cursor.js?v=6"></script>
   <script src="js/targeting.js?v=1"></script>
   <script src="js/era-banner.js?v=1"></script>
   <script src="js/hints.js?v=1"></script>
@@ -194,10 +212,11 @@
   <script src="js/touch.js?v=1"></script>
   <script src="js/save.js?v=1"></script>
   <script src="js/deck-view.js?v=2"></script>
-  <script src="js/menu.js?v=1"></script>
-  <script src="js/keyboard.js?v=12"></script>
+  <script src="js/menu.js?v=2"></script>
+  <script src="js/keyboard.js?v=14"></script>
   <script src="js/idle.js?v=5"></script>
-  <script src="js/main.js?v=19"></script>
+  <script src="js/main.js?v=21"></script>
+  <script type="module" src="js/board3d/main.js?v=1"></script>
 
 </body>
 </html>

@@ -104,7 +104,7 @@
       "id": "Expand",
       "name": "Expand",
       "effect": "Claim adjacent tile",
-      "era": 2,
+      "era": 1,
       "copies": 2,
       "ap": 3,
       "gold": 5,

@@ -194,7 +194,7 @@ class Game {
     if (cost.stone) this.stone -= cost.stone;
   }
 
-  /** Only in the first year, so that the game does not start with a hand of unusable cards. Both parts stay shuffled */
+  /** So that the year starts with as many usable cards as possible. Both parts stay shuffled */
   _putUsableCardsOnTop() {
     const { deck } = this.deck;
     const isUsable = deck.map(canUseCard);
@@ -217,17 +217,17 @@ class Game {
     // 2. Populate deck with a fresh copy of owned cards
     this.deck.deck = [...this.player_cards];
 
-    // 3. Shuffle
-    this.deck.shuffle();
-    if (this.year === 1) this._putUsableCardsOnTop();
-
-    // 4. Draw starting hand for free
-    this.deck.draw(HAND_SIZE);
-
-    // 5. Reset AP (apply pending event debuffs)
+    // 3. Reset AP (apply pending event debuffs)
     const apPenalty = this.eventDebuffs?.apPenalty || 0;
     this.ap = Math.max(0, this.citizens - apPenalty);
     this.eventDebuffs = { apPenalty: 0 };
+
+    // 4. Shuffle. Which cards are usable depends on the AP
+    this.deck.shuffle();
+    this._putUsableCardsOnTop();
+
+    // 5. Draw starting hand for free
+    this.deck.draw(HAND_SIZE);
   }
 
   resolveAdverseEvent(cardId) {

@@ -401,6 +401,14 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   stroke-linecap: round;
 }
 
+/* The board drawn by three.js. The one made of HTML is above it: it is invisible, but it receives the clicks */
+#board-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+.is-3d #board-3d { display: block; }
+.is-3d .hex { background: none !important; border-color: transparent; }
+.is-3d .hex::after,
+.is-3d .tile-icon,
+.is-3d #territory { display: none; }
+
 /* Cursor grabs */
 .hex-grid:active {
   cursor: grabbing;
@@ -860,7 +868,17 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   text-align: center;
   box-shadow: 0 0 40px rgba(196, 74, 42, 0.6);
 }
-#event-reveal { width: 320px; padding: 20px; }
+#event-reveal { width: 340px; padding: 20px; pointer-events: auto; }
+#event-reveal[hidden] { display: none; }
+
+/* Pay to avoid the disaster, or accept it */
+#event-pay-info { margin: 14px 0 10px; color: #f0c050; font-size: 0.95em; }
+#event-choice { display: flex; justify-content: center; gap: 12px; }
+#event-choice button { flex: 1; padding: 10px 8px; white-space: nowrap; }
+#event-choice .is-selected { outline: 3px solid #ffffff; outline-offset: 2px; }
+#event-pay { background: #2f7d43; }
+#event-pay:hover { background: #3a9a53; }
+#event-pay:disabled { background: #3a4048; border-color: #6b7280; color: #9aa3ad; cursor: not-allowed; }
 
 .event-card-wrap {
   display: flex;
@@ -1226,7 +1244,8 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   .market-skip { position: static; min-height: 44px; }
   .market-deck { margin-left: 24px; }
 
-  #event-reveal { box-sizing: border-box; width: min(320px, 88vw); padding: 12px; }
+  #event-reveal { box-sizing: border-box; width: min(340px, 92vw); padding: 12px; }
+  #event-pay-info { margin: 8px 0; }
   .event-card-wrap { margin-bottom: 8px; }
   .event-adverse-title { font-size: 1.3em; }
   #event-result { box-sizing: border-box; bottom: 125px; width: max-content; padding: 8px 12px; gap: 12px; font-size: 0.95em; }
@@ -1246,6 +1265,9 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   .market-grid { grid-template-columns: repeat(6, 1fr); }
   .event-card-wrap .card { box-sizing: border-box; flex: none; width: 100px; height: 124px; padding: 5px; font-size: 13px; }
   .event-adverse-title { margin: 2px 0 4px; }
+  #event-reveal { width: min(480px, 92vw); font-size: 0.92em; }
+  .event-card-wrap { margin-bottom: 4px; }
+  #event-pay-info { margin: 4px 0 6px; }
 }
 
 /* Without a keyboard, the deck does not need to look selected */

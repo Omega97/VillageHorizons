@@ -4,7 +4,8 @@
 // When no card can be used, Space draws a card, or ends the turn if that is not possible
 // W A S D work like the arrows, everywhere
 // Space also presses the main button of the dialogs and the events, and skips the animations between turns
-// Tab: show the deck, also in the market      M: menu. See deck-view.js and menu.js
+// F: draw a card      Tab: show the deck, also in the market      M: menu. See deck-view.js and menu.js
+// Disaster: Left / Right choose between Pay and Continue, Space / Enter presses the button
 // Market: the arrows select an item, Space / Enter presses it, Escape goes back or skips
 
 const WASD = { w: 'ArrowUp', a: 'ArrowLeft', s: 'ArrowDown', d: 'ArrowRight' };
@@ -33,6 +34,13 @@ function canDrawCard() {
   return game.ap >= 1 && game.deck.deck.length > 0;
 }
 
+/** Draw a card, or shake the deck if that is not possible */
+function drawWithKeyboard() {
+  const deckPile = document.getElementById('deck-pile');
+  if (canDrawCard()) deckPile.click();
+  else wiggleCard(deckPile);
+}
+
 function useSelection(key) {
   const { hand } = game.deck;
   const position = getSelectedPosition();
@@ -44,8 +52,7 @@ function useSelection(key) {
   } else if (key === ' ' && !hand.some(canUseCard)) {
     (canDrawCard() ? deckPile : endTurnBtn).click();
   } else if (position < 0) {
-    if (canDrawCard()) deckPile.click();
-    else wiggleCard(deckPile);
+    drawWithKeyboard();
   } else {
     const index = hand.length - 1 - position;
     if (canUseCard(hand[index])) {
@@ -120,6 +127,12 @@ window.addEventListener('keydown', (e) => {
     if (e.repeat) return; // Holding the key down must not skip through the turns
   }
 
+  if (isOverlayOpen('event-overlay') && !document.getElementById('event-reveal').hidden) {
+    if (isActionKey) document.querySelector('#event-choice .is-selected').click();
+    else if (key === 'ArrowLeft') selectEventButton(document.getElementById('event-pay'));
+    else if (key === 'ArrowRight') selectEventButton(document.getElementById('event-accept'));
+    return;
+  }
   if (isOverlayOpen('event-overlay') && !document.getElementById('event-result').hidden) {
     if (isActionKey) document.getElementById('event-continue').click();
     return;
@@ -153,6 +166,10 @@ window.addEventListener('keydown', (e) => {
   }
   if (key.toLowerCase() === 'm') {
     showMenu();
+    return;
+  }
+  if (key.toLowerCase() === 'f') {
+    if (!e.repeat) drawWithKeyboard(); // Holding the key down must not draw the whole deck
     return;
   }
   if (handleMapKey(key)) return;

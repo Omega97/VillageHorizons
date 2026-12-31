@@ -146,10 +146,21 @@ async function useCard(index, byKeyboard = false) {
 }
 
 /**
- * After using a card, the keyboard selection moves to the previous one.
+ * After using a card, the keyboard selection moves to the closest card that can be used, or to the previous one if there are none.
  */
 function moveSelectionAfterUse() {
   if (keyboardIndex > 0) keyboardIndex--;
+  selectUsableCard();
+}
+
+/** If the selected card cannot be used, select the closest one that can (if any) */
+function selectUsableCard() {
+  const cards = [...game.deck.hand].reverse(); // The hand is displayed in reverse
+  if (keyboardIndex < 0) return;
+  const usable = cards.map((_, position) => position).filter(position => canUseCard(cards[position]));
+  if (usable.length === 0) return;
+  const distance = position => Math.abs(position - keyboardIndex);
+  keyboardIndex = usable.reduce((best, position) => (distance(position) < distance(best) ? position : best));
 }
 
 /**
@@ -589,11 +600,17 @@ async function showEventPhase() {
     return;
   }
 
-  // 1. Reveal the card
+  // 1. Reveal the card. The player can pay to avoid it
   startUpkeep(); // Blocks the game until the player continues
   revealEventCard(currentEventCard);
-  await upkeepPause(EVENT_REVEAL_DURATION, true);
+  const isPaid = await chooseEventAction();
+  startUpkeep(); // Clicks made before the choice must not skip what comes now
   document.getElementById('event-reveal').hidden = true;
+  if (isPaid) {
+    await upkeepPause(EVENT_PAY_DURATION);
+    endEventPhase();
+    return;
+  }
 
   // 2. The board and the resources change
   const before = takeEventSnapshot();
@@ -605,6 +622,43 @@ async function showEventPhase() {
   const extra = wasBoardHit ? [] : details.filter(detail => !message.includes(detail));
   document.getElementById('event-message').textContent = [message, ...extra].join(' ');
   document.getElementById('event-result').hidden = false;
+}
+
+const EVENT_CHOICE_GUARD = 400; // ms when the buttons do not work yet: the player was still using the market (default = 400)
+
+/** Wait for one of the two buttons of the event: pay, or accept the disaster. Returns whether the player paid */
+function chooseEventAction() {
+  const pay = document.getElementById('event-pay');
+  const accept = document.getElementById('event-accept');
+  const cost = getEventSkipCost();
+  pay.textContent = `Pay ${cost} 💰`;
+  pay.disabled = game.gold < cost;
+  document.getElementById('event-pay-info').textContent = pay.disabled
+    ? `You need ${cost} Gold to avoid it, and you have ${game.gold}.`
+    : `Pay to avoid it: you have ${game.gold} Gold.`;
+  selectEventButton(accept); // So that Space never spends gold by mistake
+
+  const start = performance.now();
+  return new Promise(resolve => {
+    const choose = (isPaid) => {
+      if (performance.now() - start < EVENT_CHOICE_GUARD) return;
+      pay.onclick = accept.onclick = null; // Only once
+      if (isPaid) {
+        const before = takeSnapshot();
+        game.gold -= cost;
+        playSound('gold');
+        animateChanges(before, getCenter(pay));
+      }
+      resolve(isPaid);
+    };
+    pay.onclick = () => choose(true);
+    accept.onclick = () => choose(false);
+  });
+}
+
+function selectEventButton(button) {
+  if (button.disabled) return;
+  for (const el of document.querySelectorAll('#event-choice button')) el.classList.toggle('is-selected', el === button);
 }
 
 function revealEventCard(cardId) {

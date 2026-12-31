@@ -262,7 +262,7 @@ function floatNumber(name, change, label = '') {
 }
 
 // ===== Events =====
-const EVENT_REVEAL_DURATION = 1500; // ms to read the event card (default = 1500)
+const EVENT_PAY_DURATION = 900;     // ms for the gold to be paid (default = 900)
 const EVENT_HIT_DURATION = 1000;    // ms for the tiles that are hit (default = 1000)
 const EVENT_LOSS_DURATION = 1000;   // ms for the resources that are lost (default = 1000)
 const EVENT_ICONS = { Wood: '🔥', Axe: '🔥', House: '🔥', Food: '🥀', Food_2: '🥀', Food_3: '🥀', Granary: '🐀', Bridge: '⛈️', Field: '☀️', Expand: '⚔️' };
@@ -305,6 +305,7 @@ async function animateEvent(before, icon) {
 }
 
 function shakeTile(key, duration) {
+  if (boardPan.is3D) return board3D.shake(key, duration);
   const { hex, icons } = boardView.tiles.get(key);
   const steps = Math.round(duration / 60);
   const translate = Array.from({ length: steps }, (_, i) => `${i % 2 ? 4 : -4}px 0px`);
@@ -313,6 +314,7 @@ function shakeTile(key, duration) {
 
 /** The tile wobbles like jello, together with what is on it */
 function jiggleTile(key) {
+  if (boardPan.is3D) return board3D.jiggle(key);
   const { hex, icons } = boardView.tiles.get(key);
   const wobble = [[1, 1], [1.22, 0.78], [0.86, 1.16], [1.1, 0.9], [0.95, 1.05], [1, 1]];
   const timing = { duration: 550, easing: 'ease-out' };

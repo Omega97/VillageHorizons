@@ -25,10 +25,12 @@ const CAMERA_AX = 0.9;  // (default = 0.9)
 const CAMERA_AY = 0.0;  // (default = 0.0)
 const CAMERA_AZ = 0.2;  // (default = 0.2) try also -0.2
 const CAMERA_ZOOM = 0.64;  // Camera zoom (default = 0.64)
+const CAMERA_FOV = 28;  // Only in 3D: degrees from the bottom to the top of the screen. Higher = stronger perspective (default = 28)
 
 // Board Panning State
 const boardPan = {
   x: 0, y: 0, zoom: 1,
+  is3D: false, // Whether three.js draws the board: see board3d/main.js
   hasMoved: false, // Whether the map moved since the button (or the finger) went down
   sharpenTimer: null
 };
@@ -604,6 +606,43 @@ async function tryPlaceStructure(q, r, direction = null) {
 }
 
 
+// ----- Perspective -----
+// In 3D, what is farther looks smaller. boardPan and the positions of the tiles are "flat": as if there was no perspective.
+// Measured from the middle of the board, a flat point (x, y) is drawn at (x, y) / (1 - tilt * y).
+
+/** Distance of the camera, in pixels */
+function getFocalLength(height) {
+  return height / 2 / Math.tan(CAMERA_FOV * Math.PI / 360);
+}
+
+function getBoardTilt() {
+  if (!boardPan.is3D) return 0;
+  return 1 / Math.tan(Math.PI / 2 - CAMERA_AX) / getFocalLength(document.getElementById('board-viewport').clientHeight || 1);
+}
+
+/** Flat position of a point of the screen */
+function flattenPoint(x, y) {
+  const view = document.getElementById('board-viewport').getBoundingClientRect();
+  const dx = x - view.left - view.width / 2;
+  const dy = y - view.top - view.height / 2 + CAMERA_VERTICAL_OFFSET;
+  const depth = 1 + getBoardTilt() * dy;
+  return { x: dx / depth, y: dy / depth };
+}
+
+/** Move the map so that what is at the first point of the screen goes to the second one */
+function dragBoard(fromX, fromY, toX, toY) {
+  const from = flattenPoint(fromX, fromY);
+  const to = flattenPoint(toX, toY);
+  setBoardPan(boardPan.x + to.x - from.x, boardPan.y + to.y - from.y);
+}
+
+/** Show the board in 3D, or the one made of HTML. In 3D, the latter is invisible but still receives the clicks */
+function setBoard3D(is3D) {
+  boardPan.is3D = is3D;
+  document.getElementById('board-viewport').classList.toggle('is-3d', is3D);
+  setBoardPan(boardPan.x, boardPan.y);
+}
+
 /** Move the map. There is always a tile in the middle of the screen, so the map cannot get lost */
 function setBoardPan(x, y) {
   const { zoom } = boardPan;
@@ -617,7 +656,8 @@ function setBoardPan(x, y) {
 
   boardPan.x = x / excess;
   boardPan.y = y / excess;
-  document.getElementById('board').style.transform = `translate3d(${boardPan.x}px, ${boardPan.y}px, 0) scale(${zoom})`;
+  document.getElementById('board').style.transform =
+    `matrix3d(1, 0, 0, 0, 0, 1, 0, ${-getBoardTilt()}, 0, 0, 1, 0, 0, 0, 0, 1) translate(${boardPan.x}px, ${boardPan.y}px) scale(${zoom})`;
   if (selectedCard) updateTargeting();
 }
 
@@ -627,7 +667,7 @@ function zoomBoard(factor, x, y) {
   const zoom = Math.min(Math.max(boardPan.zoom * factor, ZOOM_MIN), ZOOM_MAX);
   const change = zoom / boardPan.zoom;
   if (change === 1) return;
-  const origin = board.getBoundingClientRect();
+  const point = flattenPoint(x, y);
   boardPan.zoom = zoom;
 
   // While zooming, the browser stretches the picture it already has. Once done, it draws a sharp one
@@ -635,7 +675,7 @@ function zoomBoard(factor, x, y) {
   clearTimeout(boardPan.sharpenTimer);
   boardPan.sharpenTimer = setTimeout(() => { board.style.willChange = ''; }, 200);
 
-  setBoardPan(boardPan.x + (x - origin.left) * (1 - change), boardPan.y + (y - origin.top) * (1 - change));
+  setBoardPan(boardPan.x + (point.x - boardPan.x) * (1 - change), boardPan.y + (point.y - boardPan.y) * (1 - change));
 }
 
 /** Drag the map with the mouse or a finger. Zoom with the wheel or two fingers */
@@ -664,14 +704,15 @@ function initBoardPanning(viewport) {
 
     const other = [...pointers].find(([id]) => id !== e.pointerId)?.[1];
     if (!other) {
-      setBoardPan(boardPan.x + dx, boardPan.y + dy);
+      dragBoard(last.x, last.y, e.clientX, e.clientY);
       return;
     }
     // Two fingers: follow the point in the middle, and zoom by how much they move apart
     const before = Math.hypot(last.x - other.x, last.y - other.y);
     const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
-    setBoardPan(boardPan.x + dx / 2, boardPan.y + dy / 2);
-    if (before > 0 && after > 0) zoomBoard(after / before, (e.clientX + other.x) / 2, (e.clientY + other.y) / 2);
+    const middle = { x: (e.clientX + other.x) / 2, y: (e.clientY + other.y) / 2 };
+    dragBoard(middle.x - dx / 2, middle.y - dy / 2, middle.x, middle.y);
+    if (before > 0 && after > 0) zoomBoard(after / before, middle.x, middle.y);
   });
 
   // Keep hasMoved: the click event comes after this one, and must be ignored after a drag.

@@ -36,9 +36,10 @@ function scatter(random, count, radius, distance) {
 const BUILDINGS = {
   house: { model: 'House', turn: 0.35, scale: 1.4 },
   house_2: { model: 'House_2', turn: 0.35, scale: 1.4 },
+  house_3: { model: 'House_3', turn: 0.35, scale: 1.4 },
   granary: { model: 'Granary', turn: 0, scale: 1.25 }
 };
-const CHIMNEYS = { House: [0.2, 0.78, -0.13], House_2: [0.22, 1.13, -0.13] }; // Where the smoke comes out
+const CHIMNEYS = { House: [0.2, 0.78, -0.13], House_2: [0.22, 1.13, -0.13], House_3: [0.27, 1.42, -0.14] }; // Where the smoke comes out
 
 /** The models on a tile: [{ model, x, y, z, turn, scale }], relative to the center of the tile.
  *  look: { terrain, structure, direction }. facing: angle of the side of the buildings that has the door */

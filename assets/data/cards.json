@@ -134,6 +134,17 @@
       "cost": { "wood": 2, "stone": 1 }
     },
     {
+      "id": "House_3",
+      "name": "House III",
+      "effect": "+2 Gold/turn. Room: 15 👥 6 🍞",
+      "era": 3,
+      "copies": 2,
+      "ap": 1,
+      "gold": 7,
+      "type": "structure",
+      "cost": { "wood": 3, "stone": 2 }
+    },
+    {
       "id": "Food_3",
       "name": "Food III",
       "effect": "+9 Food",

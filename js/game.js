@@ -1,6 +1,6 @@
-const STRUCTURES = ['House', 'House_2', 'Field', 'Granary']; // Cards that build something on a Prairie
+const STRUCTURES = ['House', 'House_2', 'House_3', 'Field', 'Granary']; // Cards that build something on a Prairie
 const STRUCTURE_INCOME = 2; // Food from each Field and Gold from each House, every turn
-const CITIZENS_PER_HOUSE = { House: 5, House_2: 10 }; // Each House raises the population limit (default = 5 and 10)
+const CITIZENS_PER_HOUSE = { House: 5, House_2: 10, House_3: 15 }; // Each House raises the population limit (default = 5, 10 and 15)
 const HOUSES = Object.keys(CITIZENS_PER_HOUSE); // Everything that counts as a House
 const FOOD_PER_HOUSE = 6;     // Each House raises the food limit (default = 6)
 const FOOD_PER_GRANARY = 10;  // Each Granary raises the food limit (default = 10)

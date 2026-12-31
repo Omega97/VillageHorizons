@@ -464,7 +464,8 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 /* Structure Background Overrides (MUST be after ALL terrain rules) */
 .hex.has-field { background-color: #e6c229; } /* Bright yellow */
 .hex.has-house { background-color: #70c080; } /* Prairie green */
-.hex.has-house_2 { background-color: #70c080; }
+.hex.has-house_2,
+.hex.has-house_3 { background-color: #70c080; }
 .hex.has-granary { background-color: #70c080; }
 /* .hex.placed    { border: 2px solid #d4a017; } */
 
@@ -475,6 +476,10 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 
 .house_2-icon {
   background-image: url('../assets/board/house_2.png');
+}
+
+.house_3-icon {
+  background-image: url('../assets/board/house_3.png');
 }
 
 /* Lies on the board: see getBridgeTransform. The picture has empty margins above and below */

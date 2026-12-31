@@ -225,6 +225,51 @@ function createBigHouse() {
   return { matte: merge(matte), glass: merge(glass) };
 }
 
+/** House III: two floors of stone and one of wood, with green tiles and a golden tip */
+function createManor() {
+  const wall = '#f0e4c9', wood = '#5f4029', stones = ['#a5a19c', '#b7b3ad', '#96928e'], tiles = '#3f8a78';
+  const matte = [
+    paint(box(0.96, 0.07, 0.74), '#77736f', { at: [0, 0.035, 0] }),
+    paint(box(0.86, 0.36, 0.62), '#8d8a88', { at: [0, 0.23, 0] }),
+    // A small roof all around, between the first two floors
+    paint(new THREE.CylinderGeometry(0.56, 0.74, 0.09, 4, 1).rotateY(PI / 4), tiles, { at: [0, 0.45, 0], scale: [1, 1, 0.76] }),
+    paint(box(0.76, 0.28, 0.54), '#9a9691', { at: [0, 0.62, 0] }),
+    paint(box(0.9, 0.045, 0.68), wood, { at: [0, 0.78, 0] }),
+    paint(box(0.82, 0.27, 0.6), wall, { at: [0, 0.93, 0] }),
+    paint(createRoof(1.02, 0.4, 0.84), tiles, { at: [0, 1.05, 0] }),
+    paint(box(1.04, 0.035, 0.055), '#2b6154', { at: [0, 1.445, 0] }),
+    paint(box(0.2, 0.26, 0.03), '#a4503a', { at: [0, 0.2, 0.315] }),
+    paint(box(0.32, 0.05, 0.14), stones[1], { at: [0, 0.05, 0.42] })
+  ];
+  for (const x of [-0.27, 0.27]) {
+    matte.push(paint(box(0.12, 0.42, 0.12), '#8d8a88', { at: [x, 1.22, -0.14] }));
+    matte.push(paint(box(0.15, 0.03, 0.15), '#77736f', { at: [x, 1.43, -0.14] }));
+  }
+  const random = createRandom(23);
+  for (let row = 0; row < 4; row++) {
+    for (let i = 0; i < 6; i++) {
+      const color = stones[Math.floor(random() * 3)];
+      const x = -0.35 + i * 0.14 + (row % 2 ? 0.02 : -0.02);
+      const y = 0.115 + row * 0.085;
+      if (abs(x) > 0.13) matte.push(paint(box(0.12, 0.07, 0.02), color, { at: [x, y, 0.31] }));
+      if (i < 5) for (const side of [-0.43, 0.43]) matte.push(paint(box(0.02, 0.07, 0.11), color, { at: [side, y, -0.24 + i * 0.12] }));
+    }
+  }
+  for (const x of [-0.41, -0.14, 0.14, 0.41]) for (const z of [-0.3, 0.3]) matte.push(paint(box(0.045, 0.27, 0.045), '#a4503a', { at: [x, 0.93, z] }));
+  for (const z of [-0.3, 0.3]) matte.push(paint(box(0.86, 0.04, 0.04), wood, { at: [0, 1.05, z] }));
+  const glass = [];
+  const addWindow = (x, y, z) => {
+    matte.push(paint(box(0.15, 0.15, 0.02), wood, { at: [x, y, z] }));
+    glass.push(paint(box(0.11, 0.11, 0.02), '#ffd58a', { at: [x, y, z + 0.009] }));
+  };
+  for (const x of [-0.275, 0, 0.275]) addWindow(x, 0.93, 0.303);
+  for (const x of [-0.25, 0, 0.25]) addWindow(x, 0.63, 0.273);
+  for (const x of [-0.28, 0.28]) addWindow(x, 0.24, 0.32);
+  for (const [x, y] of [[0.415, 0.93], [0.385, 0.63]]) for (const side of [-x, x]) glass.push(paint(box(0.02, 0.12, 0.14), '#ffd58a', { at: [side, y, 0] }));
+  const metal = [-0.5, 0.5].map(x => paint(new THREE.IcosahedronGeometry(0.045, 2), '#ffc24d', { at: [x, 1.49, 0] }));
+  return { matte: merge(matte), glass: merge(glass), metal: merge(metal) };
+}
+
 function createGranary() {
   const matte = [
     paint(cylinder(0.4, 0.44, 0.12, 12), '#8d8a88', { at: [0, 0.06, 0] }),
@@ -275,6 +320,7 @@ export function createModels() {
     mountain2: { matte: createMountain(27) },
     House: createHouse(),
     House_2: createBigHouse(),
+    House_3: createManor(),
     Granary: createGranary(),
     Bridge: createBridge(),
     borderSide: { metal: paint(new THREE.CapsuleGeometry(0.034, 0.93, 3, 8), '#ffc24d', { turn: [0, 0, PI / 2] }) }

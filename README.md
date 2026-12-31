@@ -27,7 +27,7 @@ The board is a *procedurally generated* hexagonal grid, and the user can see it 
 - Oak
 - Mountain
 
-At the bottom of the screen you have: Deck, cards in hand, and a discard pile. Click on the deck to draw (-1AP), and click on the cards (or drag them onto the board) to use them. The panel at the top right shows what the selected card does. If a card can't be used, click on it to read why. With no AP left, clicking on a card ends the turn. The Deck button at the top right (or Tab) shows all the cards you own, also in the market, with the ones already drawn this year shaded: press any key to close the window (or tap, on a phone). Drag the map to move it, and use the mouse wheel to zoom.
+At the bottom of the screen you have: Deck, cards in hand, and a discard pile. Click on the deck to draw (-1AP), and click on the cards (or drag them onto the board) to use them. The panel at the top right shows what the selected card does. If a card can't be used, click on it to read why. The turn ends by itself when there is nothing useful left to do: no card can be used, and you can't draw, or you would have no AP left to use the new card. The Deck button at the top right (or Tab) shows all the cards you own, also in the market, with the ones already drawn this year shaded: press any key to close the window (or tap, on a phone). Drag the map to move it, and use the mouse wheel to zoom.
 
 The board is drawn in 3D with [three.js](https://threejs.org): waves that mirror the land and the sky, shadows, moving clouds, sunbeams in the mist, trees in the wind, smoke from the chimneys. The quality adapts to the device. If it is still too slow, or if the browser cannot do 3D, the game shows the flat board, which can also be chosen in the menu.
 
@@ -57,6 +57,7 @@ The map works with the keyboard too: use a card that needs a tile, move to a sui
 | Stone | I | 2 | - | +1 Stone | 1 | 2 |
 | Food | I | 2 | - | +3 Food | 1 | 2 |
 | Food II | II | 2 | - | +6 Food | 1 | 4 |
+| House III | III | 2 | place a House III | -3 Wood, -2 Stone | 1 | 7 |
 | Food III | III | 2 | - | +9 Food | 1 | 6 |
 
 
@@ -101,7 +102,7 @@ At the beginning of the turn, the player draws 4 cards. The cards that can be us
 ## Structures 🏠
 
 - House: +2 Gold each turn, and room for 5 Citizens (the population limit) and 6 Food (the food limit)
-- House II: like a House, but with room for 10 Citizens. It counts as a House for the events
+- House II and House III: like a House, but with room for 10 and 15 Citizens. They count as Houses for the events
 - Field: +2 Food per turn, but all the Fields together never give more Food than the number of Citizens
 - Bridge: goes on a tile of water, between your land and more land on the opposite side. The tile becomes yours, and Expand can go on from there. If it can go in more than one direction, choose one of its ends too. Other islands can only be claimed after a Bridge reaches them, and water only if it is next to land
 - Granary: +1 Food per turn for each Field next to it, and room for 10 Food

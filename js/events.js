@@ -171,4 +171,4 @@ const ADVERSE_EFFECTS = {
 
 // The better versions of a card have the same disaster
 ADVERSE_EFFECTS.Food_2 = ADVERSE_EFFECTS.Food_3 = ADVERSE_EFFECTS.Food;
-ADVERSE_EFFECTS.House_2 = ADVERSE_EFFECTS.House;
+ADVERSE_EFFECTS.House_2 = ADVERSE_EFFECTS.House_3 = ADVERSE_EFFECTS.House;

@@ -265,9 +265,9 @@ function floatNumber(name, change, label = '') {
 const EVENT_PAY_DURATION = 900;     // ms for the gold to be paid (default = 900)
 const EVENT_HIT_DURATION = 1000;    // ms for the tiles that are hit (default = 1000)
 const EVENT_LOSS_DURATION = 1000;   // ms for the resources that are lost (default = 1000)
-const EVENT_ICONS = { Wood: '🔥', Axe: '🔥', House: '🔥', House_2: '🔥', Food: '🥀', Food_2: '🥀', Food_3: '🥀', Granary: '🐀', Bridge: '⛈️', Field: '☀️', Expand: '⚔️' };
+const EVENT_ICONS = { Wood: '🔥', Axe: '🔥', House: '🔥', House_2: '🔥', House_3: '🔥', Food: '🥀', Food_2: '🥀', Food_3: '🥀', Granary: '🐀', Bridge: '⛈️', Field: '☀️', Expand: '⚔️' };
 
-const BLESSING_ICONS = { Wood: '🌳', Axe: '🌳', House: '🏠', House_2: '🏠', Field: '🌾', Bridge: '🌉', Expand: '🧭' };
+const BLESSING_ICONS = { Wood: '🌳', Axe: '🌳', House: '🏠', House_2: '🏠', House_3: '🏠', Field: '🌾', Bridge: '🌉', Expand: '🧭' };
 
 function takeEventSnapshot() {
   const tiles = new Map();

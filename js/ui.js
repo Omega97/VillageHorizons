@@ -243,12 +243,14 @@ function renderAll() {
   if (selectedCard && !canUseCard(selectedCard.name)) selectedCard = null;
   renderBoard();
   renderHand();
+  checkAutoEnd();
 }
 
 // What each tile does. A structure takes the place of its terrain
 const TILE_DESCRIPTIONS = {
   House: `+${STRUCTURE_INCOME} Gold per turn. Room for ${CITIZENS_PER_HOUSE.House} Citizens and ${FOOD_PER_HOUSE} Food.`,
   House_2: `+${STRUCTURE_INCOME} Gold per turn. Room for ${CITIZENS_PER_HOUSE.House_2} Citizens and ${FOOD_PER_HOUSE} Food.`,
+  House_3: `+${STRUCTURE_INCOME} Gold per turn. Room for ${CITIZENS_PER_HOUSE.House_3} Citizens and ${FOOD_PER_HOUSE} Food.`,
   Field: `+${STRUCTURE_INCOME} Food per turn. All the Fields together give at most 1 Food per Citizen.`,
   Granary: `+${GRANARY_INCOME} Food per turn for each Field next to it. Room for ${FOOD_PER_GRANARY} Food.`,
   Bridge: 'It joins two pieces of land: Expand can go on from here.',

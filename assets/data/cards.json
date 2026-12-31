@@ -1,5 +1,5 @@
 {
-  "eraYears": [1, 6, 11],
+  "eraPopulations": [0, 20, 40, 60],
   "cards": [
     {
       "id": "Food",
@@ -79,17 +79,6 @@
       "cost": { "food": 2 }
     },
     {
-      "id": "Expand",
-      "name": "Expand",
-      "effect": "Claim adjacent tile",
-      "era": 1,
-      "copies": 2,
-      "ap": 3,
-      "gold": 5,
-      "type": "action",
-      "cost": {}
-    },
-    {
       "id": "Food_2",
       "name": "Food II",
       "effect": "+6 Food",
@@ -112,6 +101,28 @@
       "cost": {}
     },
     {
+      "id": "Expand",
+      "name": "Expand",
+      "effect": "Claim adjacent tile",
+      "era": 1,
+      "copies": 2,
+      "ap": 3,
+      "gold": 5,
+      "type": "action",
+      "cost": {}
+    },
+    {
+      "id": "House_2",
+      "name": "House II",
+      "effect": "+2 Gold/turn. Room: 10 👥 6 🍞",
+      "era": 2,
+      "copies": 2,
+      "ap": 1,
+      "gold": 5,
+      "type": "structure",
+      "cost": { "wood": 2, "stone": 1 }
+    },
+    {
       "id": "Granary",
       "name": "Granary",
       "effect": "+1 Food/turn per Field next to it",
@@ -121,17 +132,6 @@
       "gold": 5,
       "type": "structure",
       "cost": { "wood": 2, "stone": 1 }
-    },
-    {
-      "id": "Bridge",
-      "name": "Bridge",
-      "effect": "Cross 1 tile of water",
-      "era": 2,
-      "copies": 1,
-      "ap": 2,
-      "gold": 5,
-      "type": "action",
-      "cost": { "wood": 3 }
     },
     {
       "id": "Food_3",
@@ -154,6 +154,17 @@
       "gold": 10,
       "type": "action",
       "cost": {}
+    },
+    {
+      "id": "Bridge",
+      "name": "Bridge",
+      "effect": "Cross 1 tile of water",
+      "era": 4,
+      "copies": 1,
+      "ap": 2,
+      "gold": 5,
+      "type": "action",
+      "cost": { "wood": 3 }
     }
   ],
   "startingDeck": [
@@ -161,10 +172,9 @@
     "Gold",
     "Wood",
     "Stone",
-    "Expand",
     "Field",
     "House",
     "Citizen"
   ],
-  "handSize": 5
+  "handSize": 4
 }

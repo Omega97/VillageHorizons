@@ -4,7 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Village Horizons</title>
-  <link rel="stylesheet" href="css/style.css?v=20">
+  <!-- The names of the modules used by the 3D board -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./js/vendor/three/three.module.js",
+        "board3d/models": "./js/board3d/models.js?v=2",
+        "board3d/lighting": "./js/board3d/lighting.js?v=1",
+        "board3d/materials": "./js/board3d/materials.js?v=2",
+        "board3d/scene": "./js/board3d/scene.js?v=4"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=35">
 </head>
 <body>
   <div id="game-container">
@@ -12,20 +24,32 @@
     <!-- Tile info -->
     <div id="tile-info">Choose a card or a tile</div>
 
+    <!-- Shows all the cards of the player -->
+    <button type="button" id="btn-show-deck" title="Show your deck (Tab)" aria-label="Show your deck">🎴<span class="label"> Deck</span></button>
+
+    <button type="button" id="btn-menu" title="Menu (M)" aria-label="Menu">⚙️</button>
+
     <!-- Top bar -->
     <div id="top-bar">
       <div>📅 <span class="label">Year: </span><span id="year">1</span></div>
-      <div>👥 <span class="label">Citizens: </span><span id="citizens">5</span>/<span id="population-limit">5</span></div>
+      <div>👥 <span class="label">Citizens: </span><span id="citizens">5</span>/<span id="population-limit">5</span> <small id="citizens-forecast" class="forecast"></small></div>
       <div>⚡ <span class="label">AP: </span><span id="ap">5</span></div>
-      <div>🍞 <span class="label">Food: </span><span id="food">0</span>/<span id="food-limit">6</span></div>
-      <div>💰 <span class="label">Gold: </span><span id="gold">10</span></div>
+      <div>🍞 <span class="label">Food: </span><span id="food">0</span>/<span id="food-limit">6</span> <small id="food-forecast" class="forecast"></small></div>
+      <div>💰 <span class="label">Gold: </span><span id="gold">10</span> <small id="gold-forecast" class="forecast" title="Change at the end of the turn"></small></div>
       <div>🪵 <span class="label">Wood: </span><span id="wood">5</span></div>
       <div>🪨 <span class="label">Stone: </span><span id="stone">5</span></div>
+      <!-- Just below the bar -->
+      <div id="year-info">
+        <span title="Chance of a disaster at the end of this year">⛈️ <span class="label">Disaster: </span><span id="event-risk"></span></span>
+        <span title="Chance of a positive event at the end of this year. The first event of a game is always positive">🍀 <span class="label">Good event: </span><span id="blessing-chance"></span></span>
+        <span id="era-progress" title="Citizens needed for the next era, with new cards in the market"></span>
+      </div>
     </div>
 
     <!-- Board -->
     <div id="board-viewport" style="flex:1; overflow:hidden; position:relative;">
       <div id="board" class="hex-grid"></div>
+      <div id="tilt-shift"></div>
     </div>
 
     <!-- Bottom UI -->
@@ -49,6 +73,27 @@
     </div>
   </div>
 
+  <!-- From the selected card to the tile -->
+  <svg id="target-arrow" hidden><path></path></svg>
+
+  <!-- ====================== FIRST STEPS ====================== -->
+  <div id="hint" role="status" hidden>
+    <span id="hint-text"></span>
+    <div class="hint-actions">
+      <button type="button" id="hint-skip">Skip hints</button>
+      <button type="button" id="hint-next">Got it</button>
+    </div>
+  </div>
+
+  <!-- ====================== NEW ERA ====================== -->
+  <div id="era-banner" hidden>
+    <div id="era-banner-box">
+      <h2 id="era-banner-title"></h2>
+      <p>New cards in the market:</p>
+      <div id="era-banner-cards"></div>
+    </div>
+  </div>
+
   <!-- ====================== IN-GAME DIALOG ====================== -->
   <div id="dialog-overlay" class="dialog-overlay" hidden>
     <div id="dialog-box" class="dialog-box">
@@ -63,21 +108,73 @@
   <!-- Blocks the game during the end of the turn -->
   <div id="upkeep-overlay" hidden></div>
 
+  <!-- ====================== DECK WINDOW ====================== -->
+  <div id="deck-overlay" class="window-overlay" hidden>
+    <div id="deck-window" class="window">
+      <h2>🎴 Your deck — <span id="deck-window-count"></span></h2>
+      <p class="market-subtitle"><span id="deck-window-pile"></span><span id="deck-window-hint"></span></p>
+      <div id="deck-window-grid"></div>
+    </div>
+  </div>
+
+  <!-- ====================== MENU ====================== -->
+  <div id="menu-overlay" class="window-overlay" hidden>
+    <div id="menu-window" class="window" role="dialog" aria-label="Menu">
+      <h2>⚙️ Menu</h2>
+      <div class="setting"><span>Sound</span><div data-setting="sound"></div></div>
+      <div class="setting"><span>Animations</span><div data-setting="animations"></div></div>
+      <div class="setting"><span>Board</span><div data-setting="board"></div></div>
+      <div class="setting"><span>Tilt-shift</span><div data-setting="tiltShift"></div></div>
+      <details open>
+        <summary>Controls</summary>
+        <dl class="controls-list">
+          <dt>Click a card, or drag it</dt><dd>use it, then choose a tile if it needs one</dd>
+          <dt>Drag the map, wheel</dt><dd>move, zoom</dd>
+          <dt>← → or 1-9</dt><dd>select a card</dd>
+          <dt>Space, Enter</dt><dd>use it</dd>
+          <dt>F</dt><dd>draw a card</dd>
+          <dt>↑, then arrows, Q E</dt><dd>move on the map</dd>
+          <dt>Escape</dt><dd>cancel</dd>
+          <dt>Tab</dt><dd>your deck</dd>
+          <dt>M</dt><dd>menu</dd>
+          <dt>H</dt><dd>skip the hints of the first game</dd>
+        </dl>
+      </details>
+      <div class="window-actions">
+        <button type="button" id="menu-new-game" class="window-button is-danger">New Game</button>
+        <button type="button" id="menu-close" class="window-button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== GAME OVER ====================== -->
+  <div id="game-over-overlay" class="window-overlay" hidden>
+    <div id="game-over-window" class="window" role="dialog" aria-label="Game over">
+      <h2>🏚️ Game over</h2>
+      <p>All your villagers have starved.</p>
+      <dl id="game-over-stats"></dl>
+      <p id="game-over-best"></p>
+      <button type="button" id="game-over-new" class="window-button">New Game</button>
+    </div>
+  </div>
+
   <!-- ====================== MARKET OVERLAY ====================== -->
   <div id="market-overlay">
     <div id="market-modal">
       <h2>🌍 MARKET PHASE — Year <span id="market-year"></span></h2>
+      <div id="market-era" class="market-era"></div>
       <p id="market-subtitle" class="market-subtitle">Buy 1 card or sell 1 card from your deck — one action only.</p>
       <div id="market-main">
         <div id="market-grid" class="market-grid"></div>
       </div>
       <div id="market-sell-panel" class="market-sell-panel" hidden>
         <h3>Sell a card from your deck</h3>
-        <p class="market-sell-hint">Choose a card to sell it for Gold.</p>
+        <p class="market-sell-hint">Choose a card to sell it for Gold. That copy leaves the game for good.</p>
         <div id="market-sell-grid" class="market-sell-grid"></div>
         <button type="button" id="market-sell-cancel" class="market-sell-cancel">← Back</button>
       </div>
       <button type="button" id="market-skip" class="market-skip">Skip market phase →</button>
+      <button type="button" id="market-deck" class="market-skip market-deck">🎴 Your deck</button>
     </div>
   </div>
 
@@ -85,9 +182,14 @@
   <div id="event-overlay">
     <div id="event-reveal">
       <div id="event-card-wrap" class="event-card-wrap"></div>
-      <div id="event-severity" class="event-severity"></div>
+      <div id="event-kind" class="event-kind"></div>
       <h3 id="event-title" class="event-adverse-title"></h3>
       <p id="event-description" class="event-adverse-desc"></p>
+      <p id="event-pay-info"></p>
+      <div id="event-choice">
+        <button type="button" id="event-pay" class="event-continue"></button>
+        <button type="button" id="event-accept" class="event-continue">Continue →</button>
+      </div>
     </div>
     <div id="event-result" hidden>
       <span id="event-message"></span>
@@ -95,19 +197,31 @@
     </div>
   </div>
 
+  <script src="js/settings.js?v=3"></script>
+  <script src="js/sound.js?v=2"></script>
   <script src="js/utils.js?v=4"></script>
   <script src="js/dialog.js?v=4"></script>
-  <script src="js/board.js?v=16"></script>
+  <script src="js/board.js?v=21"></script>
   <script src="js/deck.js?v=4"></script>
-  <script src="js/game.js?v=11"></script>
-  <script src="js/events.js?v=4"></script>
-  <script src="js/ui.js?v=21"></script>
-  <script src="js/animations.js?v=8"></script>
-  <script src="js/map-cursor.js?v=4"></script>
-  <script src="js/drag.js?v=7"></script>
-  <script src="js/keyboard.js?v=7"></script>
-  <script src="js/idle.js?v=2"></script>
-  <script src="js/main.js?v=12"></script>
+  <script src="js/game.js?v=22"></script>
+  <script src="js/events.js?v=13"></script>
+  <script src="js/blessings.js?v=3"></script>
+  <script src="js/ui.js?v=36"></script>
+  <script src="js/animations.js?v=18"></script>
+  <script src="js/forecast.js?v=3"></script>
+  <script src="js/map-cursor.js?v=7"></script>
+  <script src="js/targeting.js?v=2"></script>
+  <script src="js/era-banner.js?v=1"></script>
+  <script src="js/hints.js?v=1"></script>
+  <script src="js/drag.js?v=10"></script>
+  <script src="js/touch.js?v=1"></script>
+  <script src="js/save.js?v=2"></script>
+  <script src="js/deck-view.js?v=2"></script>
+  <script src="js/menu.js?v=3"></script>
+  <script src="js/keyboard.js?v=14"></script>
+  <script src="js/idle.js?v=5"></script>
+  <script src="js/main.js?v=22"></script>
+  <script type="module" src="js/board3d/main.js?v=5"></script>
 
 </body>
 </html>

@@ -2,8 +2,8 @@
 // ====================== GLOBAL GAME DATA ======================
 let CARD_TEMPLATES = {};
 let STARTING_DECK = [];
-let HAND_SIZE = 5;
-let ERA_YEARS = [1]; // First year of each era
+let HAND_SIZE = 4;
+let ERA_POPULATIONS = [0]; // Citizens needed to reach each era
 
 // Load cards and configuration from JSON
 async function loadCards() {
@@ -32,8 +32,8 @@ async function loadCards() {
     });
 
     STARTING_DECK = data.startingDeck || [];
-    HAND_SIZE = data.handSize || 5;
-    ERA_YEARS = data.eraYears;
+    HAND_SIZE = data.handSize || 4;
+    ERA_POPULATIONS = data.eraPopulations;
 
     console.log(`✅ Cards loaded: ${Object.keys(CARD_TEMPLATES).length} cards`);
     return true;
@@ -45,7 +45,7 @@ async function loadCards() {
 }
 
 // ====================== TEXTURES ======================
-const BOARD_TEXTURES = ['forest', 'oak', 'mountain', 'house', 'wheat_field', 'granary', 'bridge_vertical'];
+const BOARD_TEXTURES = ['forest', 'oak', 'mountain', 'house', 'house_2', 'wheat_field', 'granary', 'bridge_vertical'];
 const loadedTextures = []; // Keeps the images in memory, so they never have to be downloaded again
 
 async function loadTexture(url, attempts = 3) {
@@ -79,13 +79,22 @@ window.onload = async () => {
 
   preloadTextures(); // Runs in the background: the game starts right away
 
-  game = new Game();
-  keyboardIndex = FIRST_POSITION;
+  game = loadGame();
+  if (!game) {
+    game = new Game();
+    game._prepareTurn();
+    saveGame();
+  }
+  startHints();
+  keyboardIndex = getFirstPosition();
   renderAll();
   animateDrawnCards(game.deck.hand.length);
 
   initBoardPanning(document.getElementById('board-viewport'));
-  window.addEventListener('resize', renderBoard); // Also when a phone is turned: keep the map centered
+  window.addEventListener('resize', () => { // Also when a phone is turned: keep the map centered
+    renderBoard();
+    setBoardPan(boardPan.x, boardPan.y);
+  });
 
   // Deck click handler
   const deckPile = document.getElementById('deck-pile');
@@ -99,6 +108,7 @@ window.onload = async () => {
       if (game.spendAP(1)) {
         game.deck.draw(1);
         if (keyboardIndex >= 0) keyboardIndex++; // The new card is on the left: keep the same one selected
+        selectUsableCard();
         renderAll();
         animateChanges(before, getCenter(deckPile));
       } else {
@@ -111,6 +121,8 @@ window.onload = async () => {
   const endTurnBtn = document.getElementById('btn-end-turn');
   if (endTurnBtn) {
     endTurnBtn.onclick = async () => {
+      if (!await confirmEndTurn()) return;
+      completeHint('end');
       deselectCard();
       if (await game.endTurn()) {
         renderAll();

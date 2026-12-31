@@ -12,6 +12,29 @@ const RESOURCE_ICONS = { citizens: '👥', ap: '⚡', food: '🍞', gold: '💰'
 // Resources that are still flying to the top bar, not shown in the numbers yet
 const incomingResources = { citizens: 0, ap: 0, food: 0, gold: 0, wood: 0, stone: 0 };
 
+// How long everything takes, depending on the setting: 1 = normal, 0 = nothing moves
+const SPEEDS = { normal: 1, fast: 0.4, off: 0 };
+const STILL_DURATION = 900; // ms for a number or an icon that does not move, so that it can be read (default = 900)
+
+function getMotionSpeed() {
+  return SPEEDS[getSetting('animations')];
+}
+
+/** Like element.animate(), but at the speed chosen by the player. Everything that moves must use this */
+function animateElement(el, frames, timing) {
+  const { duration, delay = 0, ...others } = typeof timing === 'number' ? { duration: timing } : timing;
+  const speed = getMotionSpeed();
+  return el.animate(frames, { duration: duration * speed, delay: delay * speed, ...others });
+}
+
+/** For a number or an icon that appears for a moment: without motion, it just stays there long enough to be read */
+function showForAMoment(el, frames, duration, stillTransform) {
+  const animation = getMotionSpeed() === 0
+    ? el.animate({ transform: [stillTransform, stillTransform] }, { duration: STILL_DURATION, fill: 'both' })
+    : animateElement(el, frames, { duration, fill: 'both' });
+  animation.onfinish = () => el.remove();
+}
+
 function getCenter(el) {
   const rect = el.getBoundingClientRect();
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
@@ -24,17 +47,28 @@ function renderResources() {
   }
   document.getElementById('population-limit').textContent = game.getPopulationLimit();
   document.getElementById('food-limit').textContent = game.getFoodLimit();
+  renderForecast();
 }
 
 /** Remember the state before a card is used. See animateChanges */
 function takeSnapshot() {
-  const snapshot = { deck: game.deck.deck.length };
+  const snapshot = { deck: game.deck.deck.length, era: game.era };
   for (const name of Object.keys(RESOURCE_ICONS)) snapshot[name] = game[name];
   return snapshot;
 }
 
-/** Animate everything that changed since the snapshot: resources to and from a point, and drawn cards */
-function animateChanges(before, point) {
+/**
+ * Animate everything that changed since the snapshot: resources to and from a point, and drawn cards.
+ * sound: 'play' or 'build' when a card was used
+ */
+function animateChanges(before, point, sound = null) {
+  if (sound) {
+    playSound(sound);
+    completeHint('play');
+    if (sound === 'build') completeHint('build');
+  }
+  if (game.gold > before.gold) playSound('gold');
+  if (game.era > before.era) showEraBanner();
   for (const name of Object.keys(RESOURCE_ICONS)) {
     const change = game[name] - before[name];
     if (change !== 0) flyResource(name, change, point);
@@ -60,18 +94,22 @@ function flyResource(name, change, point) {
     flyIcon(RESOURCE_ICONS[name], point, bar, delay, () => {
       incomingResources[name] -= amount;
       renderResources();
-      counter.animate({ transform: ['scale(1)', 'scale(1.25)', 'scale(1)'] }, 200);
+      animateElement(counter, { transform: ['scale(1)', 'scale(1.25)', 'scale(1)'] }, 200);
     });
   }
 }
 
 function flyIcon(icon, from, to, delay, onArrival = () => {}) {
+  if (getMotionSpeed() === 0) {
+    onArrival();
+    return;
+  }
   const el = document.createElement('div');
   el.className = 'flying-icon';
   el.textContent = icon;
   document.body.appendChild(el);
   const at = ({ x, y }, scale) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`;
-  const animation = el.animate(
+  const animation = animateElement(el,
     [
       { transform: at(from, 0.6), opacity: 0 },
       { transform: at(from, 1.3), opacity: 1, offset: 0.2 },
@@ -88,6 +126,7 @@ function flyIcon(icon, from, to, delay, onArrival = () => {}) {
 /** The last drawn cards are the leftmost ones: make them fly from the deck, one after the other */
 function animateDrawnCards(count) {
   const cards = [...document.getElementById('hand').children].slice(0, Math.max(0, count)).reverse();
+  cards.forEach((_, i) => playSound('draw', i * DRAW_DURATION * getMotionSpeed() / 1000));
   animateFromDeck(cards.map((el, i) => ({ el, time: -i * DRAW_DURATION })));
 }
 
@@ -97,14 +136,14 @@ function animateFromDeck(flights) {
   const targets = flights.map(({ el }) => getCenter(el)); // Measure everything before animating
   flights.forEach(({ el, time }, i) => {
     const delay = Math.max(0, -time);
-    el.drawAnimation = el.animate(
+    el.drawAnimation = animateElement(el,
       [
         { transform: `translate(${deck.x - targets[i].x}px, ${deck.y - targets[i].y}px) scale(0.8)`, visibility: 'hidden' },
         { transform: 'none', visibility: 'visible' }
       ],
       { duration: DRAW_DURATION, delay, easing: 'ease-out', fill: 'backwards' }
     );
-    if (time > 0) el.drawAnimation.currentTime = time;
+    if (time > 0) el.drawAnimation.currentTime = time * getMotionSpeed();
   });
 }
 
@@ -115,7 +154,7 @@ function getHandFlights(handEl) {
     const isFlying = animation && animation.playState === 'running';
     return {
       name: el.dataset.card,
-      time: isFlying ? (animation.currentTime || 0) - animation.effect.getTiming().delay : null
+      time: isFlying ? ((animation.currentTime || 0) - animation.effect.getTiming().delay) / getMotionSpeed() : null
     };
   });
 }
@@ -154,10 +193,12 @@ function endUpkeep() {
   document.getElementById('upkeep-overlay').hidden = true;
 }
 
-function upkeepPause(duration) {
+/** Without motion the pauses stay: they are the time to read the numbers. isReading: a text, never faster */
+function upkeepPause(duration, isReading = false) {
   if (isUpkeepSkipped) return Promise.resolve();
+  const speed = isReading ? 1 : getMotionSpeed() || 1;
   return new Promise(resolve => {
-    const timer = setTimeout(resolve, duration);
+    const timer = setTimeout(resolve, duration * speed);
     skipUpkeep = () => {
       isUpkeepSkipped = true;
       clearTimeout(timer);
@@ -168,14 +209,14 @@ function upkeepPause(duration) {
 
 /** Every structure sends what it produced to the top bar */
 function animateHarvest(board) {
-  const total = { food: 0, gold: 0 };
+  const total = game.getHarvest();
   for (const key of board.structures.keys()) {
     const { resource, amount } = game.getIncome(key);
     if (amount === 0) continue;
     flyResource(resource, amount, getCenter(boardView.tiles.get(key).hex));
-    total[resource] += amount;
   }
   renderResources();
+  if (total.gold > 0) playSound('gold');
   for (const name of Object.keys(total)) if (total[name] > 0) floatNumber(name, total[name]);
 }
 
@@ -209,22 +250,24 @@ function floatNumber(name, change, label = '') {
   el.textContent = `${change > 0 ? '+' : ''}${change}${label}`;
   document.body.appendChild(el);
   const at = dy => `translate(${x}px, ${y + dy}px) translate(-50%, -50%)`;
-  el.animate(
+  showForAMoment(el,
     [
       { transform: `${at(20)} scale(0.5)`, opacity: 0 },
       { transform: `${at(42)} scale(1.2)`, opacity: 1, offset: 0.2 },
       { transform: `${at(42)} scale(1)`, opacity: 1, offset: 0.8 },
       { transform: `${at(42)} scale(1)`, opacity: 0 }
     ],
-    { duration: 1200, fill: 'both' }
-  ).onfinish = () => el.remove();
+    1200, at(42)
+  );
 }
 
 // ===== Events =====
-const EVENT_REVEAL_DURATION = 1500; // ms to read the event card (default = 1500)
+const EVENT_PAY_DURATION = 900;     // ms for the gold to be paid (default = 900)
 const EVENT_HIT_DURATION = 1000;    // ms for the tiles that are hit (default = 1000)
 const EVENT_LOSS_DURATION = 1000;   // ms for the resources that are lost (default = 1000)
-const EVENT_ICONS = { Wood: '🔥', Axe: '🔥', House: '🔥', Food: '🥀', Food_2: '🥀', Food_3: '🥀', Granary: '🐀', Field: '☀️', Expand: '⚔️' };
+const EVENT_ICONS = { Wood: '🔥', Axe: '🔥', House: '🔥', House_2: '🔥', Food: '🥀', Food_2: '🥀', Food_3: '🥀', Granary: '🐀', Bridge: '⛈️', Field: '☀️', Expand: '⚔️' };
+
+const BLESSING_ICONS = { Wood: '🌳', Axe: '🌳', House: '🏠', House_2: '🏠', Field: '🌾', Bridge: '🌉', Expand: '🧭' };
 
 function takeEventSnapshot() {
   const tiles = new Map();
@@ -235,7 +278,8 @@ function takeEventSnapshot() {
 }
 
 /** Show everything that an event changed: first the tiles, then the resources. Returns whether tiles were hit */
-async function animateEvent(before, icon) {
+async function animateEvent(before, icon, isPositive = false) {
+  if (isPositive) return animateBlessing(before, icon);
   const { board } = game;
   const hits = [...before.tiles.keys()].filter(key => {
     const tile = board.tiles.get(key);
@@ -263,21 +307,55 @@ async function animateEvent(before, icon) {
   return hits.length > 0;
 }
 
+/** Like animateEvent, but the tiles change right away and glow, and the resources arrive */
+async function animateBlessing(before, icon) {
+  const { board } = game;
+  const gifts = board.getOwnedTiles((tile, key) => before.tiles.get(key) !== `${tile.type} ${board.structures.get(key)}`).map(({ q, r }) => `${q},${r}`);
+  if (gifts.length > 0) {
+    gifts.forEach(keepTileInView);
+    renderBoard();
+    playSound('build');
+    const hexes = gifts.map(key => boardView.tiles.get(key).hex);
+    gifts.forEach(jiggleTile);
+    hexes.forEach(hex => {
+      hex.classList.add('event-gift');
+      popIcon(icon, getCenter(hex));
+    });
+    await upkeepPause(EVENT_HIT_DURATION);
+    hexes.forEach(hex => hex.classList.remove('event-gift'));
+  }
+
+  const center = getCenter(document.getElementById('board-viewport'));
+  const gains = Object.keys(RESOURCE_ICONS).map(name => [name, game[name] - before.resources[name]]).filter(([, gained]) => gained > 0);
+  for (const [name, gained] of gains) {
+    flyResource(name, gained, center);
+    floatNumber(name, gained);
+  }
+  const extraAP = before.apPenalty - game.eventDebuffs.apPenalty; // At the start of the next turn
+  floatNumber('ap', extraAP);
+  if (game.gold > before.resources.gold) playSound('gold');
+  renderResources();
+  if (gains.length > 0 || extraAP > 0) await upkeepPause(EVENT_LOSS_DURATION);
+  return gifts.length > 0;
+}
+
 function shakeTile(key, duration) {
+  if (boardPan.is3D) return board3D.shake(key, duration);
   const { hex, icons } = boardView.tiles.get(key);
   const steps = Math.round(duration / 60);
   const translate = Array.from({ length: steps }, (_, i) => `${i % 2 ? 4 : -4}px 0px`);
-  for (const el of [hex, ...icons]) el.animate({ translate: ['0px 0px', ...translate, '0px 0px'] }, duration);
+  for (const el of [hex, ...icons]) animateElement(el, { translate: ['0px 0px', ...translate, '0px 0px'] }, duration);
 }
 
 /** The tile wobbles like jello, together with what is on it */
 function jiggleTile(key) {
+  if (boardPan.is3D) return board3D.jiggle(key);
   const { hex, icons } = boardView.tiles.get(key);
   const wobble = [[1, 1], [1.22, 0.78], [0.86, 1.16], [1.1, 0.9], [0.95, 1.05], [1, 1]];
   const timing = { duration: 550, easing: 'ease-out' };
-  hex.animate({ scale: wobble.map(([x, y]) => `${x} ${y}`) }, timing);
+  animateElement(hex, { scale: wobble.map(([x, y]) => `${x} ${y}`) }, timing);
   for (const icon of icons) {
-    icon.animate({ transform: wobble.map(([x, y]) => `translate(-50%, -50%) scale(${x}, ${y}) ${icon.dataset.shape}`) }, timing);
+    animateElement(icon, { transform: wobble.map(([x, y]) => `translate(-50%, -50%) scale(${x}, ${y}) ${icon.dataset.shape}`) }, timing);
   }
 }
 
@@ -288,13 +366,13 @@ function popIcon(icon, { x, y }) {
   el.textContent = icon;
   document.body.appendChild(el);
   const at = (dy, scale) => `translate(${x}px, ${y + dy}px) translate(-50%, -50%) scale(${scale})`;
-  el.animate(
+  showForAMoment(el,
     [
       { transform: at(0, 0.3), opacity: 0 },
       { transform: at(-8, 1.7), opacity: 1, offset: 0.25 },
       { transform: at(-8, 1.5), opacity: 1, offset: 0.8 },
       { transform: at(-30, 1.2), opacity: 0 }
     ],
-    { duration: EVENT_HIT_DURATION, fill: 'both' }
-  ).onfinish = () => el.remove();
+    EVENT_HIT_DURATION, at(-8, 1.5)
+  );
 }

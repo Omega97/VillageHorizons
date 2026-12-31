@@ -20,11 +20,30 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   background:#1a2a3a;
   padding:10px;
   display:flex;
-  gap:20px;
+  gap:14px;
   font-size:1.1em;
   position: relative; /* Required for z-index to work */
   z-index: 100;  /* Forces it above the hex grid */
   flex-shrink: 0;  /* Prevents it from squishing on small screens */
+}
+
+/* What will happen at the end of the turn */
+.forecast { color: #9fb3c4; }
+#top-bar .starving, #top-bar .starving .forecast { color: #ff6b5e; font-weight: bold; }
+#top-bar .spoiling, #top-bar .spoiling .forecast { color: #ffb347; font-weight: bold; }
+
+/* Disasters and eras: below the bar, over the map */
+#year-info {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 4px 12px 6px 10px;
+  background: #1a2a3a;
+  border-radius: 0 0 10px 0;
+  font-size: 0.85em;
 }
 
 
@@ -74,9 +93,9 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   .card.selected:hover { transform: translateY(-20px) scale(1.1); }
 }
 
-/* Cannot be used now: 10% dimmer */
+/* Cannot be used now: dimmer. A click says why */
 .card.unusable {
-  filter: brightness(0.9);
+  filter: brightness(0.72);
   cursor: not-allowed;
 }
 .card.unusable:hover,
@@ -300,19 +319,22 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   background-color: #4a8050; /* Lighter, more vibrant green (tree drawn by .oak-icon) */
 }
 
+/* Top right, from left to right: deck, menu, info. The info always has the same width, so that the buttons never move */
+#game-container { --info-w: 200px; }
+
 /* Tile info */
 #tile-info {
   position: absolute;
   top: 0px;  /* Sits below the #top-bar  */
   right: 20px;
+  box-sizing: border-box;
+  width: var(--info-w);
   background: #1a2a3a;  /* Matches top-bar color  */
   border: 2px solid #d4a017; /* Matches card/button borders  */
   padding: 10px;
   border-radius: 8px;
   color: #f0c050;  /* Matches end-turn button text  */
   z-index: 110;  /* Higher than top-bar (100)  */
-  min-width: 120px;
-  max-width: 200px;
   pointer-events: none;  /* Clicks pass through to the map  */
   font-size: 0.9em;
 }
@@ -382,6 +404,34 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   stroke-linecap: round;
 }
 
+/* Tilt-shift (menu): the board is sharp only in a band in the middle, like the photo of a small model.
+   Two layers, so that the blur grows little by little. Off while choosing a tile, to see all of them well */
+#tilt-shift { display: none; }
+.tilt-shift #tilt-shift { display: block; position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+#tilt-shift::before,
+#tilt-shift::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+  transition: opacity 0.25s;
+}
+#tilt-shift::before { --blur: 2px; --mask: linear-gradient(#000 22%, transparent 36%, transparent 54%, #000 68%); }
+#tilt-shift::after { --blur: 5px; --mask: linear-gradient(#000 4%, transparent 26%, transparent 64%, #000 90%); }
+.is-choosing-tile #tilt-shift::before,
+.is-choosing-tile #tilt-shift::after { opacity: 0; }
+
+/* The board drawn by three.js. The one made of HTML is above it: it is invisible, but it receives the clicks */
+#board-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+.is-3d #board-3d { display: block; }
+.is-3d .hex { background: none !important; border-color: transparent; }
+.is-3d .hex::after,
+.is-3d .tile-icon,
+.is-3d #territory { display: none; }
+
 /* Cursor grabs */
 .hex-grid:active {
   cursor: grabbing;
@@ -414,12 +464,17 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 /* Structure Background Overrides (MUST be after ALL terrain rules) */
 .hex.has-field { background-color: #e6c229; } /* Bright yellow */
 .hex.has-house { background-color: #70c080; } /* Prairie green */
+.hex.has-house_2 { background-color: #70c080; }
 .hex.has-granary { background-color: #70c080; }
 /* .hex.placed    { border: 2px solid #d4a017; } */
 
 
 .house-icon {
   background-image: url('../assets/board/house.png');
+}
+
+.house_2-icon {
+  background-image: url('../assets/board/house_2.png');
 }
 
 /* Lies on the board: see getBridgeTransform. The picture has empty margins above and below */
@@ -507,6 +562,43 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   font-size: 2.3em;
   text-shadow: 3px 3px 6px rgba(0,0,0,0.6);
   color: #ffdd99;
+}
+
+/* Eras: green, blue, purple, orange */
+.era-1 { --era: #4f8f4f; }
+.era-2 { --era: #2f78c4; }
+.era-3 { --era: #8a4fc0; }
+.era-4 { --era: #c0622a; }
+
+.market-era { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px; }
+.era-step {
+  padding: 3px 12px;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.3);
+  font-weight: bold;
+  opacity: 0.6;
+}
+.era-step.is-current {
+  background: var(--era);
+  border-color: #ffffff;
+  font-size: 1.3em;
+  opacity: 1;
+}
+
+/* Era of a card for sale, in its corner */
+.era-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  min-width: 14px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--era);
+  font-size: 12px;
+  font-weight: bold;
+  z-index: 2;
+  pointer-events: none;
 }
 
 .market-subtitle {
@@ -641,6 +733,7 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.market-deck { left: auto; right: 22px; }
 
 .market-skip:hover {
   opacity: 1;
@@ -803,7 +896,27 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   text-align: center;
   box-shadow: 0 0 40px rgba(196, 74, 42, 0.6);
 }
-#event-reveal { width: 320px; padding: 20px; }
+#event-reveal { width: 340px; padding: 20px; pointer-events: auto; }
+#event-reveal[hidden] { display: none; }
+
+/* Positive events */
+.is-positive #event-reveal,
+.is-positive #event-result { border-color: #4caf6a; box-shadow: 0 0 40px rgba(76, 175, 106, 0.6); }
+.is-positive .event-card-wrap .card { border-color: #4caf6a; }
+.is-positive .event-kind { color: #a9e6b8; }
+.is-positive .event-adverse-title { color: #7be08f; }
+.is-positive .event-continue { background: #2f7d43; }
+.is-positive .event-continue:hover { background: #3a9a53; }
+.is-positive #event-choice { margin-top: 16px; }
+
+/* Pay to avoid the disaster, or accept it */
+#event-pay-info { margin: 14px 0 10px; color: #f0c050; font-size: 0.95em; }
+#event-choice { display: flex; justify-content: center; gap: 12px; }
+#event-choice button { flex: 1; padding: 10px 8px; white-space: nowrap; }
+#event-choice .is-selected { outline: 3px solid #ffffff; outline-offset: 2px; }
+#event-pay { background: #2f7d43; }
+#event-pay:hover { background: #3a9a53; }
+#event-pay:disabled { background: #3a4048; border-color: #6b7280; color: #9aa3ad; cursor: not-allowed; }
 
 .event-card-wrap {
   display: flex;
@@ -812,7 +925,7 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 }
 .event-card-wrap .card { transform: rotate(-2deg); border-color: #c44a2a; }
 
-.event-severity {
+.event-kind {
   font-size: 0.9em;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -861,9 +974,198 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   animation: event-flash 0.2s ease-in-out infinite alternate;
 }
 
+/* Tile that a positive event gives or improves */
+.hex.event-gift::after { content: ''; position: absolute; inset: -1px; background: rgba(255, 220, 90, 0.55); }
+
+/* ====================== DECK WINDOW ====================== */
+#btn-show-deck, #btn-menu {
+  position: absolute;
+  top: 0;
+  right: calc(var(--info-w) + 75px);
+  box-sizing: border-box;
+  width: 84px;
+  height: 43px;
+  padding: 0;
+  background: #1a2a3a;
+  border: 2px solid #d4a017;
+  border-radius: 8px;
+  color: #f0c050;
+  font: bold 0.95em 'Segoe UI', sans-serif;
+  cursor: pointer;
+  z-index: 110;
+}
+#btn-menu { right: calc(var(--info-w) + 26px); width: 43px; font-size: 1.15em; }
+@media (hover: hover) {
+  #btn-show-deck:hover, #btn-menu:hover { background: #2c4258; }
+}
+
+/* Windows over the whole game: deck, menu, game over */
+.window-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.7);
+  z-index: 1100; /* Above the market */
+}
+.window-overlay[hidden] { display: none; }
+.window {
+  box-sizing: border-box;
+  width: 92%;
+  max-width: 900px;
+  max-height: 88vh;
+  max-height: 88dvh;
+  padding: 20px 25px 25px;
+  overflow-y: auto;
+  background: #1a2a3a;
+  border: 4px solid #d4a017;
+  border-radius: 20px;
+  text-align: center;
+}
+.window h2 { margin: 0 0 6px; color: #f0c050; }
+.window-button {
+  min-width: 70px;
+  min-height: 40px;
+  padding: 6px 14px;
+  background: #2c4258;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  color: #ffffff;
+  font: bold 1em 'Segoe UI', sans-serif;
+  cursor: pointer;
+}
+.window-button:hover { filter: brightness(1.2); }
+.window-button:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+.window-button[aria-pressed="true"] { background: #d4a017; color: #1a2a3a; }
+.window-button.is-danger { background: #b33a3a; }
+
+#menu-window { max-width: 480px; }
+.setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 14px 0; font-weight: bold; }
+.setting > div { display: flex; gap: 6px; }
+#menu-window summary { margin: 14px 0 8px; color: #f0c050; font-weight: bold; text-align: left; }
+.controls-list { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 0; font-size: 0.92em; text-align: left; }
+.controls-list dt { font-weight: bold; }
+.controls-list dd { margin: 0; color: #b8c6d2; }
+.window-actions { display: flex; justify-content: space-between; margin-top: 18px; }
+
+#game-over-window { max-width: 400px; }
+#game-over-stats { display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; margin: 18px 10px; font-size: 1.1em; text-align: left; }
+#game-over-stats dd { margin: 0; color: #f0c050; font-weight: bold; text-align: right; }
+
+/* Cards already drawn this year */
+#deck-window .is-drawn { opacity: 0.4; }
+
+/* Animations: off */
+.no-motion *, .no-motion *::before, .no-motion *::after { transition: none !important; animation: none !important; }
+.no-motion .hex.event-hit::after { background: rgba(255, 40, 20, 0.6); }
+
+#deck-window-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+#deck-window .market-deck-card, #deck-window .card { cursor: default; }
+#deck-window .card, #deck-window .market-deck-card:hover .card { transform: none; }
+
+/* Not enough room next to the resources: below them */
+@media (max-width: 1339px) {
+  #btn-show-deck, #btn-menu, #tile-info { top: 50px; }
+}
+
+/* ====================== CHOOSING A TILE ====================== */
+#target-arrow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
+#target-arrow[hidden] { display: none; }
+#target-arrow path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
+  filter: drop-shadow(0 1px 2px #000000);
+}
+#target-arrow.is-valid path { stroke: #f0c050; opacity: 1; }
+
+.tile-preview { pointer-events: none; }
+.tile-icon.tile-preview { opacity: 0.6; }
+.tile-gain {
+  position: absolute;
+  transform: translate(-50%, -58px);
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #1a2a3a;
+  color: #9fe870;
+  font-weight: bold;
+  white-space: nowrap;
+  z-index: 920;
+}
+
+/* ====================== NEW ERA ====================== */
+#era-banner {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 14vh;
+  z-index: 1050;
+}
+#era-banner[hidden] { display: none; }
+#era-banner-box {
+  box-sizing: border-box;
+  max-width: 92%;
+  padding: 14px 28px 20px;
+  background: #1a2a3a;
+  border: 4px solid var(--era);
+  border-radius: 20px;
+  box-shadow: 0 0 60px 10px var(--era);
+  text-align: center;
+}
+#era-banner-box h2 { margin: 0; font-size: 2em; color: #ffdd99; }
+#era-banner-box p { margin: 4px 0 12px; }
+#era-banner-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+#era-banner-cards .market-deck-card { cursor: default; }
+#era-banner-cards .card { transform: none !important; }
+
+/* ====================== FIRST STEPS ====================== */
+#hint {
+  position: fixed;
+  box-sizing: border-box;
+  width: min(330px, calc(100vw - 16px));
+  padding: 12px 14px 10px;
+  background: #ffdd99;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+  color: #1a2a3a;
+  line-height: 1.35;
+  pointer-events: none; /* Only its buttons can be clicked */
+  z-index: 1040;
+}
+#hint[hidden], .dragging-card #hint { display: none; }
+#hint::after { /* Points at the element */
+  content: '';
+  position: absolute;
+  left: var(--arrow);
+  top: -10px;
+  margin-left: -10px;
+  border: 10px solid transparent;
+  border-top-width: 0;
+  border-bottom-color: #ffdd99;
+}
+#hint.is-above::after { top: auto; bottom: -10px; border-top: 10px solid #ffdd99; border-bottom-width: 0; }
+.hint-actions { display: flex; justify-content: space-between; margin-top: 8px; }
+.hint-actions button {
+  min-height: 34px;
+  padding: 4px 12px;
+  background: #1a2a3a;
+  border: none;
+  border-radius: 8px;
+  color: #ffffff;
+  font: bold 0.9em 'Segoe UI', sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.hint-actions #hint-skip { background: none; color: #5a4a2a; text-decoration: underline; }
+
 /* ====================== INFO PANEL: CARDS ====================== */
-.card-problem, .card-hint { display: block; margin-top: 6px; }
-.card-problem { color: #ff9a8a; }
+.card-hint { display: block; margin-top: 6px; }
 .card-hint { color: #9fe870; }
 
 .market-effect { display: none; }
@@ -884,14 +1186,38 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
     white-space: nowrap;
   }
   #top-bar .label { display: none; }
+  #top-bar > div { line-height: 1.05; text-align: center; }
+  #top-bar > #year-info { line-height: 1.3; text-align: left; }
+  .forecast { display: block; font-size: 0.75em; }
+  #year-info { flex-direction: column; padding: 3px 9px 5px max(8px, env(safe-area-inset-left)); font-size: 12px; }
 
   #tile-info {
     top: calc(var(--bar-h) + 6px);
     right: max(8px, env(safe-area-inset-right));
-    max-width: 170px;
     padding: 6px 9px;
     font-size: 12px;
   }
+
+  #btn-show-deck, #btn-menu {
+    top: calc(var(--bar-h) + 6px);
+    right: calc(max(8px, env(safe-area-inset-right)) + var(--info-w) + 6px);
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+  }
+  #btn-menu { top: calc(var(--bar-h) + 56px); } /* No room for a row: under the deck */
+  #game-container { --info-w: 145px; }
+  #btn-show-deck .label { display: none; }
+  .window { padding: 12px 10px; }
+  .window h2 { font-size: 1.25em; }
+  .setting { margin: 8px 0; }
+  .setting .window-button { min-width: 60px; padding: 6px 10px; }
+  #era-banner { padding-top: calc(var(--bar-h) + 20px); }
+  #era-banner-box { padding: 8px 14px 12px; }
+  #era-banner-box h2 { font-size: 1.4em; }
+  #hint { font-size: 14px; }
+  .hint-actions button { min-height: 44px; }
+  #deck-window-grid { gap: 10px 6px; }
 
   /* Hand: when the cards do not fit, each one covers the right side of the previous one */
   #hand { --hand-space: calc(100vw - 190px); padding: 4px 0 calc(6px + env(safe-area-inset-bottom)); }
@@ -936,6 +1262,9 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   #market-modal { width: 94%; max-height: 94vh; max-height: 94dvh; box-sizing: border-box; padding: 12px 10px 0; border-width: 4px; }
   #market-modal h2 { margin: 0 0 4px; font-size: 1.25em; }
   .market-subtitle, .market-sell-hint { margin: 0 0 10px; font-size: 0.85em; }
+  .market-era { margin-bottom: 6px; font-size: 0.8em; gap: 5px; }
+  .era-step { padding: 2px 9px; }
+  .era-badge { right: 4px; bottom: 4px; font-size: 10px; }
   .market-grid { gap: 12px 6px; align-items: start; }
   .market-card-slot, .market-deck-card { gap: 4px; }
   .market-deck-card { width: 88px; }
@@ -954,8 +1283,10 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   .market-sell-slot .sell-icon { font-size: 1.6em; margin-bottom: 2px; }
   .market-sell-grid { max-height: none; overflow: visible; margin-bottom: 10px; }
   .market-skip { position: static; min-height: 44px; }
+  .market-deck { margin-left: 24px; }
 
-  #event-reveal { box-sizing: border-box; width: min(320px, 88vw); padding: 12px; }
+  #event-reveal { box-sizing: border-box; width: min(340px, 92vw); padding: 12px; }
+  #event-pay-info { margin: 8px 0; }
   .event-card-wrap { margin-bottom: 8px; }
   .event-adverse-title { font-size: 1.3em; }
   #event-result { box-sizing: border-box; bottom: 125px; width: max-content; padding: 8px 12px; gap: 12px; font-size: 0.95em; }
@@ -975,9 +1306,21 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   .market-grid { grid-template-columns: repeat(6, 1fr); }
   .event-card-wrap .card { box-sizing: border-box; flex: none; width: 100px; height: 124px; padding: 5px; font-size: 13px; }
   .event-adverse-title { margin: 2px 0 4px; }
+  #event-reveal { width: min(480px, 92vw); font-size: 0.92em; }
+  .event-card-wrap { margin-bottom: 4px; }
+  #event-pay-info { margin: 4px 0 6px; }
 }
 
 /* Without a keyboard, the deck does not need to look selected */
 @media (hover: none) {
   .deck-pile.selected { border-color: #d4a017; box-shadow: none; }
+}
+
+/* Phone held sideways: the whole menu fits, without scrolling */
+@media (max-height: 420px) {
+  #menu-window { max-width: 640px; padding-top: 8px; padding-bottom: 8px; }
+  #menu-window h2 { margin: 0; font-size: 1.2em; }
+  #menu-window .setting { margin: 5px 0; }
+  #menu-window summary { margin: 8px 0 4px; }
+  #menu-window .window-actions { margin-top: 8px; }
 }

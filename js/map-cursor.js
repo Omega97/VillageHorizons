@@ -13,8 +13,10 @@ const MAP_STEPS = {
 const MAP_MARGIN = { top: 40, bottom: 220, side: 90 }; // Pixels between the cursor and the edges of the map
 
 function updateMapCursor() {
+  document.getElementById('board-viewport').classList.toggle('is-choosing-tile', selectedCard !== null || mapCursor !== null); // No tilt-shift
   document.querySelectorAll('.map-cursor').forEach(el => el.classList.remove('map-cursor'));
   if (mapCursor) boardView.tiles.get(`${mapCursor.q},${mapCursor.r}`).hex.classList.add('map-cursor');
+  updateTargeting();
 }
 
 function closeMapCursor() {
@@ -65,7 +67,7 @@ function keepTileInView(key) {
   const top = view.top + MAP_MARGIN.top, bottom = view.bottom - MAP_MARGIN.bottom;
   const dx = Math.max(0, left - x) + Math.min(0, right - x);
   const dy = Math.max(0, top - y) + Math.min(0, bottom - y);
-  if (dx !== 0 || dy !== 0) setBoardPan(boardPan.x + dx, boardPan.y + dy);
+  if (dx !== 0 || dy !== 0) dragBoard(x, y, x + dx, y + dy);
 }
 
 /** Handle a key while the map is in use. Returns false if the key is not for the map */

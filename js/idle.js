@@ -16,18 +16,18 @@ function restartIdleTimer() {
 
 function remindPlayer() {
   idleTimer = setTimeout(remindPlayer, IDLE_REPEAT);
-  const isBusy = ['dialog-overlay', 'upkeep-overlay', 'market-overlay', 'event-overlay'].some(isOverlayOpen);
-  if (!game || isBusy || selectedCard || mapCursor || cardDrag) return;
+  const isBusy = ['dialog-overlay', 'upkeep-overlay', 'market-overlay', 'event-overlay', 'deck-overlay', 'menu-overlay', 'game-over-overlay', 'era-banner'].some(isOverlayOpen);
+  if (!game || getMotionSpeed() === 0 || isBusy || selectedCard || mapCursor || cardDrag) return;
 
   const cards = [...document.querySelectorAll('#hand .card:not(.unusable)')];
   if (cards.length > 0) {
-    idleAnimations = cards.map((el, i) => el.animate(
+    idleAnimations = cards.map((el, i) => animateElement(el,
       { translate: ['0px 0px', '0px -16px', '0px 0px', '0px -6px', '0px 0px'] },
       { duration: 600, delay: i * 150, easing: 'ease-in-out' }
     ));
   } else {
     const el = document.getElementById(canDrawCard() ? 'deck-pile' : 'btn-end-turn');
-    idleAnimations = [el.animate({ scale: ['1', '1.15', '1', '1.15', '1'] }, { duration: 1000, easing: 'ease-in-out' })];
+    idleAnimations = [animateElement(el, { scale: ['1', '1.15', '1', '1.15', '1'] }, { duration: 1000, easing: 'ease-in-out' })];
   }
 }
 

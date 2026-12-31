@@ -66,6 +66,7 @@ function setHoveredHex(hex, isValid) {
   if (cardDrag.hoveredHex) cardDrag.hoveredHex.classList.remove('drop-valid', 'drop-invalid');
   if (hex) hex.classList.add(isValid ? 'drop-valid' : 'drop-invalid');
   cardDrag.hoveredHex = hex;
+  updateTargeting();
 }
 
 function cleanUpCardDrag() {
@@ -129,7 +130,7 @@ window.addEventListener('pointerup', async (e) => {
     if (!selectedCard?.bridgeKey) deselectCard(); // In case it could not be played. A bridge can need a second tile
   } else if (await game.playCard(name)) {
     renderAll();
-    animateChanges(before, { x: e.clientX, y: e.clientY });
+    animateChanges(before, { x: e.clientX, y: e.clientY }, 'play');
   }
 });
 

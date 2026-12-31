@@ -1,6 +1,7 @@
-const STRUCTURES = ['House', 'Field', 'Granary']; // Cards that build something on a Prairie
+const STRUCTURES = ['House', 'House_2', 'Field', 'Granary']; // Cards that build something on a Prairie
 const STRUCTURE_INCOME = 2; // Food from each Field and Gold from each House, every turn
-const CITIZENS_PER_HOUSE = 5; // Each House raises the population limit (default = 5)
+const CITIZENS_PER_HOUSE = { House: 5, House_2: 10 }; // Each House raises the population limit (default = 5 and 10)
+const HOUSES = Object.keys(CITIZENS_PER_HOUSE); // Everything that counts as a House
 const FOOD_PER_HOUSE = 6;     // Each House raises the food limit (default = 6)
 const FOOD_PER_GRANARY = 10;  // Each Granary raises the food limit (default = 10)
 const GRANARY_INCOME = 1;     // Food from a Granary for each Field next to it, every turn (default = 1)
@@ -13,6 +14,9 @@ class Game {
     // Initial values for resources
     this.year = 1;
     this.citizens = 5;
+    this.era = 1;           // Highest era reached: 1, 2, 3 or 4
+    this.maxCitizens = this.citizens; // Highest population so far, for the final result
+    this.lastMarketEra = 1; // Era of the last market, to announce the new ones
     this.ap = this.citizens;
     this.food = 0;
     this.gold = 0;
@@ -24,28 +28,43 @@ class Game {
 
     // Use data loaded from JSON
     this.player_cards = [...STARTING_DECK];
-    this.eventDebuffs = { apPenalty: 0 };
+    this.sold_cards = []; // Sold copies: they never come back to the market
+    this.events = 0; // Events so far: the first one is always positive
+    this.skips = 0;  // Disasters avoided by paying: each one makes the next more expensive
+    this.eventDebuffs = { apPenalty: 0 }; // For the next turn. Below 0: more AP
+    // Turn 1 is prepared by main.js: it needs the global game, to know which cards can be used
+  }
 
-    // Manual initialization for Turn 1
-    this._prepareTurn();
+  /** Called when the citizens grow. Go to the next era when there are enough. An era is never lost, even if citizens die later */
+  updateEra() {
+    const reached = ERA_POPULATIONS.filter(population => this.citizens >= population).length;
+    this.era = Math.max(this.era, reached);
+    this.maxCitizens = Math.max(this.maxCitizens, this.citizens);
   }
 
   /** Maximum number of citizens. If Houses are lost, the citizens in excess stay, but no new ones can come */
   getPopulationLimit() {
-    return CITIZENS_PER_HOUSE * this.board.getStructuresOfType('House').length;
+    return this.board.getStructuresOfType(...HOUSES).reduce((sum, { type }) => sum + CITIZENS_PER_HOUSE[type], 0);
   }
 
   /** Maximum amount of food. At the end of the turn, after the citizens eat, the excess spoils */
   getFoodLimit() {
-    return FOOD_PER_HOUSE * this.board.getStructuresOfType('House').length
+    return FOOD_PER_HOUSE * this.board.getStructuresOfType(...HOUSES).length
       + FOOD_PER_GRANARY * this.board.getStructuresOfType('Granary').length;
+  }
+
+  /** All the Fields together never give more Food than the citizens. The oldest Fields come first, so the last ones may give less, or nothing */
+  getFieldIncome(key) {
+    const fields = [...this.board.structures.keys()].filter(k => this.board.structures.get(k) === 'Field');
+    const foodBefore = STRUCTURE_INCOME * fields.indexOf(key);
+    return Math.min(STRUCTURE_INCOME, Math.max(0, this.citizens - foodBefore));
   }
 
   /** What the structure on a tile ("q,r") produces every turn: { resource, amount } */
   getIncome(key) {
     const type = this.board.structures.get(key);
-    if (type === 'House') return { resource: 'gold', amount: STRUCTURE_INCOME };
-    if (type === 'Field') return { resource: 'food', amount: STRUCTURE_INCOME };
+    if (HOUSES.includes(type)) return { resource: 'gold', amount: STRUCTURE_INCOME };
+    if (type === 'Field') return { resource: 'food', amount: this.getFieldIncome(key) };
     if (type === 'Granary') {
       const fields = getHexNeighbors(...key.split(',').map(Number)).filter(k => this.board.structures.get(k) === 'Field');
       return { resource: 'food', amount: GRANARY_INCOME * fields.length };
@@ -135,7 +154,10 @@ class Game {
     if (cardName === 'Gold') this.gold += 2;
     if (cardName === 'Wood') this.wood += 1;
     if (cardName === 'Stone') this.stone += 1;
-    if (cardName === 'Citizen') this.citizens++;
+    if (cardName === 'Citizen') {
+      this.citizens++;
+      this.updateEra();
+    }
 
     // Draw cards
     if (cardName === 'Draw_3' && this.deck.deck.length > 0) this.deck.draw(3);
@@ -182,6 +204,13 @@ class Game {
     if (cost.stone) this.stone -= cost.stone;
   }
 
+  /** So that the year starts with as many usable cards as possible. Both parts stay shuffled */
+  _putUsableCardsOnTop() {
+    const { deck } = this.deck;
+    const isUsable = deck.map(canUseCard);
+    this.deck.deck = [...deck.filter((_, i) => !isUsable[i]), ...deck.filter((_, i) => isUsable[i])]; // Cards are drawn from the end
+  }
+
   /**
    * Centralized turn preparation:
    * - Scratches hand
@@ -198,46 +227,67 @@ class Game {
     // 2. Populate deck with a fresh copy of owned cards
     this.deck.deck = [...this.player_cards];
 
-    // 3. Shuffle
-    this.deck.shuffle();
-
-    // 4. Draw starting hand for free
-    this.deck.draw(HAND_SIZE);
-
-    // 5. Reset AP (apply pending event debuffs)
+    // 3. Reset AP (apply pending event debuffs)
     const apPenalty = this.eventDebuffs?.apPenalty || 0;
     this.ap = Math.max(0, this.citizens - apPenalty);
     this.eventDebuffs = { apPenalty: 0 };
+
+    // 4. Shuffle. Which cards are usable depends on the AP
+    this.deck.shuffle();
+    this._putUsableCardsOnTop();
+
+    // 5. Draw starting hand for free
+    this.deck.draw(HAND_SIZE);
   }
 
-  resolveAdverseEvent(cardId) {
-    const severity = getEventSeverity(this.year);
-    return resolveAdverseEffect(this, cardId, severity);
+  /** What all the structures produce at the end of the turn */
+  getHarvest() {
+    const harvest = { food: 0, gold: 0 };
+    for (const key of this.board.structures.keys()) {
+      const { resource, amount } = this.getIncome(key);
+      harvest[resource] += amount;
+    }
+    return harvest;
+  }
+
+  /** How much the harvest would grow with a new building on a free tile: also the other buildings can produce more */
+  getBuildGain(type, key) {
+    const before = this.getHarvest();
+    this.board.structures.set(key, type);
+    const after = this.getHarvest();
+    this.board.structures.delete(key);
+    return { food: after.food - before.food, gold: after.gold - before.gold };
+  }
+
+  /** What happens at the end of this turn, without changing anything. Used by endTurn() and by the forecast */
+  getUpkeep() {
+    const harvest = this.getHarvest();
+    const available = this.food + harvest.food;
+    const eaten = Math.min(available, this.citizens);
+    const starved = this.citizens - eaten; // One villager starves for each missing unit of Food
+    const spoiled = Math.max(0, available - eaten - this.getFoodLimit());
+    return { harvest, eaten, starved, spoiled, food: available - eaten - spoiled, gold: this.gold + harvest.gold };
   }
 
   // ===== UPKEEP + MARKET PHASE =====
   async endTurn() {
+    const { harvest, eaten, starved: starvedCount, spoiled } = this.getUpkeep();
 
     // 1. Passive income from structures (HARVEST FIRST)
-    for (const key of this.board.structures.keys()) {
-      const { resource, amount } = this.getIncome(key);
-      this[resource] += amount;
-    }
+    this.food += harvest.food;
+    this.gold += harvest.gold;
 
     startUpkeep();
     animateHarvest(this.board);
     await upkeepPause(HARVEST_DURATION);
 
-    // 2. Food consumption & starvation: one villager starves for each missing unit of Food
-    const eaten = Math.min(this.food, this.citizens);
-    const starvedCount = this.citizens - eaten;
+    // 2. Food consumption & starvation
     this.food -= eaten;
     this.citizens -= starvedCount;
     animateMeal(eaten, starvedCount);
     await upkeepPause(MEAL_DURATION);
 
     // 3. The food that does not fit in the Houses and Granaries spoils
-    const spoiled = Math.max(0, this.food - this.getFoodLimit());
     if (spoiled > 0) {
       this.food -= spoiled;
       animateSpoiledFood(spoiled);
@@ -246,8 +296,7 @@ class Game {
     endUpkeep();
 
     if (this.citizens === 0) {
-      await showAlert("🏚️ Game Over! All your villagers have starved.");
-      location.reload();
+      showGameOver();
       return false;
     }
     if (starvedCount > 0) {

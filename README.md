@@ -29,7 +29,7 @@ The board is a *procedurally generated* hexagonal grid, and the user can see it 
 
 At the bottom of the screen you have: Deck, cards in hand, and a discard pile. Click on the deck to draw (-1AP), and click on the cards (or drag them onto the board) to use them. The panel at the top right shows what the selected card does. If a card can't be used, click on it to read why. With no AP left, clicking on a card ends the turn. The Deck button at the top right (or Tab) shows all the cards you own, also in the market, with the ones already drawn this year shaded: press any key to close the window (or tap, on a phone). Drag the map to move it, and use the mouse wheel to zoom.
 
-The board is drawn in 3D with [three.js](https://threejs.org): waves that mirror the land and the sky, shadows, moving clouds, trees in the wind, smoke from the chimneys. The quality adapts to the device. If it is still too slow, or if the browser cannot do 3D, the game shows the flat board, which can also be chosen in the menu.
+The board is drawn in 3D with [three.js](https://threejs.org): waves that mirror the land and the sky, shadows, moving clouds, sunbeams in the mist, trees in the wind, smoke from the chimneys. The quality adapts to the device. If it is still too slow, or if the browser cannot do 3D, the game shows the flat board, which can also be chosen in the menu.
 
 The top bar also shows what comes next: in brackets, the change of Food and Gold at the end of the turn (red if someone will starve, orange if Food will spoil), then the chance of a disaster and of a good event this year, and the Citizens needed for the next era. End Turn asks for a confirmation only if someone will starve and you can still do something.
 
@@ -115,7 +115,7 @@ The player starts with 7 tiles; one House and 6 surrounding tiles, two with a Fi
 There is nothing to install or build: `run-game.bat` starts a local server and opens the game.
 
 - `js/board.js`: the rules of the map, and the flat board made of HTML. With the 3D board on, it is invisible but still receives the clicks.
-- `js/board3d/`: the 3D board. `main.js` is the camera and the drawing loop, `scene.js` puts the objects on the tiles, `models.js` makes their shapes, `materials.js` has the colors, the water and the sky. It reads the flat board and never changes the game.
+- `js/board3d/`: the 3D board. `main.js` is the camera and the drawing loop, `scene.js` puts the objects on the tiles, `models.js` makes their shapes, `materials.js` has the colors, the water and the sky, `lighting.js` makes the sunbeams and the mist. It reads the flat board and never changes the game.
 - `js/vendor/three/`: three.js r188 (MIT license), so that the game also works without Internet.
 
 ---

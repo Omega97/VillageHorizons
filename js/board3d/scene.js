@@ -2,13 +2,13 @@
 // Turns the tiles of the board into 3D objects. Tile (q, r) is centered on (1.5 q, y, √3 (r + q / 2)).
 import * as THREE from 'three';
 import { createTile, createModels, createRandom } from 'board3d/models';
-import { createMaterials, createGhost, createSmoke, createWater } from 'board3d/materials';
+import { WATER_LEVEL, createMaterials, createGhost, createSmoke, createWater } from 'board3d/materials';
 
 const { PI, max, min, hypot } = Math;
 const SQRT3 = Math.sqrt(3);
 
 export const LAND_HEIGHT = 0.3;
-export const WATER_HEIGHT = 0.17;
+export const WATER_HEIGHT = WATER_LEVEL;
 const BEACH_HEIGHT = 0.23;
 export const EFFECTS_LAYER = 2; // What the water does not reflect
 
@@ -275,6 +275,15 @@ export class World {
     this.smoke.geometry = new THREE.BufferGeometry().setFromPoints(points);
     this.smoke.geometry.setAttribute('puff', new THREE.Float32BufferAttribute(points.map((_, i) => i / PUFFS + Math.floor(i / PUFFS) * 0.37), 1));
     this.smoke.visible = points.length > 0;
+  }
+
+  /** Prepare the materials of the previews now: otherwise the game stops for a moment the first time that they are used */
+  prepareGhosts(renderer, camera, scene) {
+    const items = Object.keys(this.models).map(model => ({ model, matrix: new THREE.Matrix4() }));
+    const meshes = [];
+    this.addModels(items, this.ghosts, meshes);
+    const group = new THREE.Group().add(...meshes); // Out of the scene: they are never drawn
+    return renderer.compileAsync(group, camera, scene).then(() => meshes.forEach(mesh => mesh.dispose()));
   }
 
   /** Half transparent building on a tile. null: none */

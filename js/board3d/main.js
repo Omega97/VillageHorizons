@@ -4,13 +4,18 @@
 // matches it exactly (see getBoardTilt). If the browser cannot do 3D, the board made of HTML is simply shown.
 import * as THREE from 'three';
 import { LAND_HEIGHT, WATER_HEIGHT, EFFECTS_LAYER, World } from 'board3d/scene';
+import { Lighting } from 'board3d/lighting';
 import { SUN_DIRECTION, STATE_SIZE, createSky, tileStates, uniforms } from 'board3d/materials';
 
 const SKY_LAYER = 1; // Only the water sees the sky
 
-// When the device is too slow, use the next one. trees: whether the water reflects the land too, and not only the sky
+// When the device is too slow, use the next one. trees: whether the water reflects the land too, and not only the sky.
+// mist: see Lighting.setSize
 const QUALITIES = [
-  { pixels: 2, trees: true }, { pixels: 1.25, trees: true }, { pixels: 1, trees: false }, { pixels: 0.7, trees: false }
+  { pixels: 2, trees: true, mist: { scale: 4, steps: 16 } },
+  { pixels: 1.25, trees: true, mist: { scale: 4, steps: 12 } },
+  { pixels: 1, trees: false, mist: { scale: 5, steps: 8 } },
+  { pixels: 0.7, trees: false, mist: { scale: 1, steps: 0 } }
 ];
 const SLOW_FRAME = 34;    // ms (default = 34, about 30 frames per second)
 const TOO_SLOW_FRAME = 80; // ms. If even the lowest quality is slower than this, go back to 2D (default = 80)
@@ -46,6 +51,10 @@ class Board3D {
     this.world = new World(Math.atan2(m21, m22), this.reflection.texture, this.reflectionMatrix);
     this.scene.add(this.world.group);
     this.addLights();
+    this.lighting = new Lighting();
+    this.lighting.overlay.layers.set(EFFECTS_LAYER);
+    this.scene.add(this.lighting.overlay);
+    this.world.prepareGhosts(this.renderer, this.camera, this.scene);
 
     this.looks = new Map();
     this.wantedStates = new Float32Array(STATE_SIZE * STATE_SIZE * 4);
@@ -111,6 +120,8 @@ class Board3D {
       this.signature = signature;
       this.looks = looks;
       this.world.update(looks, BOARD_SIZE - 1);
+      uniforms.uLightSize.value = (BOARD_SIZE - 1) * Math.sqrt(3) + 2;
+      this.lighting.updateMap(this.renderer, this.scene, this.world.previews);
       this.renderer.shadowMap.needsUpdate = true;
     }
     uniforms.uRadius.value = BOARD_SIZE - 1;
@@ -193,14 +204,16 @@ class Board3D {
     const width = this.viewport.clientWidth;
     const height = this.viewport.clientHeight;
     const pixels = Math.min(devicePixelRatio, 2) * Math.min(1, QUALITIES[this.quality].pixels / Math.min(devicePixelRatio, 2));
-    const view = [width, height, pixels, boardPan.x, boardPan.y, boardPan.zoom].join();
+    const view = [width, height, pixels, boardPan.x, boardPan.y, boardPan.zoom, this.quality].join();
     if (view === this.view || width === 0 || height === 0) return false;
     const { renderer, camera, mirrorCamera } = this;
-    if (this.size !== [width, height, pixels].join()) {
-      this.size = [width, height, pixels].join();
+    const size = [width, height, pixels, this.quality].join();
+    if (this.size !== size) {
+      this.size = size;
       renderer.setPixelRatio(pixels);
       renderer.setSize(width, height, false);
       this.reflection.setSize(Math.ceil(width * pixels / 2), Math.ceil(height * pixels / 2));
+      this.lighting.setSize(width * pixels, height * pixels, QUALITIES[this.quality].mist);
     }
     this.view = view;
 
@@ -288,10 +301,11 @@ class Board3D {
     world.group.position.y = WATER_HEIGHT * (1 - MIRROR_STRETCH); // The surface of the water stays where it is
     renderer.setRenderTarget(this.reflection);
     renderer.render(scene, this.mirrorCamera);
-    renderer.setRenderTarget(null);
     world.group.visible = true;
     world.group.scale.y = 1;
     world.group.position.y = 0;
+    this.lighting.render(renderer, this.camera);
+    renderer.setRenderTarget(null);
     renderer.render(scene, this.camera);
   }
 

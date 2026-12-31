@@ -5,16 +5,46 @@ import * as THREE from 'three';
 
 export const SUN_DIRECTION = new THREE.Vector3(-0.8, 0.85, -0.3).normalize();
 const GLINT_DIRECTION = new THREE.Vector3(-0.5, 0.65, -0.62).normalize(); // A bit off the sun, so that the waves sparkle towards the player
+export const WATER_LEVEL = 0.17;
 export const STATE_SIZE = 64; // Pixels of the side of the texture: it must be larger than the map
 
 /** One pixel per tile: brightness, red (disaster, wrong tile), gold ring (valid tile), white ring (mouse, keyboard) */
 export const tileStates = new THREE.DataTexture(new Uint8Array(STATE_SIZE * STATE_SIZE * 4), STATE_SIZE, STATE_SIZE);
 
+/** Soft noise that repeats, made once: reading it is much faster than computing it for every pixel */
+function createNoiseTexture() {
+  const SIZE = 256;
+  const data = new Uint8Array(SIZE * SIZE);
+  const smooth = t => t * t * (3 - 2 * t);
+  const layers = [[16, 0.55], [32, 0.3], [64, 0.15]].map(([cells, weight]) => ({ cells, weight, values: Float32Array.from({ length: cells * cells }, Math.random) }));
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      let sum = 0;
+      for (const { cells, weight, values } of layers) {
+        const [u, v] = [x * cells / SIZE, y * cells / SIZE];
+        const [i, j] = [Math.floor(u), Math.floor(v)];
+        const [s, t] = [smooth(u - i), smooth(v - j)];
+        const at = (a, b) => values[(b % cells) * cells + a % cells];
+        sum += weight * ((at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t);
+      }
+      data[y * SIZE + x] = Math.round(sum * 255);
+    }
+  }
+  const texture = new THREE.DataTexture(data, SIZE, SIZE, THREE.RedFormat);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 // Shared by all the materials
 export const uniforms = {
   uTime: { value: 0 },
   uStates: { value: tileStates },
-  uRadius: { value: 0 } // Radius of the map, in tiles
+  uRadius: { value: 0 }, // Radius of the map, in tiles
+  uNoise: { value: createNoiseTexture() },
+  uLightMap: { value: null }, // See lighting.js
+  uLightSize: { value: 1 }    // Half of the side of the light map, on the board
 };
 
 const NOISE = /* glsl */`
@@ -32,7 +62,21 @@ const NOISE = /* glsl */`
     return noise(p) * 0.55 + noise(p * 2.1 + 7.3) * 0.3 + noise(p * 4.3 + 1.7) * 0.15;
   }`;
 
-const TILE_STATE = /* glsl */`
+/** Where the sun arrives. The light map is made in lighting.js: height of the things, height of their shadow, average height around */
+export const LIGHT_MAP = /* glsl */`
+  uniform sampler2D uNoise;
+  uniform sampler2D uLightMap;
+  uniform float uLightSize;
+
+  vec3 lightMapAt(vec2 p) { return texture2D(uLightMap, p / (2.0 * uLightSize) + 0.5).rgb; }
+  /** Where the ray of sun that goes through a point touches the ground */
+  vec2 alongSun(vec3 p) { return p.xz - vec2(${(SUN_DIRECTION.x / SUN_DIRECTION.y).toFixed(4)}, ${(SUN_DIRECTION.z / SUN_DIRECTION.y).toFixed(4)}) * p.y; }
+  /** Shadow of the clouds that pass by: 0 to 1 */
+  float cloudsAt(vec3 p) { return smoothstep(0.5, 0.7, texture2D(uNoise, (alongSun(p) * 0.075 + vec2(uTime * 0.02, uTime * 0.008)) / 16.0).r); }
+  /** Little light arrives where everything around is higher */
+  float occlusionAt(vec3 p, vec3 map) { return 1.0 - 0.5 * smoothstep(0.02, 0.6, map.b - p.y); }`;
+
+export const TILE_STATE = /* glsl */`
   uniform sampler2D uStates;
   uniform float uTime;
   uniform float uRadius;
@@ -56,9 +100,8 @@ const TILE_STATE = /* glsl */`
   bool isOnMap(vec2 tile) {
     return max(max(abs(tile.x), abs(tile.y)), abs(tile.x + tile.y)) <= uRadius + 0.5;
   }
-  /** Shadows of the clouds that pass by, brightness and highlights */
+  /** Brightness and highlights */
   vec3 applyTileState(vec3 color, vec3 p) {
-    color *= 1.0 - 0.3 * smoothstep(0.5, 0.72, fbm(p.xz * 0.075 + vec2(uTime * 0.02, uTime * 0.008)));
     vec2 tile = tileAt(p.xz);
     if (!isOnMap(tile)) tile = vec2(uRadius, 0.0); // The sea around the map is as bright as its edge
     vec4 state = texture2D(uStates, (tile + 32.5) / 64.0);
@@ -71,8 +114,8 @@ const TILE_STATE = /* glsl */`
     return color;
   }`;
 
-/** Add the tile states to a material of three.js. surface: GLSL that changes diffuseColor. wind: how much it moves */
-function extend(material, { name, surface = '', vertex = '', attributes = '', varyings = '', wind = 0 }) {
+/** Add the tile states to a material of three.js. surface: GLSL that changes diffuseColor. light: GLSL that adds light. wind: how much it moves */
+function extend(material, { name, surface = '', light = '', vertex = '', attributes = '', varyings = '', wind = 0 }) {
   material.customProgramCacheKey = () => name;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -91,9 +134,13 @@ function extend(material, { name, surface = '', vertex = '', attributes = '', va
         #endif
         vWorld = (modelMatrix * worldPoint).xyz;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld;\n${varyings}\n${NOISE}\n${TILE_STATE}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld;\n${varyings}\n${NOISE}\n${TILE_STATE}\n${LIGHT_MAP}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${surface}`)
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb = applyTileState(gl_FragColor.rgb, vWorld);');
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+        vec3 lightMap = lightMapAt(vWorld.xz);
+        ${light}
+        gl_FragColor.rgb *= occlusionAt(vWorld, lightMap) * (1.0 - 0.38 * cloudsAt(vWorld));
+        gl_FragColor.rgb = applyTileState(gl_FragColor.rgb, vWorld);`);
   };
   return material;
 }
@@ -125,7 +172,18 @@ export function createMaterials() {
       diffuseColor.rgb *= 0.86 + 0.2 * grain + 0.035 * ripples;
       roughnessFactor = mix(0.45, 0.9, grain);`, 0.7), // Wet here and there
     matte: extend(new THREE.MeshStandardMaterial({ ...painted, roughness: 0.78 }), { name: 'matte', surface: 'diffuseColor.rgb *= 0.88 + 0.24 * fbm((vWorld.xz + vWorld.y) * 14.0);' }),
-    leaves: extend(new THREE.MeshStandardMaterial({ ...painted, roughness: 0.72 }), { name: 'leaves', wind: 0.045 }),
+    leaves: extend(new THREE.MeshStandardMaterial({ ...painted, roughness: 0.72 }), {
+      name: 'leaves',
+      wind: 0.045,
+      // The sun goes through the leaves, and shines on their edges
+      light: `
+        #if NUM_DIR_LIGHTS > 0
+          float through = clamp(0.55 - 0.6 * dot(normal, directionalLights[0].direction), 0.0, 1.0);
+          float edge = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+          float sunny = smoothstep(-0.25, 0.2, vWorld.y - lightMap.g);
+          gl_FragColor.rgb += diffuseColor.rgb * vec3(1.0, 0.95, 0.35) * sunny * (0.55 * through + 0.8 * edge);
+        #endif`
+    }),
     // Polished gold: it reflects the sky
     metal: extend(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: 1, emissive: '#5a3300', emissiveIntensity: 0.5 }), { name: 'metal' }),
     glass: extend(new THREE.MeshPhysicalMaterial({ ...painted, roughness: 0.04, clearcoat: 1, emissive: '#ff9d2e', emissiveIntensity: 0.55 }), { name: 'glass' })
@@ -211,6 +269,7 @@ export function createWater(reflection, reflectionMatrix) {
       varying float vShore;
       ${NOISE}
       ${TILE_STATE}
+      ${LIGHT_MAP}
 
       /** Slope of the waves */
       vec2 waves(vec2 p, float t) {
@@ -228,6 +287,8 @@ export function createWater(reflection, reflectionMatrix) {
       void main() {
         vec2 p = vWorld.xz;
         vec2 slope = waves(p, uTime);
+        vec3 lightMap = lightMapAt(p + slope * 0.6);
+        float sunny = smoothstep(-0.2, 0.05, vWorld.y - lightMap.g) * (1.0 - cloudsAt(vWorld)); // Shadows of the land and of the clouds
         vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
         vec3 view = normalize(cameraPosition - vWorld);
 
@@ -236,25 +297,26 @@ export function createWater(reflection, reflectionMatrix) {
         color = mix(color, vec3(0.006, 0.06, 0.17), smoothstep(0.45, 1.0, depth));
         // Light on the sandy bottom, near the shore
         float light = pow(1.0 - abs(noise(p * 3.0 + slope * 6.0 + uTime * 0.25) * 2.0 - 1.0), 5.0);
-        color += vec3(0.25, 0.4, 0.32) * light * (1.0 - smoothstep(0.05, 0.6, depth)) * 0.45;
+        color += vec3(0.25, 0.4, 0.32) * light * (1.0 - smoothstep(0.05, 0.6, depth)) * 0.45 * sunny;
         color += vec3(0.0, 0.05, 0.06) * (slope.x + slope.y) * 4.0;
 
         vec2 mirror = vMirror.xy / vMirror.w + normal.xz * vec2(0.05, 0.08);
         vec3 reflection = texture2D(uReflection, clamp(mirror, 0.002, 0.998)).rgb;
         float fresnel = 0.36 + 0.64 * pow(1.0 - max(dot(normal, view), 0.0), 3.0);
-        color = mix(color, reflection * 0.72, clamp(fresnel, 0.0, 1.0));
+        color *= 0.55 + 0.45 * sunny;
+        color = mix(color, reflection * (0.6 + 0.12 * sunny), clamp(fresnel, 0.0, 1.0));
 
         // Sparkles of the sun: tiny waves that catch the light only for a moment
         float sparkle = smoothstep(0.62, 0.95, noise(p * 13.0 + uTime * 0.9) * noise(p * 17.0 - uTime * 1.1) * 1.9);
         float glint = pow(max(dot(reflect(-uSun, normal), view), 0.0), 130.0);
-        color += vec3(1.0, 0.88, 0.68) * glint * (0.12 + sparkle * 3.0);
+        color += vec3(1.0, 0.88, 0.68) * glint * (0.12 + sparkle * 3.0) * sunny;
 
         // Foam: a line on the shore, and waves that arrive
         float rough = fbm(p * 5.0 + slope * 3.0);
         float wave = sin(vShore * 9.0 - uTime * 1.4 + rough * 3.0) * 0.5 + 0.5;
         float foam = smoothstep(0.86, 0.99, vShore + (rough - 0.5) * 0.22);
         foam = max(foam, smoothstep(0.45, 0.95, vShore) * smoothstep(0.82, 1.0, wave) * rough * 1.1);
-        color = mix(color, vec3(0.93, 0.98, 1.0), clamp(foam, 0.0, 1.0) * 0.85);
+        color = mix(color, vec3(0.93, 0.98, 1.0), clamp(foam, 0.0, 1.0) * (0.6 + 0.25 * sunny));
 
         vec2 tile = tileAt(p);
         if (isOnMap(tile)) color = mix(color, vec3(0.75, 0.9, 1.0), smoothstep(0.965, 0.995, edgeDistance(p, tile)) * 0.09);

@@ -26,9 +26,10 @@ function writeStorage(name, value) {
 const SETTINGS = {
   sound: ['off', 'low', 'medium', 'high'],
   animations: ['normal', 'fast', 'off'],
-  board: ['3D', '2D']
+  board: ['3D', '2D'],
+  tiltShift: ['off', 'on']
 };
-const DEFAULT_SETTINGS = { sound: 'medium', animations: 'normal', board: '3D' };
+const DEFAULT_SETTINGS = { sound: 'medium', animations: 'normal', board: '3D', tiltShift: 'off' };
 
 let savedSettings = {}; // Only what the player has chosen
 {
@@ -51,9 +52,10 @@ function setSetting(name, value) {
   applySettings();
 }
 
-/** For the animations made with CSS */
+/** For what is made with CSS: the animations, and the blur of the tilt-shift */
 function applySettings() {
   document.body.classList.toggle('no-motion', getSetting('animations') === 'off');
+  document.body.classList.toggle('tilt-shift', getSetting('tiltShift') === 'on');
 }
 
 applySettings();

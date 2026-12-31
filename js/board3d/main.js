@@ -54,7 +54,6 @@ class Board3D {
     this.lighting = new Lighting();
     this.lighting.overlay.layers.set(EFFECTS_LAYER);
     this.scene.add(this.lighting.overlay);
-    this.world.prepareGhosts(this.renderer, this.camera, this.scene);
 
     this.looks = new Map();
     this.wantedStates = new Float32Array(STATE_SIZE * STATE_SIZE * 4);
@@ -291,7 +290,11 @@ class Board3D {
     this.lastFrame = time;
     if (isStill && !isRead && !isFading && !isMoved && !isMoving) return;
     if (!isStill) uniforms.uTime.value += seconds;
+    const isFirst = !this.isWarm && !this.preview;
+    if (isFirst) this.world.addInvisiblePreviews();
     this.render();
+    if (isFirst) this.world.setPreview(null);
+    this.isWarm = true;
   }
 
   render() {

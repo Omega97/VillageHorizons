@@ -13,6 +13,7 @@ const MAP_STEPS = {
 const MAP_MARGIN = { top: 40, bottom: 220, side: 90 }; // Pixels between the cursor and the edges of the map
 
 function updateMapCursor() {
+  document.getElementById('board-viewport').classList.toggle('is-choosing-tile', selectedCard !== null || mapCursor !== null); // No tilt-shift
   document.querySelectorAll('.map-cursor').forEach(el => el.classList.remove('map-cursor'));
   if (mapCursor) boardView.tiles.get(`${mapCursor.q},${mapCursor.r}`).hex.classList.add('map-cursor');
   updateTargeting();

@@ -277,13 +277,11 @@ export class World {
     this.smoke.visible = points.length > 0;
   }
 
-  /** Prepare the materials of the previews now: otherwise the game stops for a moment the first time that they are used */
-  prepareGhosts(renderer, camera, scene) {
-    const items = Object.keys(this.models).map(model => ({ model, matrix: new THREE.Matrix4() }));
-    const meshes = [];
-    this.addModels(items, this.ghosts, meshes);
-    const group = new THREE.Group().add(...meshes); // Out of the scene: they are never drawn
-    return renderer.compileAsync(group, camera, scene).then(() => meshes.forEach(mesh => mesh.dispose()));
+  /** Previews of every model, too small to be seen. Drawing them once prepares their materials: otherwise the game stops
+   *  for a moment when the first real preview appears */
+  addInvisiblePreviews() {
+    const matrix = new THREE.Matrix4().makeScale(0, 0, 0);
+    this.addModels(Object.keys(this.models).map(model => ({ model, matrix })), this.ghosts, this.previews);
   }
 
   /** Half transparent building on a tile. null: none */

@@ -20,11 +20,30 @@ body { margin:0; font-family: 'Segoe UI', sans-serif; background:#0b1e2d; color:
   background:#1a2a3a;
   padding:10px;
   display:flex;
-  gap:20px;
+  gap:14px;
   font-size:1.1em;
   position: relative; /* Required for z-index to work */
   z-index: 100;  /* Forces it above the hex grid */
   flex-shrink: 0;  /* Prevents it from squishing on small screens */
+}
+
+/* What will happen at the end of the turn */
+.forecast { color: #9fb3c4; }
+#top-bar .starving, #top-bar .starving .forecast { color: #ff6b5e; font-weight: bold; }
+#top-bar .spoiling, #top-bar .spoiling .forecast { color: #ffb347; font-weight: bold; }
+
+/* Disasters and eras: below the bar, over the map */
+#year-info {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 4px 12px 6px 10px;
+  background: #1a2a3a;
+  border-radius: 0 0 10px 0;
+  font-size: 0.85em;
 }
 
 
@@ -304,7 +323,7 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 #tile-info {
   position: absolute;
   top: 0px;  /* Sits below the #top-bar  */
-  right: 122px;  /* Next to #btn-show-deck */
+  right: 160px;  /* Next to #btn-menu */
   background: #1a2a3a;  /* Matches top-bar color  */
   border: 2px solid #d4a017; /* Matches card/button borders  */
   padding: 10px;
@@ -678,6 +697,7 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.market-deck { left: auto; right: 22px; }
 
 .market-skip:hover {
   opacity: 1;
@@ -899,12 +919,12 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 }
 
 /* ====================== DECK WINDOW ====================== */
-#btn-show-deck {
+#btn-show-deck, #btn-menu {
   position: absolute;
   top: 0;
   right: 20px;
   box-sizing: border-box;
-  width: 92px;
+  width: 84px;
   height: 43px;
   padding: 0;
   background: #1a2a3a;
@@ -915,25 +935,28 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   cursor: pointer;
   z-index: 110;
 }
+#btn-menu { right: 110px; width: 43px; font-size: 1.15em; }
 @media (hover: hover) {
-  #btn-show-deck:hover { background: #2c4258; }
+  #btn-show-deck:hover, #btn-menu:hover { background: #2c4258; }
 }
 
-#deck-overlay {
+/* Windows over the whole game: deck, menu, game over */
+.window-overlay {
   position: fixed;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   background: rgba(0, 0, 0, 0.7);
-  z-index: 1000;
+  z-index: 1100; /* Above the market */
 }
-#deck-overlay[hidden] { display: none; }
-#deck-window {
+.window-overlay[hidden] { display: none; }
+.window {
   box-sizing: border-box;
   width: 92%;
   max-width: 900px;
   max-height: 88vh;
+  max-height: 88dvh;
   padding: 20px 25px 25px;
   overflow-y: auto;
   background: #1a2a3a;
@@ -941,15 +964,146 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   border-radius: 20px;
   text-align: center;
 }
-#deck-window h2 { margin: 0 0 6px; color: #f0c050; }
+.window h2 { margin: 0 0 6px; color: #f0c050; }
+.window-button {
+  min-width: 70px;
+  min-height: 40px;
+  padding: 6px 14px;
+  background: #2c4258;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  color: #ffffff;
+  font: bold 1em 'Segoe UI', sans-serif;
+  cursor: pointer;
+}
+.window-button:hover { filter: brightness(1.2); }
+.window-button:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+.window-button[aria-pressed="true"] { background: #d4a017; color: #1a2a3a; }
+.window-button.is-danger { background: #b33a3a; }
+
+#menu-window { max-width: 480px; }
+.setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 14px 0; font-weight: bold; }
+.setting > div { display: flex; gap: 6px; }
+#menu-window summary { margin: 14px 0 8px; color: #f0c050; font-weight: bold; text-align: left; }
+.controls-list { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 0; font-size: 0.92em; text-align: left; }
+.controls-list dt { font-weight: bold; }
+.controls-list dd { margin: 0; color: #b8c6d2; }
+.window-actions { display: flex; justify-content: space-between; margin-top: 18px; }
+
+#game-over-window { max-width: 400px; }
+#game-over-stats { display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; margin: 18px 10px; font-size: 1.1em; text-align: left; }
+#game-over-stats dd { margin: 0; color: #f0c050; font-weight: bold; text-align: right; }
+
+/* Cards already drawn this year */
+#deck-window .is-drawn { opacity: 0.4; }
+
+/* Animations: off */
+.no-motion *, .no-motion *::before, .no-motion *::after { transition: none !important; animation: none !important; }
+.no-motion .hex.event-hit::after { background: rgba(255, 40, 20, 0.6); }
+
 #deck-window-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 #deck-window .market-deck-card, #deck-window .card { cursor: default; }
 #deck-window .card, #deck-window .market-deck-card:hover .card { transform: none; }
 
 /* Not enough room next to the resources: below them */
-@media (max-width: 1150px) {
-  #btn-show-deck, #tile-info { top: 50px; }
+@media (max-width: 1339px) {
+  #btn-show-deck, #btn-menu, #tile-info { top: 50px; }
 }
+
+/* ====================== CHOOSING A TILE ====================== */
+#target-arrow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
+#target-arrow[hidden] { display: none; }
+#target-arrow path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
+  filter: drop-shadow(0 1px 2px #000000);
+}
+#target-arrow.is-valid path { stroke: #f0c050; opacity: 1; }
+
+.tile-preview { pointer-events: none; }
+.tile-icon.tile-preview { opacity: 0.6; }
+.tile-gain {
+  position: absolute;
+  transform: translate(-50%, -58px);
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #1a2a3a;
+  color: #9fe870;
+  font-weight: bold;
+  white-space: nowrap;
+  z-index: 920;
+}
+
+/* ====================== NEW ERA ====================== */
+#era-banner {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 14vh;
+  z-index: 1050;
+}
+#era-banner[hidden] { display: none; }
+#era-banner-box {
+  box-sizing: border-box;
+  max-width: 92%;
+  padding: 14px 28px 20px;
+  background: #1a2a3a;
+  border: 4px solid var(--era);
+  border-radius: 20px;
+  box-shadow: 0 0 60px 10px var(--era);
+  text-align: center;
+}
+#era-banner-box h2 { margin: 0; font-size: 2em; color: #ffdd99; }
+#era-banner-box p { margin: 4px 0 12px; }
+#era-banner-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+#era-banner-cards .market-deck-card { cursor: default; }
+#era-banner-cards .card { transform: none !important; }
+
+/* ====================== FIRST STEPS ====================== */
+#hint {
+  position: fixed;
+  box-sizing: border-box;
+  width: min(330px, calc(100vw - 16px));
+  padding: 12px 14px 10px;
+  background: #ffdd99;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+  color: #1a2a3a;
+  line-height: 1.35;
+  pointer-events: none; /* Only its buttons can be clicked */
+  z-index: 1040;
+}
+#hint[hidden], .dragging-card #hint { display: none; }
+#hint::after { /* Points at the element */
+  content: '';
+  position: absolute;
+  left: var(--arrow);
+  top: -10px;
+  margin-left: -10px;
+  border: 10px solid transparent;
+  border-top-width: 0;
+  border-bottom-color: #ffdd99;
+}
+#hint.is-above::after { top: auto; bottom: -10px; border-top: 10px solid #ffdd99; border-bottom-width: 0; }
+.hint-actions { display: flex; justify-content: space-between; margin-top: 8px; }
+.hint-actions button {
+  min-height: 34px;
+  padding: 4px 12px;
+  background: #1a2a3a;
+  border: none;
+  border-radius: 8px;
+  color: #ffffff;
+  font: bold 0.9em 'Segoe UI', sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.hint-actions #hint-skip { background: none; color: #5a4a2a; text-decoration: underline; }
 
 /* ====================== INFO PANEL: CARDS ====================== */
 .card-hint { display: block; margin-top: 6px; }
@@ -973,6 +1127,10 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
     white-space: nowrap;
   }
   #top-bar .label { display: none; }
+  #top-bar > div { line-height: 1.05; text-align: center; }
+  #top-bar > #year-info { line-height: 1.3; text-align: left; }
+  .forecast { display: block; font-size: 0.75em; }
+  #year-info { flex-direction: column; padding: 3px 9px 5px max(8px, env(safe-area-inset-left)); font-size: 12px; }
 
   #tile-info {
     top: calc(var(--bar-h) + 6px);
@@ -982,16 +1140,24 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
     font-size: 12px;
   }
 
-  #btn-show-deck {
+  #btn-show-deck, #btn-menu {
     top: calc(var(--bar-h) + 6px);
     right: max(8px, env(safe-area-inset-right));
     width: 44px;
     height: 44px;
     font-size: 20px;
   }
+  #btn-menu { top: calc(var(--bar-h) + 56px); }
   #btn-show-deck .label { display: none; }
-  #deck-window { padding: 12px 10px; }
-  #deck-window h2 { font-size: 1.25em; }
+  .window { padding: 12px 10px; }
+  .window h2 { font-size: 1.25em; }
+  .setting { margin: 8px 0; }
+  .setting .window-button { min-width: 60px; padding: 6px 10px; }
+  #era-banner { padding-top: calc(var(--bar-h) + 20px); }
+  #era-banner-box { padding: 8px 14px 12px; }
+  #era-banner-box h2 { font-size: 1.4em; }
+  #hint { font-size: 14px; }
+  .hint-actions button { min-height: 44px; }
   #deck-window-grid { gap: 10px 6px; }
 
   /* Hand: when the cards do not fit, each one covers the right side of the previous one */
@@ -1058,6 +1224,7 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   .market-sell-slot .sell-icon { font-size: 1.6em; margin-bottom: 2px; }
   .market-sell-grid { max-height: none; overflow: visible; margin-bottom: 10px; }
   .market-skip { position: static; min-height: 44px; }
+  .market-deck { margin-left: 24px; }
 
   #event-reveal { box-sizing: border-box; width: min(320px, 88vw); padding: 12px; }
   .event-card-wrap { margin-bottom: 8px; }

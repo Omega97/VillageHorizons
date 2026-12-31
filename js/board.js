@@ -527,9 +527,10 @@ async function onBoardClick(e) {
 async function playSelectedCardOn(q, r) {
   if (!selectedCard) return;
   const before = takeSnapshot();
+  const isBuilding = STRUCTURES.includes(selectedCard.name) || selectedCard.name === 'Bridge';
   await applySelectedCard(q, r);
   if (game.ap === before.ap) return; // The card was not played
-  animateChanges(before, getCenter(boardView.tiles.get(`${q},${r}`).hex));
+  animateChanges(before, getCenter(boardView.tiles.get(`${q},${r}`).hex), isBuilding ? 'build' : 'play');
   jiggleTile(`${q},${r}`);
 }
 
@@ -617,6 +618,7 @@ function setBoardPan(x, y) {
   boardPan.x = x / excess;
   boardPan.y = y / excess;
   document.getElementById('board').style.transform = `translate3d(${boardPan.x}px, ${boardPan.y}px, 0) scale(${zoom})`;
+  if (selectedCard) updateTargeting();
 }
 
 /** Zoom around a point of the screen, which stays where it is */

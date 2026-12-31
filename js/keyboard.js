@@ -4,6 +4,7 @@
 // When no card can be used, Space draws a card, or ends the turn if that is not possible
 // W A S D work like the arrows, everywhere
 // Space also presses the main button of the dialogs and the events, and skips the animations between turns
+// Tab: show the deck, also in the market      M: menu. See deck-view.js and menu.js
 // Market: the arrows select an item, Space / Enter presses it, Escape goes back or skips
 
 const WASD = { w: 'ArrowUp', a: 'ArrowLeft', s: 'ArrowDown', d: 'ArrowRight' };
@@ -55,14 +56,14 @@ function useSelection(key) {
 }
 
 function wiggleCard(cardEl) {
-  cardEl.animate({ rotate: ['0deg', '-5deg', '5deg', '-4deg', '4deg', '0deg'] }, 350);
+  animateElement(cardEl, { rotate: ['0deg', '-5deg', '5deg', '-4deg', '4deg', '0deg'] }, 350);
 }
 
 // ===== Market =====
 let marketRow = 0;
 let marketColumn = 0;
 
-/** Items on screen, by row. The last row is the button at the bottom: Skip, or Back when selling */
+/** Items on screen, by row. The last row has the buttons at the bottom: Skip (or Back when selling) and Your deck */
 function getMarketRows() {
   const isSelling = !document.getElementById('market-sell-panel').hidden;
   const grid = document.getElementById(isSelling ? 'market-sell-grid' : 'market-grid');
@@ -74,7 +75,7 @@ function getMarketRows() {
     rows[rows.length - 1].push(item);
     previousLeft = left;
   }
-  rows.push([document.getElementById(isSelling ? 'market-sell-cancel' : 'market-skip')]);
+  rows.push([document.getElementById(isSelling ? 'market-sell-cancel' : 'market-skip'), document.getElementById('market-deck')]);
   return rows;
 }
 
@@ -128,6 +129,11 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (isOverlayOpen('market-overlay')) {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      showDeckWindow();
+      return;
+    }
     const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[key];
     if (step) {
       e.preventDefault(); // Do not scroll
@@ -140,6 +146,15 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    showDeckWindow();
+    return;
+  }
+  if (key.toLowerCase() === 'm') {
+    showMenu();
+    return;
+  }
   if (handleMapKey(key)) return;
   if (key === 'ArrowRight') moveSelection(1);
   else if (key === 'ArrowLeft') moveSelection(-1);

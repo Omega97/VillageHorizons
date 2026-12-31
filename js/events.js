@@ -13,6 +13,11 @@ function getEventSeverity(year) {
   return 1 + Math.floor((year - 1) / 3);
 }
 
+/** Chance and severity of the event at the end of a year. It comes after the market, when the next year has already begun */
+function getEventRisk(year) {
+  return { chance: getEventChance(year), severity: getEventSeverity(year + 1) };
+}
+
 function drawEventCard(playerCards) {
   if (!playerCards || playerCards.length === 0) return null;
   return playerCards[Math.floor(Math.random() * playerCards.length)];

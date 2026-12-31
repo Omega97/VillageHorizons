@@ -15,6 +15,7 @@ const MAP_MARGIN = { top: 40, bottom: 220, side: 90 }; // Pixels between the cur
 function updateMapCursor() {
   document.querySelectorAll('.map-cursor').forEach(el => el.classList.remove('map-cursor'));
   if (mapCursor) boardView.tiles.get(`${mapCursor.q},${mapCursor.r}`).hex.classList.add('map-cursor');
+  updateTargeting();
 }
 
 function closeMapCursor() {

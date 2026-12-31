@@ -79,8 +79,13 @@ window.onload = async () => {
 
   preloadTextures(); // Runs in the background: the game starts right away
 
-  game = new Game();
-  game._prepareTurn();
+  game = loadGame();
+  if (!game) {
+    game = new Game();
+    game._prepareTurn();
+    saveGame();
+  }
+  startHints();
   keyboardIndex = getFirstPosition();
   renderAll();
   animateDrawnCards(game.deck.hand.length);
@@ -112,6 +117,8 @@ window.onload = async () => {
   const endTurnBtn = document.getElementById('btn-end-turn');
   if (endTurnBtn) {
     endTurnBtn.onclick = async () => {
+      if (!await confirmEndTurn()) return;
+      completeHint('end');
       deselectCard();
       if (await game.endTurn()) {
         renderAll();

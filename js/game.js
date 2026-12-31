@@ -14,6 +14,7 @@ class Game {
     this.year = 1;
     this.citizens = 5;
     this.era = 1;           // Highest era reached: 1, 2, 3 or 4
+    this.maxCitizens = this.citizens; // Highest population so far, for the final result
     this.lastMarketEra = 1; // Era of the last market, to announce the new ones
     this.ap = this.citizens;
     this.food = 0;
@@ -31,10 +32,11 @@ class Game {
     // Turn 1 is prepared by main.js: it needs the global game, to know which cards can be used
   }
 
-  /** Go to the next era when there are enough citizens. An era is never lost, even if citizens die later */
+  /** Called when the citizens grow. Go to the next era when there are enough. An era is never lost, even if citizens die later */
   updateEra() {
     const reached = ERA_POPULATIONS.filter(population => this.citizens >= population).length;
     this.era = Math.max(this.era, reached);
+    this.maxCitizens = Math.max(this.maxCitizens, this.citizens);
   }
 
   /** Maximum number of citizens. If Houses are lost, the citizens in excess stay, but no new ones can come */
@@ -233,29 +235,54 @@ class Game {
     return resolveAdverseEffect(this, cardId, severity);
   }
 
-  // ===== UPKEEP + MARKET PHASE =====
-  async endTurn() {
-
-    // 1. Passive income from structures (HARVEST FIRST)
+  /** What all the structures produce at the end of the turn */
+  getHarvest() {
+    const harvest = { food: 0, gold: 0 };
     for (const key of this.board.structures.keys()) {
       const { resource, amount } = this.getIncome(key);
-      this[resource] += amount;
+      harvest[resource] += amount;
     }
+    return harvest;
+  }
+
+  /** How much the harvest would grow with a new building on a free tile: also the other buildings can produce more */
+  getBuildGain(type, key) {
+    const before = this.getHarvest();
+    this.board.structures.set(key, type);
+    const after = this.getHarvest();
+    this.board.structures.delete(key);
+    return { food: after.food - before.food, gold: after.gold - before.gold };
+  }
+
+  /** What happens at the end of this turn, without changing anything. Used by endTurn() and by the forecast */
+  getUpkeep() {
+    const harvest = this.getHarvest();
+    const available = this.food + harvest.food;
+    const eaten = Math.min(available, this.citizens);
+    const starved = this.citizens - eaten; // One villager starves for each missing unit of Food
+    const spoiled = Math.max(0, available - eaten - this.getFoodLimit());
+    return { harvest, eaten, starved, spoiled, food: available - eaten - spoiled, gold: this.gold + harvest.gold };
+  }
+
+  // ===== UPKEEP + MARKET PHASE =====
+  async endTurn() {
+    const { harvest, eaten, starved: starvedCount, spoiled } = this.getUpkeep();
+
+    // 1. Passive income from structures (HARVEST FIRST)
+    this.food += harvest.food;
+    this.gold += harvest.gold;
 
     startUpkeep();
     animateHarvest(this.board);
     await upkeepPause(HARVEST_DURATION);
 
-    // 2. Food consumption & starvation: one villager starves for each missing unit of Food
-    const eaten = Math.min(this.food, this.citizens);
-    const starvedCount = this.citizens - eaten;
+    // 2. Food consumption & starvation
     this.food -= eaten;
     this.citizens -= starvedCount;
     animateMeal(eaten, starvedCount);
     await upkeepPause(MEAL_DURATION);
 
     // 3. The food that does not fit in the Houses and Granaries spoils
-    const spoiled = Math.max(0, this.food - this.getFoodLimit());
     if (spoiled > 0) {
       this.food -= spoiled;
       animateSpoiledFood(spoiled);
@@ -264,8 +291,7 @@ class Game {
     endUpkeep();
 
     if (this.citizens === 0) {
-      await showAlert("🏚️ Game Over! All your villagers have starved.");
-      location.reload();
+      showGameOver();
       return false;
     }
     if (starvedCount > 0) {

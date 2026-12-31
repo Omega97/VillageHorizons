@@ -27,7 +27,13 @@ The board is a *procedurally generated* hexagonal grid, and the user can see it 
 - Oak
 - Mountain
 
-At the bottom of the screen you have: Deck, cards in hand, and a discard pile. Click on the deck to draw (-1AP), and click on the cards (or drag them onto the board) to use them. The panel at the top right shows what the selected card does. If a card can't be used, click on it to read why. With no AP left, clicking on a card ends the turn. The Deck button at the top right shows all the cards you own: press any key to close the window (or tap, on a phone). Drag the map to move it, and use the mouse wheel to zoom.
+At the bottom of the screen you have: Deck, cards in hand, and a discard pile. Click on the deck to draw (-1AP), and click on the cards (or drag them onto the board) to use them. The panel at the top right shows what the selected card does. If a card can't be used, click on it to read why. With no AP left, clicking on a card ends the turn. The Deck button at the top right (or Tab) shows all the cards you own, also in the market, with the ones already drawn this year shaded: press any key to close the window (or tap, on a phone). Drag the map to move it, and use the mouse wheel to zoom.
+
+The top bar also shows what comes next: in brackets, the change of Food and Gold at the end of the turn (red if someone will starve, orange if Food will spoil), then the risk of a disaster this year, and the Citizens needed for the next era. End Turn asks for a confirmation only if someone will starve and you can still do something.
+
+The game is saved in your browser at the start of every year, so you can close the page and continue later. The menu (⚙️ or M) starts a new game, lists the controls, and changes the volume of the sounds, and makes the animations faster or turns them off: they are already off if your system asks for less motion. Your best result is remembered.
+
+In the first game, a few hints explain the first steps (H skips them). While a card needs a tile, an arrow goes from the card to the tile, and the building is shown there with what it would give every turn.
 
 Phones and tablets: tap a card to read what it does, and tap it again to play it (or drag it onto the board). Drag the map with one finger, and zoom with two. To try it on your phone, start `run-game-phone.bat` on a computer in the same Wi-Fi, and open the address it shows.
 

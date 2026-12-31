@@ -141,7 +141,7 @@ async function useCard(index, byKeyboard = false) {
   } else if (await game.playCard(cardName)) {
     moveSelectionAfterUse();
     renderAll();
-    animateChanges(before, cardCenter);
+    animateChanges(before, cardCenter, 'play');
   }
 }
 
@@ -165,6 +165,8 @@ function updateHandSelection() {
   document.getElementById('deck-pile').classList.toggle('selected', keyboardIndex < 0 && selectedCard === null);
 
   const position = getSelectedPosition();
+  updateTargeting();
+  updateHint();
   showCardInfo(position < 0 ? null : game.deck.hand[game.deck.hand.length - 1 - position]);
 }
 
@@ -339,6 +341,7 @@ function showMarket() {
   renderMarket();
   overlay.style.display = 'flex';
   selectMarketItem(0, 0);
+  updateHint();
 }
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
@@ -527,6 +530,7 @@ async function buyMarketCard(cardId) {
 
   game.gold -= card.gold;
   game.player_cards.push(cardId);
+  playSound('gold');
   marketActionTaken = true;
 
   hideSellPanel();
@@ -548,6 +552,7 @@ async function sellMarketCard(index) {
 
   game.player_cards.splice(index, 1);
   game.sold_cards.push(cardId);
+  playSound('gold');
   game.gold += sellValue;
   marketActionTaken = true;
 
@@ -562,9 +567,10 @@ async function sellMarketCard(index) {
 function endMarketPhase() {
   const overlay = document.getElementById('market-overlay');
   if (overlay) overlay.style.display = 'none';
+  completeHint('buy');
 
   // game.year was already advanced at the end of the turn, so the year that just ended is the previous one
-  if (Math.random() < getEventChance(game.year - 1)) {
+  if (Math.random() < getEventRisk(game.year - 1).chance) {
     showEventPhase();
   } else {
     endEventPhase(); // No event: go straight to the next year
@@ -586,7 +592,7 @@ async function showEventPhase() {
   // 1. Reveal the card
   startUpkeep(); // Blocks the game until the player continues
   revealEventCard(currentEventCard);
-  await upkeepPause(EVENT_REVEAL_DURATION);
+  await upkeepPause(EVENT_REVEAL_DURATION, true);
   document.getElementById('event-reveal').hidden = true;
 
   // 2. The board and the resources change
@@ -612,9 +618,10 @@ function revealEventCard(cardId) {
 
   const reveal = document.getElementById('event-reveal');
   reveal.hidden = false;
+  playSound('disaster');
   document.getElementById('event-result').hidden = true;
   document.getElementById('event-overlay').style.display = 'flex';
-  reveal.animate({ transform: ['scale(0.3)', 'scale(1.08)', 'scale(1)'], opacity: [0, 1, 1] }, { duration: 350, easing: 'ease-out' });
+  animateElement(reveal, { transform: ['scale(0.3)', 'scale(1.08)', 'scale(1)'], opacity: [0, 1, 1] }, { duration: 350, easing: 'ease-out' });
 }
 
 function endEventPhase() {
@@ -625,6 +632,7 @@ function endEventPhase() {
   currentEventCard = null;
   currentEventResult = null;
   game._prepareTurn();
+  saveGame();
   keyboardIndex = getFirstPosition();
   renderAll();
   animateDrawnCards(game.deck.hand.length);

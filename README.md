@@ -12,7 +12,7 @@ The game is divided in turns (years), and every turn is divided in phases:
 - City-building phase: draw cards from your deck (1 AP), play cards (each one costs AP), and get resources (Food, Gold, Wood, Stone), until you burn all your AP.  
 - Upkeep phase: At the end of the turn, each villager consumes 1 unit of Food. If they can't, they die. The Food left that does not fit in the Houses and Granaries spoils. If the village has 0 villagers, you lose.
 - Market phase: Buy 1 card for your deck, or sell 1 card from it for 1 Gold. The market sells the cards of the current era and of the previous ones: era I from the start, era II when you reach 20 Citizens, era III when you reach 40, era IV when you reach 60. An era is never lost, even if Citizens die later. There are only 1 or 2 copies of each card, and the market only offers the ones you don't own. A copy that you sell leaves the game for good: the market never offers it again.
-- Event phase: A random card from your deck may trigger a disaster instead of its normal effect. The chance is 0% in the first year and grows by 5% every year, up to 100%. Disasters get more severe over the years, but each unit they hit (a Field, a House, 1 Gold...) has a 50% chance to survive. At least one is always lost, if there are any. Before the disaster happens, you can pay to avoid it: 20 Gold in era I, 40 in era II, 60 in era III, 80 in era IV.
+- Event phase: A random card from your deck may cause an event instead of its normal effect. The chance is 0% in the first year and grows by 5% every year, up to 100%. The first event of a game is always positive. After that, 1 event out of 4 is positive, and the others are disasters. Every card has both a positive effect and a disaster. Tiles are hit or helped one by one, with a 50% chance each (a disaster always hits at least one, if there are any). Resources, Citizens and AP go down or up by 50%, while new Food and new Citizens fill 50% of the free room. Before a disaster happens, you can pay to avoid it: 10 Gold the first time, and 10 more every time you do it.
 
 ---
 
@@ -31,7 +31,7 @@ At the bottom of the screen you have: Deck, cards in hand, and a discard pile. C
 
 The board is drawn in 3D with [three.js](https://threejs.org): waves that mirror the land and the sky, shadows, moving clouds, trees in the wind, smoke from the chimneys. The quality adapts to the device. If it is still too slow, or if the browser cannot do 3D, the game shows the flat board, which can also be chosen in the menu.
 
-The top bar also shows what comes next: in brackets, the change of Food and Gold at the end of the turn (red if someone will starve, orange if Food will spoil), then the risk of a disaster this year, and the Citizens needed for the next era. End Turn asks for a confirmation only if someone will starve and you can still do something.
+The top bar also shows what comes next: in brackets, the change of Food and Gold at the end of the turn (red if someone will starve, orange if Food will spoil), then the chance of a disaster and of a good event this year, and the Citizens needed for the next era. End Turn asks for a confirmation only if someone will starve and you can still do something.
 
 The game is saved in your browser at the start of every year, so you can close the page and continue later. The menu (⚙️ or M) starts a new game, lists the controls, and changes the volume of the sounds, chooses the 3D or the 2D board, and makes the animations faster or turns them off: they are already off if your system asks for less motion. Your best result is remembered.
 
@@ -66,6 +66,7 @@ The map works with the keyboard too: use a card that needs a tile, move to a sui
 |---|---|---|---|---|---|---|
 | House | I | 2 | place a house | -1 Wood | 1 | 3 |
 | Field | I | 2 | place a field | -1 Wood | 1 | 3 |
+| House II | II | 2 | place a House II | -2 Wood, -1 Stone | 1 | 5 |
 | Granary | II | 2 | place a granary | -2 Wood, -1 Stone | 3 | 5 |
 | Bridge | IV | 1 | cross a tile of water | -3 Wood | 2 | 5 |
 
@@ -100,7 +101,8 @@ At the beginning of the turn, the player draws 4 cards. The cards that can be us
 ## Structures 🏠
 
 - House: +2 Gold each turn, and room for 5 Citizens (the population limit) and 6 Food (the food limit)
-- Field: +2 Food per turn
+- House II: like a House, but with room for 10 Citizens. It counts as a House for the events
+- Field: +2 Food per turn, but all the Fields together never give more Food than the number of Citizens
 - Bridge: goes on a tile of water, between your land and more land on the opposite side. The tile becomes yours, and Expand can go on from there. If it can go in more than one direction, choose one of its ends too. Other islands can only be claimed after a Bridge reaches them, and water only if it is next to land
 - Granary: +1 Food per turn for each Field next to it, and room for 10 Food
 

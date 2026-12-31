@@ -26,8 +26,9 @@ function renderForecast() {
     : isSpoiling ? `${end.spoiled} Food will spoil at the end of the turn: there is no room for it`
     : 'Food / room for it (change at the end of the turn)';
 
-  const { chance, severity } = getEventRisk(game.year);
-  document.getElementById('event-risk').textContent = `${Math.round(chance * 100)}%${chance > 0 ? ` (severity ${severity})` : ''}`;
+  const { positive, negative } = getEventRisk(game.year);
+  document.getElementById('event-risk').textContent = `${Math.round(negative * 100)}%`;
+  document.getElementById('blessing-chance').textContent = `${Math.round(positive * 100)}%`;
 
   const nextPopulation = ERA_POPULATIONS[game.era]; // Undefined in the last era
   document.getElementById('era-progress').textContent = `Era ${ROMAN[game.era]} · ${nextPopulation ? `${game.citizens}/${nextPopulation} 👥` : 'the last one'}`;

@@ -1,27 +1,27 @@
-// ===== Event Phase — Adverse effects from deck draw =====
+// ===== Event Phase — Disasters from deck draw =====
+// An event can also be positive: see blessings.js. Tiles are hit one by one with a chance, resources lose a share.
 
 const EVENT_CHANCE_STEP = 0.05; // How much the event chance grows every year (default = 0.05)
-const SURVIVAL_CHANCE = 0.5;    // Chance that each unit hit by a disaster survives (default = 0.5)
-const SURVIVAL_TEXT = `Each one has a ${SURVIVAL_CHANCE * 100}% chance to survive, but at least one is lost.`;
+const TILE_HIT_CHANCE = 0.5;    // Chance that each tile at risk is hit by a disaster (default = 0.5)
+const RESOURCE_LOSS = 0.5;      // Share of a resource that a disaster takes, rounded up (default = 0.5)
+const HIT_TEXT = `has a ${TILE_HIT_CHANCE * 100}% chance to be`;
 
 /** Chance of an event at the end of a year: 0% in year 1, 5% in year 2... 100% from year 21 */
 function getEventChance(yearEnded) {
   return Math.min(1, Math.max(0, EVENT_CHANCE_STEP * (yearEnded - 1)));
 }
 
-function getEventSeverity(year) {
-  return 1 + Math.floor((year - 1) / 3);
-}
-
-/** Chance and severity of the event at the end of a year. It comes after the market, when the next year has already begun */
+/** The event at the end of a year: how its chance is split between good and bad */
 function getEventRisk(year) {
-  return { chance: getEventChance(year), severity: getEventSeverity(year + 1) };
+  const chance = getEventChance(year);
+  const positive = chance * getPositiveChance();
+  return { chance, positive, negative: chance - positive };
 }
 
-const EVENT_SKIP_COST = 20; // Gold to avoid a disaster, multiplied by the era (default = 20)
+const EVENT_SKIP_COST = 10; // Gold to avoid the first disaster. Every time it is paid, the next one costs this much more (default = 10)
 
 function getEventSkipCost() {
-  return EVENT_SKIP_COST * game.era;
+  return EVENT_SKIP_COST * (game.skips + 1);
 }
 
 function drawEventCard(playerCards) {
@@ -43,383 +43,132 @@ function shuffleArray(items) {
   return copy;
 }
 
-/** Each item survives or not on its own, but at least one is lost (if there are any). Returns the ones that are lost */
-function sampleLosses(items) {
-  const lost = items.filter(() => Math.random() >= SURVIVAL_CHANCE);
-  return lost.length > 0 || items.length === 0 ? lost : [pickRandom(items)];
+function getStructureCount(...types) {
+  return game.board.getStructuresOfType(...types).length;
 }
 
-/** How many units are lost, out of the ones at risk */
-function sampleLossCount(atRisk) {
-  return sampleLosses(Array(Math.max(0, atRisk)).fill(null)).length;
+/** Like "1 Field" or "3 Fields" */
+function formatCount(count, name, plural = `${name}s`) {
+  return `${count} ${count === 1 ? name : plural}`;
 }
 
-function getAdverseMeta(cardId, severity) {
-  const effect = ADVERSE_EFFECTS[cardId];
-  if (!effect) {
-    return {
-      title: 'Strange Omen',
-      description: 'An unknown force stirs, but nothing happens... yet.',
-    };
-  }
+/** Each tile is hit or not on its own, but at least one is (if there are any). Returns the ones that are hit */
+function sampleHits(tiles) {
+  const hit = tiles.filter(() => Math.random() < TILE_HIT_CHANCE);
+  return hit.length > 0 || tiles.length === 0 ? hit : [pickRandom(tiles)];
+}
+
+// ----- Resources -----
+const RESOURCE_LABELS = { food: 'Food', gold: 'Gold', wood: 'Wood', stone: 'Stone', citizens: 'Citizens' };
+
+/** How much a disaster takes: the last citizen always survives */
+function getLoss(name) {
+  const loss = Math.ceil(game[name] * RESOURCE_LOSS);
+  return name === 'citizens' ? Math.min(loss, game.citizens - 1) : loss;
+}
+
+function describeLoss(name) {
+  const loss = getLoss(name);
+  if (name === 'citizens' && loss === 0) return 'The last Citizen always survives.';
+  return loss > 0 ? `You lose ${RESOURCE_LOSS * 100}% of your ${RESOURCE_LABELS[name]}: ${loss}.` : `You have no ${RESOURCE_LABELS[name]} to lose.`;
+}
+
+function loseShare(name) {
+  const loss = getLoss(name);
+  game[name] -= loss;
+  if (name === 'citizens') return loss > 0 ? formatCount(loss, 'Citizen lost', 'Citizens lost') : 'The last Citizen survived';
+  return loss > 0 ? `-${loss} ${RESOURCE_LABELS[name]}` : `No ${RESOURCE_LABELS[name]} to lose`;
+}
+
+const getPanicLoss = () => Math.ceil(game.citizens * RESOURCE_LOSS); // Every citizen gives 1 AP
+
+/** Disaster that takes a share of a resource */
+function createLoss(title, icon, name, story) {
   return {
-    title: effect.title,
-    description: effect.describe(severity),
+    title,
+    describe: () => `${story} ${describeLoss(name)}`,
+    apply: () => `${icon} ${title}! ${loseShare(name)}.`
   };
 }
 
-function getStructureCount(type) {
-  return game.board.getStructuresOfType(type).length;
-}
+// ----- Tiles -----
 
-function resolveAdverseEffect(game, cardId, severity) {
-  const effect = ADVERSE_EFFECTS[cardId];
-  if (!effect) {
-    return {
-      title: 'Strange Omen',
-      message: 'The spirits are silent. No disaster this time.',
-      attenuated: true,
-      details: [],
-    };
-  }
-  return effect.apply(game, severity);
-}
-
-function destroyRandomStructures(game, type, count) {
-  const atRisk = shuffleArray(game.board.getStructuresOfType(type)).slice(0, count);
-  const targets = sampleLosses(atRisk);
-  const details = [];
-  targets.forEach(({ q, r }) => {
-    game.board.removeStructure(q, r);
-    details.push(`${type} at (${q}, ${r}) destroyed`);
-  });
-  return { destroyed: targets.length, atRisk: atRisk.length, details };
-}
-
-function burnRandomForestTiles(game, count, preferStructureAdjacent = false) {
-  const board = game.board;
-  let candidates = board.getOwnedTiles(tile => tile.type === 'Woods' || tile.type === 'Oak');
-
-  if (preferStructureAdjacent && candidates.length > 0) {
-    const priority = candidates.filter(({ q, r }) => (
-      getHexNeighbors(q, r).some(key => board.structures.has(key))
-    ));
-    if (priority.length > 0) candidates = priority;
-  }
-
-  const atRisk = shuffleArray(candidates).slice(0, count);
-  const targets = sampleLosses(atRisk);
-  const details = [];
-  targets.forEach(({ q, r }) => {
-    const result = board.burnTile(q, r);
-    if (result.hadStructure) details.push(`Structure burned at (${q}, ${r})`);
-    if (result.terrainChanged) details.push(`Forest burned at (${q}, ${r})`);
-  });
-  return { burned: targets.length, atRisk: atRisk.length, details };
-}
-
-function applyResourcePenalty(game, resource, amount, label) {
-  const before = game[resource];
-  const lost = sampleLossCount(Math.min(before, amount));
-  game[resource] = before - lost;
+/** Disaster that destroys structures, or takes a resource if there are none. types: all the structures at risk */
+function createDestruction(title, icon, type, plural, resource, story, types = [type]) {
   return {
-    lost,
-    message: lost > 0 ? `Lost ${lost} ${label}` : `No ${label} to lose`,
+    title,
+    describe: () => (getStructureCount(...types) > 0
+      ? `${story} Each ${type} ${HIT_TEXT} destroyed. At least one is.`
+      : `There is no ${type} to hit. ${describeLoss(resource)}`),
+    apply() {
+      const hit = sampleHits(game.board.getStructuresOfType(...types));
+      if (hit.length === 0) return `${icon} ${title}! ${loseShare(resource)}.`;
+      hit.forEach(({ q, r }) => game.board.removeStructure(q, r));
+      return `${icon} ${title}! ${formatCount(hit.length, type, plural)} destroyed.`;
+    }
   };
 }
 
-function applyCitizenLoss(game, count) {
-  const before = game.citizens;
-  const lost = sampleLossCount(Math.min(count, before - 1)); // At least 1 survives
-  game.citizens = before - lost;
+const getOwnedForests = () => game.board.getOwnedTiles(tile => tile.type === 'Woods' || tile.type === 'Oak');
+
+/** Owned forests next to a structure, or all of them if there are none */
+function getForestsNearStructures() {
+  const forests = getOwnedForests();
+  const near = forests.filter(({ q, r }) => getHexNeighbors(q, r).some(key => game.board.structures.has(key)));
+  return near.length > 0 ? near : forests;
+}
+
+/** Disaster that burns forests, or takes Wood if there are none */
+function createFire(title, getForests, story) {
   return {
-    lost,
-    message: lost > 0
-      ? `${lost} villager(s) fell ill and perished`
-      : 'The village resisted the outbreak',
+    title,
+    describe: () => (getForests().length > 0 ? `${story} ${HIT_TEXT} burned. At least one is.` : `There are no forests to burn. ${describeLoss('wood')}`),
+    apply() {
+      const hit = sampleHits(getForests());
+      if (hit.length === 0) return `🔥 ${title}! ${loseShare('wood')}.`;
+      hit.forEach(({ q, r }) => game.board.burnTile(q, r));
+      return `🔥 ${title}! ${formatCount(hit.length, 'forest tile')} burned.`;
+    }
   };
 }
 
-function applyApDebuff(game, severity, basePenalty) {
-  const extra = severity >= 3 ? 1 : 0;
-  const penalty = basePenalty + extra;
-  game.eventDebuffs.apPenalty = (game.eventDebuffs.apPenalty || 0) + penalty;
-  return {
-    penalty,
-    message: `Next turn: -${penalty} AP`,
-  };
-}
-
+// describe(): what can happen, before it does. apply(): do it, and return what happened
 const ADVERSE_EFFECTS = {
-  Wood: {
-    title: 'Wildfire',
-    describe: (s) => `Forest fire spreads! It hits up to ${s} owned forest tile(s), and any structures on them. ${SURVIVAL_TEXT}`,
-    apply(game, severity) {
-      const result = burnRandomForestTiles(game, severity);
-      const details = [...result.details];
-      let attenuated = false;
-      let message = '';
-
-      if (result.atRisk === 0) {
-        attenuated = true;
-        const fallback = applyResourcePenalty(game, 'wood', 1, 'Wood');
-        details.push(fallback.message);
-        message = '🔥 Wildfire! No forests to burn — your Wood is at risk instead.';
-      } else {
-        message = `🔥 Wildfire! ${result.burned} tile(s) scorched.`;
-      }
-
-      return { title: this.title, message, attenuated, details };
-    },
-  },
-
-  Food: {
-    title: 'Blight',
-    describe: (s) => `Crop blight hits up to ${s} Field(s). ${SURVIVAL_TEXT}`,
-    apply(game, severity) {
-      const result = destroyRandomStructures(game, 'Field', severity);
-      const details = [...result.details];
-      let attenuated = false;
-
-      if (result.atRisk === 0) {
-        attenuated = true;
-        const fallback = applyResourcePenalty(game, 'food', 2 * severity, 'Food');
-        details.push(fallback.message);
-        return {
-          title: this.title,
-          message: '🌾 Blight! No fields to destroy — food stores are at risk instead.',
-          attenuated,
-          details,
-        };
-      }
-
-      return {
-        title: this.title,
-        message: `🌾 Blight! ${result.destroyed} Field(s) destroyed.`,
-        attenuated: false,
-        details,
-      };
-    },
-  },
-
-  Gold: {
-    title: 'Heavy Tax',
-    describe: (s) => `Corrupt officials try to seize up to ${2 * s} Gold. ${SURVIVAL_TEXT}`,
-    apply(game, severity) {
-      const amount = 2 * severity;
-      const result = applyResourcePenalty(game, 'gold', amount, 'Gold');
-      return {
-        title: this.title,
-        message: `💰 Heavy Tax! ${result.message}.`,
-        attenuated: result.lost === 0,
-        details: [result.message],
-      };
-    },
-  },
-
-  Stone: {
-    title: 'Landslide',
-    describe: (s) => `A landslide hits up to ${s} Stone in your stockpile. ${SURVIVAL_TEXT}`,
-    apply(game, severity) {
-      const result = applyResourcePenalty(game, 'stone', severity, 'Stone');
-      return {
-        title: this.title,
-        message: `🪨 Landslide! ${result.message}.`,
-        attenuated: result.lost === 0,
-        details: [result.message],
-      };
-    },
-  },
-
-  House: {
-    title: 'Urban Fire',
-    describe: (s) => `Fire hits up to ${s} House(s). ${SURVIVAL_TEXT}`,
-    apply(game, severity) {
-      const result = destroyRandomStructures(game, 'House', severity);
-      const details = [...result.details];
-      let attenuated = false;
-
-      if (result.atRisk === 0) {
-        attenuated = true;
-        const fallback = applyResourcePenalty(game, 'gold', 2 * severity, 'Gold');
-        details.push(fallback.message);
-        return {
-          title: this.title,
-          message: '🔥 Urban Fire! No houses to burn — valuables are at risk instead.',
-          attenuated,
-          details,
-        };
-      }
-
-      return {
-        title: this.title,
-        message: `🔥 Urban Fire! ${result.destroyed} House(s) destroyed.`,
-        attenuated: false,
-        details,
-      };
-    },
-  },
-
-  Field: {
-    title: 'Drought',
-    describe: (s) => `Drought hits up to ${s} Field(s). ${SURVIVAL_TEXT}`,
-    apply(game, severity) {
-      const result = destroyRandomStructures(game, 'Field', severity);
-      const details = [...result.details];
-      let attenuated = false;
-
-      if (result.atRisk === 0) {
-        attenuated = true;
-        const fallback = applyResourcePenalty(game, 'food', 2 * severity, 'Food');
-        details.push(fallback.message);
-        return {
-          title: this.title,
-          message: '☀️ Drought! No fields left — food reserves are at risk.',
-          attenuated,
-          details,
-        };
-      }
-
-      return {
-        title: this.title,
-        message: `☀️ Drought! ${result.destroyed} Field(s) withered.`,
-        attenuated: false,
-        details,
-      };
-    },
-  },
-
-  Citizen: {
-    title: 'Plague',
-    describe: (s) => `Disease hits up to ${s} villager(s), but never the last one. ${SURVIVAL_TEXT}`,
-    apply(game, severity) {
-      const result = applyCitizenLoss(game, severity);
-      return {
-        title: this.title,
-        message: `🤒 Plague! ${result.message}.`,
-        attenuated: result.lost === 0,
-        details: [result.message],
-      };
-    },
-  },
+  Food: createDestruction('Blight', '🥀', 'Field', 'Fields', 'food', 'A disease hits the crops.'),
+  Field: createDestruction('Drought', '☀️', 'Field', 'Fields', 'food', 'It has not rained for months.'),
+  House: createDestruction('Urban Fire', '🔥', 'House', 'Houses', 'gold', 'A fire spreads in the village.', HOUSES),
+  Granary: createDestruction('Rats', '🐀', 'Granary', 'Granaries', 'food', 'Rats infest the stores.'),
+  Bridge: createDestruction('Storm', '⛈️', 'Bridge', 'Bridges', 'wood', 'A storm hits the coast.'),
+  Gold: createLoss('Heavy Tax', '💰', 'gold', 'Corrupt officials are in town.'),
+  Stone: createLoss('Landslide', '🪨', 'stone', 'A landslide buries your stockpile.'),
+  Citizen: createLoss('Plague', '🤒', 'citizens', 'A disease spreads in the village.'),
+  Wood: createFire('Wildfire', getOwnedForests, 'Each of your forest tiles, with any structure on it,'),
+  Axe: createFire('Uncontrolled Blaze', getForestsNearStructures, 'The fire starts near the buildings. Each forest tile there'),
 
   Draw_3: {
     title: 'Panic',
-    describe: (s) => {
-      const penalty = 2 + (s >= 3 ? 1 : 0);
-      return `Mass panic — next turn starts with ${penalty} fewer AP.`;
-    },
-    apply(game, severity) {
-      const result = applyApDebuff(game, severity, 2);
-      return {
-        title: this.title,
-        message: `😱 Panic! ${result.message}.`,
-        attenuated: false,
-        details: [result.message],
-      };
-    },
-  },
-
-  Granary: {
-    title: 'Rats',
-    describe: () => (getStructureCount('Granary') > 0
-      ? `Rats infest all your Granaries. ${SURVIVAL_TEXT}`
-      : `With no Granary to infest, rats attack all your Food. ${SURVIVAL_TEXT}`),
-    apply(game) {
-      // All the Granaries are at risk, whatever the severity
-      const { destroyed, details } = destroyRandomStructures(game, 'Granary', getStructureCount('Granary'));
-      if (destroyed > 0) return { title: this.title, message: `🐀 Rats! ${destroyed} ${destroyed === 1 ? 'Granary' : 'Granaries'} destroyed.`, attenuated: false, details };
-      const result = applyResourcePenalty(game, 'food', game.food, 'Food');
-      return {
-        title: this.title,
-        message: `🐀 Rats! ${result.message}.`,
-        attenuated: true,
-        details: [result.message],
-      };
-    },
-  },
-
-  Bridge: {
-    title: 'Storm',
-    describe: (s) => (getStructureCount('Bridge') > 0
-      ? 'A storm destroys one Bridge.'
-      : `A storm hits up to ${2 * s} Wood. ${SURVIVAL_TEXT}`),
-    apply(game, severity) {
-      const { destroyed, details } = destroyRandomStructures(game, 'Bridge', 1);
-      if (destroyed > 0) return { title: this.title, message: '⛈️ Storm! A Bridge is destroyed.', attenuated: false, details };
-      const result = applyResourcePenalty(game, 'wood', 2 * severity, 'Wood');
-      return {
-        title: this.title,
-        message: `⛈️ Storm! ${result.message}.`,
-        attenuated: true,
-        details: [result.message],
-      };
-    },
+    describe: () => `Mass panic: the next turn starts with ${RESOURCE_LOSS * 100}% fewer AP (-${getPanicLoss()}).`,
+    apply() {
+      const loss = getPanicLoss();
+      game.eventDebuffs.apPenalty += loss;
+      return `😱 Panic! Next turn: -${loss} AP.`;
+    }
   },
 
   Expand: {
     title: 'Border Raid',
-    describe: (s) => `Invaders attack up to ${s} border tile(s) without structures. ${SURVIVAL_TEXT}`,
-    apply(game, severity) {
-      const candidates = game.board.getBorderOwnedTilesWithoutStructures();
-      const atRisk = shuffleArray(candidates).slice(0, severity);
-      const targets = sampleLosses(atRisk);
-      const details = [];
-
-      targets.forEach(({ q, r }) => {
-        game.board.unclaimTile(q, r);
-        details.push(`Territory lost at (${q}, ${r})`);
-      });
-
-      if (atRisk.length === 0) {
-        const fallback = applyResourcePenalty(game, 'gold', severity, 'Gold');
-        details.push(fallback.message);
-        return {
-          title: this.title,
-          message: '⚔️ Border Raid! No vulnerable borders — your Gold is at risk instead.',
-          attenuated: true,
-          details,
-        };
-      }
-
-      return {
-        title: this.title,
-        message: `⚔️ Border Raid! ${targets.length} tile(s) lost.`,
-        attenuated: false,
-        details,
-      };
-    },
-  },
-
-  Axe: {
-    title: 'Uncontrolled Blaze',
-    describe: (s) => `A runaway blaze hits up to ${s} forest tile(s), prioritizing areas near buildings. ${SURVIVAL_TEXT}`,
-    apply(game, severity) {
-      const result = burnRandomForestTiles(game, severity, true);
-      const details = [...result.details];
-      let attenuated = false;
-
-      if (result.atRisk === 0) {
-        attenuated = true;
-        const fallback = applyResourcePenalty(game, 'wood', severity, 'Wood');
-        details.push(fallback.message);
-        return {
-          title: this.title,
-          message: '🔥 Uncontrolled Blaze! Timber stockpiles are at risk instead.',
-          attenuated,
-          details,
-        };
-      }
-
-      return {
-        title: this.title,
-        message: `🔥 Uncontrolled Blaze! ${result.burned} tile(s) burned.`,
-        attenuated: false,
-        details,
-      };
-    },
-  },
+    describe: () => (game.board.getBorderOwnedTilesWithoutStructures().length > 0
+      ? `Invaders attack. Each border tile without a structure ${HIT_TEXT} lost. At least one is.`
+      : `There are no free border tiles to attack. ${describeLoss('gold')}`),
+    apply() {
+      const hit = sampleHits(game.board.getBorderOwnedTilesWithoutStructures());
+      if (hit.length === 0) return `⚔️ Border Raid! ${loseShare('gold')}.`;
+      hit.forEach(({ q, r }) => game.board.unclaimTile(q, r));
+      return `⚔️ Border Raid! ${formatCount(hit.length, 'tile')} lost.`;
+    }
+  }
 };
 
 // The better versions of a card have the same disaster
 ADVERSE_EFFECTS.Food_2 = ADVERSE_EFFECTS.Food_3 = ADVERSE_EFFECTS.Food;
+ADVERSE_EFFECTS.House_2 = ADVERSE_EFFECTS.House;

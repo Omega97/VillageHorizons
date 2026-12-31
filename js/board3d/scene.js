@@ -33,6 +33,13 @@ function scatter(random, count, radius, distance) {
   return points;
 }
 
+const BUILDINGS = {
+  house: { model: 'House', turn: 0.35, scale: 1.4 },
+  house_2: { model: 'House_2', turn: 0.35, scale: 1.4 },
+  granary: { model: 'Granary', turn: 0, scale: 1.25 }
+};
+const CHIMNEYS = { House: [0.2, 0.78, -0.13], House_2: [0.22, 1.13, -0.13] }; // Where the smoke comes out
+
 /** The models on a tile: [{ model, x, y, z, turn, scale }], relative to the center of the tile.
  *  look: { terrain, structure, direction }. facing: angle of the side of the buildings that has the door */
 export function getTileModels(q, r, { terrain, structure, direction }, facing) {
@@ -58,9 +65,9 @@ export function getTileModels(q, r, { terrain, structure, direction }, facing) {
     return [{ model: 'Bridge', ...center, y: WATER_HEIGHT - 0.04, turn: Math.atan2(x, z), scale: 1 }];
   }
   if (structure) {
-    const model = structure === 'house' ? 'House' : 'Granary';
+    const { model, turn, scale } = BUILDINGS[structure];
     return [
-      { model, ...center, y: LAND_HEIGHT, turn: facing + (structure === 'house' ? 0.35 : 0), scale: model === 'House' ? 1.4 : 1.25 },
+      { model, ...center, y: LAND_HEIGHT, turn: facing + turn, scale },
       ...scatter(random, 14, 0.8, 0.1).filter(p => hypot(p.x, p.z) > 0.72).map(p => place('grass', p, 1))
     ];
   }
@@ -239,7 +246,7 @@ export class World {
       for (const item of getTileModels(q, r, look, this.facing)) {
         const matrix = getMatrix(item, center);
         models.push({ key, model: item.model, matrix });
-        if (item.model === 'House') chimneys.push(new THREE.Vector3(0.2, 0.78, -0.13).applyMatrix4(matrix));
+        if (CHIMNEYS[item.model]) chimneys.push(new THREE.Vector3(...CHIMNEYS[item.model]).applyMatrix4(matrix));
       }
       if (look.isOwned) {
         getHexNeighbors(q, r).forEach((neighbor, i) => { // Side i of the hexagon faces HEX_DIRECTIONS[i]

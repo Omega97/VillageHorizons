@@ -112,6 +112,17 @@
       "cost": {}
     },
     {
+      "id": "House_2",
+      "name": "House II",
+      "effect": "+2 Gold/turn. Room: 10 👥 6 🍞",
+      "era": 2,
+      "copies": 2,
+      "ap": 1,
+      "gold": 5,
+      "type": "structure",
+      "cost": { "wood": 2, "stone": 1 }
+    },
+    {
       "id": "Granary",
       "name": "Granary",
       "effect": "+1 Food/turn per Field next to it",

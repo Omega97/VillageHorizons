@@ -9,13 +9,13 @@
     {
       "imports": {
         "three": "./js/vendor/three/three.module.js",
-        "board3d/models": "./js/board3d/models.js?v=1",
+        "board3d/models": "./js/board3d/models.js?v=2",
         "board3d/materials": "./js/board3d/materials.js?v=1",
-        "board3d/scene": "./js/board3d/scene.js?v=1"
+        "board3d/scene": "./js/board3d/scene.js?v=2"
       }
     }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=30">
+  <link rel="stylesheet" href="css/style.css?v=34">
 </head>
 <body>
   <div id="game-container">
@@ -40,6 +40,7 @@
       <!-- Just below the bar -->
       <div id="year-info">
         <span title="Chance of a disaster at the end of this year">⛈️ <span class="label">Disaster: </span><span id="event-risk"></span></span>
+        <span title="Chance of a positive event at the end of this year. The first event of a game is always positive">🍀 <span class="label">Good event: </span><span id="blessing-chance"></span></span>
         <span id="era-progress" title="Citizens needed for the next era, with new cards in the market"></span>
       </div>
     </div>
@@ -178,7 +179,7 @@
   <div id="event-overlay">
     <div id="event-reveal">
       <div id="event-card-wrap" class="event-card-wrap"></div>
-      <div id="event-severity" class="event-severity"></div>
+      <div id="event-kind" class="event-kind"></div>
       <h3 id="event-title" class="event-adverse-title"></h3>
       <p id="event-description" class="event-adverse-desc"></p>
       <p id="event-pay-info"></p>
@@ -194,29 +195,30 @@
   </div>
 
   <script src="js/settings.js?v=2"></script>
-  <script src="js/sound.js?v=1"></script>
+  <script src="js/sound.js?v=2"></script>
   <script src="js/utils.js?v=4"></script>
   <script src="js/dialog.js?v=4"></script>
-  <script src="js/board.js?v=19"></script>
+  <script src="js/board.js?v=20"></script>
   <script src="js/deck.js?v=4"></script>
-  <script src="js/game.js?v=18"></script>
-  <script src="js/events.js?v=10"></script>
-  <script src="js/ui.js?v=32"></script>
-  <script src="js/animations.js?v=16"></script>
-  <script src="js/forecast.js?v=1"></script>
+  <script src="js/game.js?v=22"></script>
+  <script src="js/events.js?v=13"></script>
+  <script src="js/blessings.js?v=3"></script>
+  <script src="js/ui.js?v=36"></script>
+  <script src="js/animations.js?v=18"></script>
+  <script src="js/forecast.js?v=3"></script>
   <script src="js/map-cursor.js?v=6"></script>
-  <script src="js/targeting.js?v=1"></script>
+  <script src="js/targeting.js?v=2"></script>
   <script src="js/era-banner.js?v=1"></script>
   <script src="js/hints.js?v=1"></script>
   <script src="js/drag.js?v=10"></script>
   <script src="js/touch.js?v=1"></script>
-  <script src="js/save.js?v=1"></script>
+  <script src="js/save.js?v=2"></script>
   <script src="js/deck-view.js?v=2"></script>
   <script src="js/menu.js?v=2"></script>
   <script src="js/keyboard.js?v=14"></script>
   <script src="js/idle.js?v=5"></script>
-  <script src="js/main.js?v=21"></script>
-  <script type="module" src="js/board3d/main.js?v=1"></script>
+  <script src="js/main.js?v=22"></script>
+  <script type="module" src="js/board3d/main.js?v=3"></script>
 
 </body>
 </html>

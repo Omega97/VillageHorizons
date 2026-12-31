@@ -2,7 +2,7 @@
 // The game is saved at the start of every year. After a reload, that year starts again with the same cards.
 
 const SAVE_VERSION = 1; // Increase it when old saves cannot be read any more
-const SAVED_NUMBERS = ['year', 'citizens', 'maxCitizens', 'era', 'lastMarketEra', 'ap', 'food', 'gold', 'wood', 'stone'];
+const SAVED_NUMBERS = ['year', 'events', 'skips', 'citizens', 'maxCitizens', 'era', 'lastMarketEra', 'ap', 'food', 'gold', 'wood', 'stone'];
 const TERRAINS = ['Prairie', 'Beach', 'Sea', 'Deep Sea', 'Woods', 'Oak', 'Mountain'];
 
 function saveGame() {
@@ -42,6 +42,8 @@ function readSave(save) {
   const checkCards = cards => check(Array.isArray(cards) && cards.every(id => Object.hasOwn(CARD_TEMPLATES, id)), 'cards');
 
   check(save.version === SAVE_VERSION, 'version');
+  save.events ??= 0; // Games saved before these existed
+  save.skips ??= 0;
   for (const name of SAVED_NUMBERS) check(Number.isInteger(save[name]) && save[name] >= 0, name);
   check(save.year >= 1 && save.citizens >= 1 && save.era >= 1 && save.era <= ERA_POPULATIONS.length, 'numbers');
   [save.player_cards, save.sold_cards, save.deck?.deck, save.deck?.hand, save.deck?.discard].forEach(checkCards);

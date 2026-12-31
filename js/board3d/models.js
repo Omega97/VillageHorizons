@@ -185,6 +185,46 @@ function createHouse() {
   return { matte: merge(matte), glass: merge(glass) };
 }
 
+/** House II: a ground floor of stone, and a wider floor of wood above it */
+function createBigHouse() {
+  const wall = '#f0e4c9', wood = '#5f4029', stone = '#8d8a88', stones = ['#a5a19c', '#b7b3ad', '#96928e'];
+  const matte = [
+    paint(box(0.8, 0.07, 0.6), '#77736f', { at: [0, 0.035, 0] }),
+    paint(box(0.7, 0.36, 0.5), stone, { at: [0, 0.23, 0] }),
+    paint(box(0.84, 0.045, 0.64), wood, { at: [0, 0.425, 0] }),
+    paint(box(0.78, 0.3, 0.58), wall, { at: [0, 0.59, 0] }),
+    paint(createRoof(0.96, 0.38, 0.8), '#b8452f', { at: [0, 0.72, 0] }),
+    paint(box(0.98, 0.035, 0.055), '#7d2c1e', { at: [0, 1.095, 0] }),
+    paint(box(0.12, 0.42, 0.12), stone, { at: [0.22, 0.92, -0.13] }),
+    paint(box(0.15, 0.03, 0.15), '#77736f', { at: [0.22, 1.13, -0.13] }),
+    paint(box(0.15, 0.24, 0.03), wood, { at: [0, 0.19, 0.255] }),
+    paint(box(0.24, 0.05, 0.12), stones[1], { at: [0, 0.05, 0.33] })
+  ];
+  // Blocks that stick out of the stone walls
+  const random = createRandom(11);
+  for (let row = 0; row < 4; row++) {
+    for (let i = 0; i < 5; i++) {
+      const color = stones[Math.floor(random() * 3)];
+      const x = -0.28 + i * 0.14 + (row % 2 ? 0.03 : -0.03);
+      const y = 0.115 + row * 0.085;
+      if (abs(x) > 0.1) matte.push(paint(box(0.12, 0.07, 0.02), color, { at: [x, y, 0.25] }));
+      matte.push(paint(box(0.12, 0.07, 0.02), color, { at: [x, y, -0.25] }));
+      if (i < 4) for (const side of [-0.35, 0.35]) matte.push(paint(box(0.02, 0.07, 0.11), color, { at: [side, y, -0.18 + i * 0.12] }));
+    }
+  }
+  for (const x of [-0.39, -0.13, 0.13, 0.39]) for (const z of [-0.29, 0.29]) matte.push(paint(box(0.045, 0.3, 0.045), wood, { at: [x, 0.59, z] }));
+  for (const z of [-0.29, 0.29]) matte.push(paint(box(0.82, 0.04, 0.04), wood, { at: [0, 0.72, z] }));
+  const glass = [];
+  const addWindow = (x, y, z) => {
+    matte.push(paint(box(0.15, 0.15, 0.02), wood, { at: [x, y, z] }));
+    glass.push(paint(box(0.11, 0.11, 0.02), '#ffd58a', { at: [x, y, z + 0.009] }));
+  };
+  for (const x of [-0.26, 0, 0.26]) addWindow(x, 0.59, 0.293);
+  for (const x of [-0.22, 0.22]) addWindow(x, 0.24, 0.258);
+  for (const x of [-0.395, 0.395]) glass.push(paint(box(0.02, 0.12, 0.14), '#ffd58a', { at: [x, 0.59, 0] }));
+  return { matte: merge(matte), glass: merge(glass) };
+}
+
 function createGranary() {
   const matte = [
     paint(cylinder(0.4, 0.44, 0.12, 12), '#8d8a88', { at: [0, 0.06, 0] }),
@@ -234,6 +274,7 @@ export function createModels() {
     mountain1: { matte: createMountain(14) },
     mountain2: { matte: createMountain(27) },
     House: createHouse(),
+    House_2: createBigHouse(),
     Granary: createGranary(),
     Bridge: createBridge(),
     borderSide: { metal: paint(new THREE.CapsuleGeometry(0.034, 0.93, 3, 8), '#ffc24d', { turn: [0, 0, PI / 2] }) }

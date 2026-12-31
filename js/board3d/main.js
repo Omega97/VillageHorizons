@@ -100,7 +100,7 @@ class Board3D {
     for (const [key, { hex, iconClasses }] of boardView.tiles) {
       const has = name => hex.classList.contains(name);
       const terrain = has('fogged') ? 'deep-sea' : ['prairie', 'woods', 'oak', 'mountain', 'beach', 'sea', 'deep-sea'].find(has);
-      const structure = ['field', 'house', 'granary', 'bridge'].find(name => has(`has-${name}`)) || null;
+      const structure = ['field', 'house', 'house_2', 'granary', 'bridge'].find(name => has(`has-${name}`)) || null;
       const direction = structure === 'bridge' ? Number(iconClasses.match(/bridge-(\d)/)[1]) : null;
       const isOwned = Boolean(game.board.tiles.get(key)?.owned);
       looks.set(key, { terrain, structure, direction, isOwned, isWater: terrain === 'sea' || terrain === 'deep-sea' });
@@ -128,7 +128,7 @@ class Board3D {
     this.wantedStates.set([
       brightness,
       has('event-hit') ? 1 : isWrong ? 0.55 : 0,
-      isTarget ? 0.55 : 0,
+      has('event-gift') ? 1 : isTarget ? 0.55 : 0,
       isWrong ? 0 : isPointed ? 1 : key === this.hoveredKey ? 0.3 : 0
     ], ((r + STATE_SIZE / 2) * STATE_SIZE + q + STATE_SIZE / 2) * 4);
   }

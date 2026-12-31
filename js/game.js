@@ -1,6 +1,7 @@
-const STRUCTURES = ['House', 'Field', 'Granary']; // Cards that build something on a Prairie
+const STRUCTURES = ['House', 'House_2', 'Field', 'Granary']; // Cards that build something on a Prairie
 const STRUCTURE_INCOME = 2; // Food from each Field and Gold from each House, every turn
-const CITIZENS_PER_HOUSE = 5; // Each House raises the population limit (default = 5)
+const CITIZENS_PER_HOUSE = { House: 5, House_2: 10 }; // Each House raises the population limit (default = 5 and 10)
+const HOUSES = Object.keys(CITIZENS_PER_HOUSE); // Everything that counts as a House
 const FOOD_PER_HOUSE = 6;     // Each House raises the food limit (default = 6)
 const FOOD_PER_GRANARY = 10;  // Each Granary raises the food limit (default = 10)
 const GRANARY_INCOME = 1;     // Food from a Granary for each Field next to it, every turn (default = 1)
@@ -28,7 +29,9 @@ class Game {
     // Use data loaded from JSON
     this.player_cards = [...STARTING_DECK];
     this.sold_cards = []; // Sold copies: they never come back to the market
-    this.eventDebuffs = { apPenalty: 0 };
+    this.events = 0; // Events so far: the first one is always positive
+    this.skips = 0;  // Disasters avoided by paying: each one makes the next more expensive
+    this.eventDebuffs = { apPenalty: 0 }; // For the next turn. Below 0: more AP
     // Turn 1 is prepared by main.js: it needs the global game, to know which cards can be used
   }
 
@@ -41,20 +44,27 @@ class Game {
 
   /** Maximum number of citizens. If Houses are lost, the citizens in excess stay, but no new ones can come */
   getPopulationLimit() {
-    return CITIZENS_PER_HOUSE * this.board.getStructuresOfType('House').length;
+    return this.board.getStructuresOfType(...HOUSES).reduce((sum, { type }) => sum + CITIZENS_PER_HOUSE[type], 0);
   }
 
   /** Maximum amount of food. At the end of the turn, after the citizens eat, the excess spoils */
   getFoodLimit() {
-    return FOOD_PER_HOUSE * this.board.getStructuresOfType('House').length
+    return FOOD_PER_HOUSE * this.board.getStructuresOfType(...HOUSES).length
       + FOOD_PER_GRANARY * this.board.getStructuresOfType('Granary').length;
+  }
+
+  /** All the Fields together never give more Food than the citizens. The oldest Fields come first, so the last ones may give less, or nothing */
+  getFieldIncome(key) {
+    const fields = [...this.board.structures.keys()].filter(k => this.board.structures.get(k) === 'Field');
+    const foodBefore = STRUCTURE_INCOME * fields.indexOf(key);
+    return Math.min(STRUCTURE_INCOME, Math.max(0, this.citizens - foodBefore));
   }
 
   /** What the structure on a tile ("q,r") produces every turn: { resource, amount } */
   getIncome(key) {
     const type = this.board.structures.get(key);
-    if (type === 'House') return { resource: 'gold', amount: STRUCTURE_INCOME };
-    if (type === 'Field') return { resource: 'food', amount: STRUCTURE_INCOME };
+    if (HOUSES.includes(type)) return { resource: 'gold', amount: STRUCTURE_INCOME };
+    if (type === 'Field') return { resource: 'food', amount: this.getFieldIncome(key) };
     if (type === 'Granary') {
       const fields = getHexNeighbors(...key.split(',').map(Number)).filter(k => this.board.structures.get(k) === 'Field');
       return { resource: 'food', amount: GRANARY_INCOME * fields.length };
@@ -228,11 +238,6 @@ class Game {
 
     // 5. Draw starting hand for free
     this.deck.draw(HAND_SIZE);
-  }
-
-  resolveAdverseEvent(cardId) {
-    const severity = getEventSeverity(this.year);
-    return resolveAdverseEffect(this, cardId, severity);
   }
 
   /** What all the structures produce at the end of the turn */

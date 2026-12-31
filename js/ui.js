@@ -247,8 +247,9 @@ function renderAll() {
 
 // What each tile does. A structure takes the place of its terrain
 const TILE_DESCRIPTIONS = {
-  House: `+${STRUCTURE_INCOME} Gold per turn. Room for ${CITIZENS_PER_HOUSE} Citizens and ${FOOD_PER_HOUSE} Food.`,
-  Field: `+${STRUCTURE_INCOME} Food per turn.`,
+  House: `+${STRUCTURE_INCOME} Gold per turn. Room for ${CITIZENS_PER_HOUSE.House} Citizens and ${FOOD_PER_HOUSE} Food.`,
+  House_2: `+${STRUCTURE_INCOME} Gold per turn. Room for ${CITIZENS_PER_HOUSE.House_2} Citizens and ${FOOD_PER_HOUSE} Food.`,
+  Field: `+${STRUCTURE_INCOME} Food per turn. All the Fields together give at most 1 Food per Citizen.`,
   Granary: `+${GRANARY_INCOME} Food per turn for each Field next to it. Room for ${FOOD_PER_GRANARY} Food.`,
   Bridge: 'It joins two pieces of land: Expand can go on from here.',
   Prairie: 'You can build a House, a Field or a Granary here.',
@@ -310,9 +311,9 @@ function getTileInfo({ q, r }) {
   const isFar = island !== undefined && !board.getReachableIslands().has(island);
   const name = game.board.structures.get(`${q},${r}`) || (tile ? tile.type : 'Sea');
   return `
-    <strong>${name}</strong> <small>(${q}, ${r})</small><br>
+    <strong>${CARD_TEMPLATES[name]?.name || name}</strong> <small>(${q}, ${r})</small><br>
     <small>${tile && tile.owned ? '✅ Your land' : isFar ? '🔒 Another island: build a Bridge first' : !board.isLand(`${q},${r}`) && !board.isCoast(q, r) ? '🔒 Open sea: it cannot be claimed' : '🔒 Not yours: claim it with Expand first'}</small><br>
-    ${TILE_DESCRIPTIONS[name] || ''}${name === 'Granary' ? ` Now: +${game.getIncome(`${q},${r}`).amount}.` : ''}
+    ${TILE_DESCRIPTIONS[name] || ''}${name === 'Granary' || name === 'Field' ? ` Now: +${game.getIncome(`${q},${r}`).amount}.` : ''}
   `;
 }
 
@@ -590,7 +591,9 @@ function endMarketPhase() {
 
 // ====================== EVENT PHASE ======================
 let currentEventCard = null;
-let currentEventResult = null;
+let eventStartEra = 1;
+
+const getEventEffect = (cardId, isPositive) => (isPositive ? POSITIVE_EFFECTS : ADVERSE_EFFECTS)[cardId];
 
 async function showEventPhase() {
   currentEventCard = drawEventCard(game.player_cards);
@@ -600,10 +603,13 @@ async function showEventPhase() {
     return;
   }
 
-  // 1. Reveal the card. The player can pay to avoid it
+  // 1. Reveal the card. The player can pay to avoid a disaster
+  const isPositive = Math.random() < getPositiveChance();
+  game.events++;
+  eventStartEra = game.era;
   startUpkeep(); // Blocks the game until the player continues
-  revealEventCard(currentEventCard);
-  const isPaid = await chooseEventAction();
+  revealEventCard(currentEventCard, isPositive);
+  const isPaid = await chooseEventAction(isPositive);
   startUpkeep(); // Clicks made before the choice must not skip what comes now
   document.getElementById('event-reveal').hidden = true;
   if (isPaid) {
@@ -614,25 +620,24 @@ async function showEventPhase() {
 
   // 2. The board and the resources change
   const before = takeEventSnapshot();
-  currentEventResult = game.resolveAdverseEvent(currentEventCard);
-  const wasBoardHit = await animateEvent(before, EVENT_ICONS[currentEventCard] || '💥');
+  const message = getEventEffect(currentEventCard, isPositive).apply();
+  await animateEvent(before, (isPositive ? BLESSING_ICONS : EVENT_ICONS)[currentEventCard] || '💥', isPositive);
 
   // 3. Say what happened
-  const { message, details } = currentEventResult;
-  const extra = wasBoardHit ? [] : details.filter(detail => !message.includes(detail));
-  document.getElementById('event-message').textContent = [message, ...extra].join(' ');
+  document.getElementById('event-message').textContent = message;
   document.getElementById('event-result').hidden = false;
 }
 
 const EVENT_CHOICE_GUARD = 400; // ms when the buttons do not work yet: the player was still using the market (default = 400)
 
-/** Wait for one of the two buttons of the event: pay, or accept the disaster. Returns whether the player paid */
-function chooseEventAction() {
+/** Wait for one of the two buttons of the event: pay, or accept it. Nobody pays to avoid a positive event. Returns whether the player paid */
+function chooseEventAction(isPositive) {
   const pay = document.getElementById('event-pay');
   const accept = document.getElementById('event-accept');
   const cost = getEventSkipCost();
   pay.textContent = `Pay ${cost} 💰`;
-  pay.disabled = game.gold < cost;
+  pay.disabled = isPositive || game.gold < cost;
+  pay.hidden = document.getElementById('event-pay-info').hidden = isPositive;
   document.getElementById('event-pay-info').textContent = pay.disabled
     ? `You need ${cost} Gold to avoid it, and you have ${game.gold}.`
     : `Pay to avoid it: you have ${game.gold} Gold.`;
@@ -646,6 +651,7 @@ function chooseEventAction() {
       if (isPaid) {
         const before = takeSnapshot();
         game.gold -= cost;
+        game.skips++;
         playSound('gold');
         animateChanges(before, getCenter(pay));
       }
@@ -661,20 +667,20 @@ function selectEventButton(button) {
   for (const el of document.querySelectorAll('#event-choice button')) el.classList.toggle('is-selected', el === button);
 }
 
-function revealEventCard(cardId) {
-  const severity = getEventSeverity(game.year);
-  const meta = getAdverseMeta(cardId, severity);
+function revealEventCard(cardId, isPositive) {
+  const effect = getEventEffect(cardId, isPositive);
   document.getElementById('event-card-wrap').replaceChildren(createHandStyleCard(cardId));
-  document.getElementById('event-severity').textContent = `Severity ${severity}`;
-  document.getElementById('event-title').textContent = meta.title;
-  document.getElementById('event-description').textContent = meta.description;
+  document.getElementById('event-kind').textContent = isPositive ? 'Good news' : 'Disaster';
+  document.getElementById('event-title').textContent = effect.title;
+  document.getElementById('event-description').textContent = effect.describe();
   document.getElementById('event-continue').onclick = endEventPhase;
 
   const reveal = document.getElementById('event-reveal');
   reveal.hidden = false;
-  playSound('disaster');
+  playSound(isPositive ? 'blessing' : 'disaster');
   document.getElementById('event-result').hidden = true;
   document.getElementById('event-overlay').style.display = 'flex';
+  document.getElementById('event-overlay').classList.toggle('is-positive', isPositive);
   animateElement(reveal, { transform: ['scale(0.3)', 'scale(1.08)', 'scale(1)'], opacity: [0, 1, 1] }, { duration: 350, easing: 'ease-out' });
 }
 
@@ -683,11 +689,12 @@ function endEventPhase() {
   if (overlay) overlay.style.display = 'none';
   endUpkeep();
 
+  const isNewEra = currentEventCard !== null && game.era > eventStartEra; // New Citizens can start it
   currentEventCard = null;
-  currentEventResult = null;
   game._prepareTurn();
   saveGame();
   keyboardIndex = getFirstPosition();
   renderAll();
   animateDrawnCards(game.deck.hand.length);
+  if (isNewEra) showEraBanner();
 }

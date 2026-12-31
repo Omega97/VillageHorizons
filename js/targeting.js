@@ -82,6 +82,6 @@ function updateTilePreview(key) {
 /** Like "+2 🍞". A building that gives nothing here says it: "+0 🍞" */
 function formatGain(name, gain) {
   const parts = Object.entries(gain).filter(([, amount]) => amount !== 0);
-  if (parts.length === 0) parts.push([name === 'House' ? 'gold' : 'food', 0]);
+  if (parts.length === 0) parts.push([HOUSES.includes(name) ? 'gold' : 'food', 0]);
   return parts.map(([resource, amount]) => `+${amount} ${RESOURCE_ICONS[resource]}`).join(' ');
 }

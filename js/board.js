@@ -254,10 +254,10 @@ class Board {
     return had;
   }
 
-  getStructuresOfType(type) {
+  getStructuresOfType(...types) {
     const result = [];
     for (const [key, structureType] of this.structures.entries()) {
-      if (structureType === type) {
+      if (types.includes(structureType)) {
         const [q, r] = key.split(',').map(Number);
         result.push({ q, r, type: structureType });
       }

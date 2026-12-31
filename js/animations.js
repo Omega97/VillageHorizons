@@ -265,7 +265,9 @@ function floatNumber(name, change, label = '') {
 const EVENT_PAY_DURATION = 900;     // ms for the gold to be paid (default = 900)
 const EVENT_HIT_DURATION = 1000;    // ms for the tiles that are hit (default = 1000)
 const EVENT_LOSS_DURATION = 1000;   // ms for the resources that are lost (default = 1000)
-const EVENT_ICONS = { Wood: '🔥', Axe: '🔥', House: '🔥', Food: '🥀', Food_2: '🥀', Food_3: '🥀', Granary: '🐀', Bridge: '⛈️', Field: '☀️', Expand: '⚔️' };
+const EVENT_ICONS = { Wood: '🔥', Axe: '🔥', House: '🔥', House_2: '🔥', Food: '🥀', Food_2: '🥀', Food_3: '🥀', Granary: '🐀', Bridge: '⛈️', Field: '☀️', Expand: '⚔️' };
+
+const BLESSING_ICONS = { Wood: '🌳', Axe: '🌳', House: '🏠', House_2: '🏠', Field: '🌾', Bridge: '🌉', Expand: '🧭' };
 
 function takeEventSnapshot() {
   const tiles = new Map();
@@ -276,7 +278,8 @@ function takeEventSnapshot() {
 }
 
 /** Show everything that an event changed: first the tiles, then the resources. Returns whether tiles were hit */
-async function animateEvent(before, icon) {
+async function animateEvent(before, icon, isPositive = false) {
+  if (isPositive) return animateBlessing(before, icon);
   const { board } = game;
   const hits = [...before.tiles.keys()].filter(key => {
     const tile = board.tiles.get(key);
@@ -302,6 +305,38 @@ async function animateEvent(before, icon) {
   renderResources();
   if (isAnyLost) await upkeepPause(EVENT_LOSS_DURATION);
   return hits.length > 0;
+}
+
+/** Like animateEvent, but the tiles change right away and glow, and the resources arrive */
+async function animateBlessing(before, icon) {
+  const { board } = game;
+  const gifts = board.getOwnedTiles((tile, key) => before.tiles.get(key) !== `${tile.type} ${board.structures.get(key)}`).map(({ q, r }) => `${q},${r}`);
+  if (gifts.length > 0) {
+    gifts.forEach(keepTileInView);
+    renderBoard();
+    playSound('build');
+    const hexes = gifts.map(key => boardView.tiles.get(key).hex);
+    gifts.forEach(jiggleTile);
+    hexes.forEach(hex => {
+      hex.classList.add('event-gift');
+      popIcon(icon, getCenter(hex));
+    });
+    await upkeepPause(EVENT_HIT_DURATION);
+    hexes.forEach(hex => hex.classList.remove('event-gift'));
+  }
+
+  const center = getCenter(document.getElementById('board-viewport'));
+  const gains = Object.keys(RESOURCE_ICONS).map(name => [name, game[name] - before.resources[name]]).filter(([, gained]) => gained > 0);
+  for (const [name, gained] of gains) {
+    flyResource(name, gained, center);
+    floatNumber(name, gained);
+  }
+  const extraAP = before.apPenalty - game.eventDebuffs.apPenalty; // At the start of the next turn
+  floatNumber('ap', extraAP);
+  if (game.gold > before.resources.gold) playSound('gold');
+  renderResources();
+  if (gains.length > 0 || extraAP > 0) await upkeepPause(EVENT_LOSS_DURATION);
+  return gifts.length > 0;
 }
 
 function shakeTile(key, duration) {

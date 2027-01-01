@@ -91,7 +91,7 @@ def card(name,scale=1.0,art=None):
     x=np.asarray(A,float); L=x@[.3,.59,.11]; x=x+(x-L[...,None])*.06; x=(x-128)*1.04+128; x*=(1.05-.12*((Y-py)/sz[1]).clip(0,1))[...,None]   # a bit of color, and light from above
     x*=(1+.012*grain)[...,None]; art_=Image.fromarray(x.clip(0,255).astype('uint8'))
     core=M.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.2))
-    im=Image.composite(art_,mul,core); im.save(f'assets/cards/card_{name}.webp',quality=90,method=6)
+    im=Image.composite(art_,mul,core); im.resize((W//2,H//2),Image.LANCZOS).save(f'assets/cards/card_{name}.webp',quality=88,method=6)   # sharp enough for any screen: a card is about 140 pixels wide
 def svg(name,body):
     p=f'{T}/{name}.html'; open(p,'w',encoding='utf-8').write(f'<body style="margin:0;background:#fff"><svg xmlns="http://www.w3.org/2000/svg" width="1050" height="1300" style="display:block">{body}</svg>'); out=f'{T}/{name}.png'
     subprocess.run([EDGE,'--headless=new','--disable-gpu','--no-first-run','--hide-scrollbars','--force-device-scale-factor=1',f'--user-data-dir={T}/prof','--window-size=1050,1500',f'--screenshot={out}','file:///'+p.replace('\\','/')],check=True,stderr=subprocess.DEVNULL,stdout=subprocess.DEVNULL,timeout=50)

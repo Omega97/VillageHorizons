@@ -50,7 +50,7 @@ function createGain(title, icon, name, story) {
   };
 }
 
-const getInspirationGain = () => Math.ceil(game.citizens * RESOURCE_GAIN); // Every citizen gives 1 AP
+const getInspirationGain = () => Math.ceil(AP_PER_TURN * RESOURCE_GAIN);
 
 // ----- Tiles -----
 

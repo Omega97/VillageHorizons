@@ -17,19 +17,20 @@ function createNoiseTexture() {
   const data = new Uint8Array(SIZE * SIZE);
   const smooth = t => t * t * (3 - 2 * t);
   const layers = [[16, 0.55], [32, 0.3], [64, 0.15]].map(([cells, weight]) => ({ cells, weight, values: Float32Array.from({ length: cells * cells }, Math.random) }));
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
-      let sum = 0;
-      for (const { cells, weight, values } of layers) {
-        const [u, v] = [x * cells / SIZE, y * cells / SIZE];
-        const [i, j] = [Math.floor(u), Math.floor(v)];
-        const [s, t] = [smooth(u - i), smooth(v - j)];
-        const at = (a, b) => values[(b % cells) * cells + a % cells];
-        sum += weight * ((at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t);
+  const sums = new Float64Array(SIZE * SIZE);
+  for (const { cells, weight, values } of layers) {
+    for (let y = 0; y < SIZE; y++) {
+      const j = Math.floor(y * cells / SIZE);
+      const t = smooth(y * cells / SIZE - j);
+      const row = j * cells, nextRow = (j + 1) % cells * cells;
+      for (let x = 0; x < SIZE; x++) {
+        const i = Math.floor(x * cells / SIZE), next = (i + 1) % cells;
+        const s = smooth(x * cells / SIZE - i);
+        sums[y * SIZE + x] += weight * ((values[row + i] * (1 - s) + values[row + next] * s) * (1 - t) + (values[nextRow + i] * (1 - s) + values[nextRow + next] * s) * t);
       }
-      data[y * SIZE + x] = Math.round(sum * 255);
     }
   }
+  for (let i = 0; i < data.length; i++) data[i] = Math.round(sums[i] * 255);
   const texture = new THREE.DataTexture(data, SIZE, SIZE, THREE.RedFormat);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.minFilter = texture.magFilter = THREE.LinearFilter;

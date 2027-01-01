@@ -64,6 +64,7 @@ class Board3D {
     this.lastInput = this.lastFrame = this.lastTick = 0;
     this.frameTimes = [];
     this.isChanged = true;
+    this.isReady = false; // See prepare
 
     // Everything that changes in the board made of HTML
     new MutationObserver(() => { this.isChanged = true; })
@@ -77,12 +78,7 @@ class Board3D {
   addLights() {
     const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), createSky());
     sky.frustumCulled = false;
-    const skyScene = new THREE.Scene();
-    skyScene.add(sky);
-    const generator = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = generator.fromScene(skyScene, 0.02, 0.1, 1000).texture;
-    this.scene.environmentIntensity = 0.55;
-    generator.dispose();
+    this.scene.environmentIntensity = 0.55; // The environment itself: see prepare
     sky.layers.set(SKY_LAYER);
     this.scene.add(sky);
     this.sky = sky;
@@ -120,8 +116,7 @@ class Board3D {
       this.looks = looks;
       this.world.update(looks, BOARD_SIZE - 1);
       uniforms.uLightSize.value = (BOARD_SIZE - 1) * Math.sqrt(3) + 2;
-      this.lighting.updateMap(this.renderer, this.scene, this.world.previews);
-      this.renderer.shadowMap.needsUpdate = true;
+      this.areShadowsOld = true; // See render
     }
     uniforms.uRadius.value = BOARD_SIZE - 1;
     this.readPreview();
@@ -263,13 +258,76 @@ class Board3D {
     projectionMatrixInverse.copy(projectionMatrix).invert();
   }
 
+  // ===== Start =====
+
+  /**
+   * The graphics card needs a while to prepare the materials. Ask for all of them now and draw only when they are ready:
+   * otherwise the first picture would stop the whole page.
+   */
+  async prepare() {
+    this.isPreparing = true;
+    const { renderer, scene, world, lighting } = this;
+    // A rehearsal that draws nothing: it only asks for the materials that make the environment
+    const rehearsal = this.createEnvironment(Object.create(renderer, { render: { value: (...args) => { renderer.compile(...args); } } }));
+    scene.environment = rehearsal.target.texture;
+    this.updateCamera();
+    this.readBoard();
+    world.addInvisiblePreviews();
+    // The reflection needs its own version of the materials
+    const isEffect = object => object.layers.mask === 1 << EFFECTS_LAYER;
+    const isSky = object => object === this.sky;
+    this.compile(this.reflection, object => !isEffect(object), this.mirrorCamera);
+    this.compile(null, object => !isSky(object), this.camera);
+    this.compile(lighting.mist, null, lighting.camera, lighting.mistPass);
+    renderer.setRenderTarget(null);
+    while (!this.isLost && !renderer.info.programs.every(program => program.isReady())) await new Promise(resolve => setTimeout(resolve, 10));
+    if (this.isLost) return this.viewport.classList.remove('is-preparing');
+
+    const { generator, target } = this.createEnvironment(renderer);
+    scene.environment = target.texture;
+    generator.dispose();
+    rehearsal.generator.dispose();
+    rehearsal.target.dispose();
+    this.render();
+    if (!this.preview) world.setPreview(null);
+    this.isReady = true;
+    this.viewport.classList.remove('is-preparing');
+  }
+
+  /** The light that arrives from the whole sky. renderer: see prepare */
+  createEnvironment(renderer) {
+    const sky = new THREE.Mesh(this.sky.geometry, this.sky.material);
+    sky.frustumCulled = false;
+    const scene = new THREE.Scene();
+    scene.add(sky);
+    const generator = new THREE.PMREMGenerator(renderer);
+    const target = generator.fromScene(scene, 0.02, 0.1, 1000);
+    return { generator, target };
+  }
+
+  /** Ask for the materials of some objects of the scene, to draw them on a target. */
+  compile(target, filter, camera, root = this.scene) {
+    const objects = [], kinds = new Set();
+    root.traverse((object) => {
+      if (!object.isMesh && !object.isPoints) return;
+      // One request for each kind of object: the others would get the same answer
+      const kind = [object.material.id, object.layers.mask, object.isInstancedMesh, Boolean(object.instanceColor), object.receiveShadow, ...Object.keys(object.geometry.attributes)].join();
+      if (!kinds.has(kind)) objects.push(object);
+      kinds.add(kind);
+    });
+    const chosen = filter ? objects.filter(filter) : objects;
+    this.renderer.setRenderTarget(target);
+    this.renderer.compile({ traverse: callback => chosen.forEach(callback), traverseVisible: () => {} }, camera, this.scene);
+  }
+
   // ===== Drawing =====
 
   tick(time) {
     requestAnimationFrame(next => this.tick(next));
     const isOn = !this.isLost && getSetting('board') === '3D';
-    if (isOn !== boardPan.is3D) setBoard3D(isOn);
-    if (!isOn || !boardView.board) return;
+    if (isOn && !this.isPreparing && boardView.board) this.prepare();
+    if ((isOn && this.isReady) !== boardPan.is3D) setBoard3D(isOn && this.isReady);
+    if (!isOn || !this.isReady) return;
 
     const isStill = getMotionSpeed() === 0; // Then draw only when something changes
     this.checkSpeed(time - this.lastTick);
@@ -290,15 +348,16 @@ class Board3D {
     this.lastFrame = time;
     if (isStill && !isRead && !isFading && !isMoved && !isMoving) return;
     if (!isStill) uniforms.uTime.value += seconds;
-    const isFirst = !this.isWarm && !this.preview;
-    if (isFirst) this.world.addInvisiblePreviews();
     this.render();
-    if (isFirst) this.world.setPreview(null);
-    this.isWarm = true;
   }
 
   render() {
     const { renderer, scene, world } = this;
+    if (this.areShadowsOld) {
+      this.areShadowsOld = false;
+      this.lighting.updateMap(renderer, scene, world.previews);
+      renderer.shadowMap.needsUpdate = true;
+    }
     world.group.visible = QUALITIES[this.quality].trees;
     world.group.scale.y = MIRROR_STRETCH;
     world.group.position.y = WATER_HEIGHT * (1 - MIRROR_STRETCH); // The surface of the water stays where it is
@@ -336,8 +395,8 @@ class Board3D {
 
 try {
   window.board3D = new Board3D();
-  setBoard3D(getSetting('board') === '3D');
 } catch (e) {
   console.warn('This browser cannot draw the board in 3D:', e.message);
   document.getElementById('board-3d')?.remove();
+  document.getElementById('board-viewport').classList.remove('is-preparing');
 }

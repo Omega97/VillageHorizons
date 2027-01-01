@@ -99,7 +99,7 @@ export function getMatrix({ x, y, z, turn, scale }, center) {
 // ===== Water =====
 const CORNERS = Array.from({ length: 6 }, (_, i) => [Math.cos(i * PI / 3), Math.sin(i * PI / 3)]);
 
-function distanceToSegment(x, z, [ax, az], [bx, bz]) {
+function distanceToSegment(x, z, ax, az, bx, bz) {
   const t = min(max(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0), 1);
   return hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
 }
@@ -114,36 +114,41 @@ function createWaterGeometry(looks, radius) {
   for (const [key, look] of looks) {
     const [q, r] = splitKey(key);
     const center = getTileCenter(q, r);
-    const near = [key, ...getHexNeighbors(q, r)].map(other => ({ key: other, ...getTileCenter(...splitKey(other)) }));
+    const near = [key, ...getHexNeighbors(q, r)].map(other => ({ key: other, ...getTileCenter(...splitKey(other)), depth: getDepth(other) }));
     const coasts = near.filter(tile => isLand(tile.key));
     if (!look.isWater) {
       if (coasts.length === near.length) continue; // The land hides it
     }
 
-    const addPoint = (x, z) => {
+    // Sides of the land around
+    const sides = (look.isWater ? coasts : []).flatMap(tile => CORNERS.map(([ax, az], i) => {
+      const [bx, bz] = CORNERS[(i + 1) % 6];
+      return [tile.x + ax, tile.z + az, tile.x + bx, tile.z + bz];
+    }));
+
+    const getPoint = (x, z) => {
       let sum = 0, weights = 0;
       for (const tile of near) {
         const weight = max(0, 1.75 - hypot(x - tile.x, z - tile.z)) ** 2;
-        sum += weight * getDepth(tile.key);
+        sum += weight * tile.depth;
         weights += weight;
       }
       const fromCenter = max(Math.abs(x) / 1.5, Math.abs(z / SQRT3 - x / 3), Math.abs(z / SQRT3 + x / 3));
       const edge = min(max(fromCenter - radius + 1.5, 0), 1); // Towards the open sea around the map
       let distance = look.isWater ? 1 : 0;
-      for (const tile of look.isWater ? coasts : []) {
-        for (let i = 0; i < 6; i++) {
-          const [a, b] = [CORNERS[i], CORNERS[(i + 1) % 6]].map(([cx, cz]) => [tile.x + cx, tile.z + cz]);
-          distance = min(distance, distanceToSegment(x, z, a, b));
-        }
-      }
-      position.push(x, WATER_HEIGHT, z);
-      depth.push(sum / weights + (1 - sum / weights) * edge);
-      shore.push(1 - distance);
+      for (const [ax, az, bx, bz] of sides) distance = min(distance, distanceToSegment(x, z, ax, az, bx, bz));
+      return { x, z, depth: sum / weights + (1 - sum / weights) * edge, shore: 1 - distance };
     };
 
     for (let i = 0; i < 6; i++) {
       const [a, b] = [CORNERS[i], CORNERS[(i + 1) % 6]];
-      const at = (u, v) => addPoint(center.x + (a[0] * u + b[0] * v) / DIVISIONS, center.z + (a[1] * u + b[1] * v) / DIVISIONS);
+      const points = []; // Many triangles share the same point: compute it once
+      const at = (u, v) => {
+        const point = points[u * (DIVISIONS + 1) + v] ??= getPoint(center.x + (a[0] * u + b[0] * v) / DIVISIONS, center.z + (a[1] * u + b[1] * v) / DIVISIONS);
+        position.push(point.x, WATER_HEIGHT, point.z);
+        depth.push(point.depth);
+        shore.push(point.shore);
+      };
       for (let u = 0; u < DIVISIONS; u++) {
         for (let v = 0; u + v < DIVISIONS; v++) {
           at(u, v); at(u, v + 1); at(u + 1, v);

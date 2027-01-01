@@ -3,7 +3,7 @@
 
 // where: 'turn' = while the player uses the cards, 'market' = in the market
 const HINTS = [
-  { id: 'play', where: 'turn', target: '#hand', touchText: 'Play a card: tap it to read what it does, and tap it again to use it. Every card costs AP ⚡, and you get 1 AP for each citizen.', text: 'Play a card: click on it. Every card costs AP ⚡, and you get 1 AP for each citizen.' },
+  { id: 'play', where: 'turn', target: '#hand', touchText: 'Play a card: tap it to read what it does, and tap it again to use it. Every card costs AP ⚡, and you get 5 AP every turn.', text: 'Play a card: click on it. Every card costs AP ⚡, and you get 5 AP every turn.' },
   { id: 'build', where: 'turn', target: '#deck-pile', text: 'Draw more cards here, for 1 AP. A House or a Field needs 1 Wood: choose the card, then a bright tile.' },
   { id: 'end', where: 'turn', target: '#btn-end-turn', text: 'Nothing else to do? End the turn. Every citizen eats 1 Food: if it turns red, someone will starve.' },
   { id: 'buy', where: 'market', target: '#market-grid', text: 'Buy a card: it goes into your deck, for all the next years. You can also sell one, or skip.' },

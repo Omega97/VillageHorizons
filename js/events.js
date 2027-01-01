@@ -80,7 +80,7 @@ function loseShare(name) {
   return loss > 0 ? `-${loss} ${RESOURCE_LABELS[name]}` : `No ${RESOURCE_LABELS[name]} to lose`;
 }
 
-const getPanicLoss = () => Math.ceil(game.citizens * RESOURCE_LOSS); // Every citizen gives 1 AP
+const getPanicLoss = () => Math.ceil(AP_PER_TURN * RESOURCE_LOSS);
 
 /** Disaster that takes a share of a resource */
 function createLoss(title, icon, name, story) {

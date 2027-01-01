@@ -6,6 +6,8 @@ const FOOD_PER_HOUSE = 6;     // Each House raises the food limit (default = 6)
 const FOOD_PER_GRANARY = 10;  // Each Granary raises the food limit (default = 10)
 const GRANARY_INCOME = 1;     // Food from a Granary for each Field next to it, every turn (default = 1)
 
+const AP_PER_TURN = 5; // Action points at the start of every turn, whatever the number of citizens (default = 5)
+
 const FOOD_CARDS = { Food: 3, Food_2: 6, Food_3: 9 }; // Food from each card
 
 // ===== Game =====
@@ -17,7 +19,7 @@ class Game {
     this.era = 1;           // Highest era reached: 1, 2, 3 or 4
     this.maxCitizens = this.citizens; // Highest population so far, for the final result
     this.lastMarketEra = 1; // Era of the last market, to announce the new ones
-    this.ap = this.citizens;
+    this.ap = AP_PER_TURN;
     this.food = 0;
     this.gold = 0;
     this.wood = 0;
@@ -229,7 +231,7 @@ class Game {
 
     // 3. Reset AP (apply pending event debuffs)
     const apPenalty = this.eventDebuffs?.apPenalty || 0;
-    this.ap = Math.max(0, this.citizens - apPenalty);
+    this.ap = Math.max(0, AP_PER_TURN - apPenalty);
     this.eventDebuffs = { apPenalty: 0 };
 
     // 4. Shuffle. Which cards are usable depends on the AP

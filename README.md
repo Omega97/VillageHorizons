@@ -7,7 +7,7 @@
 
 ## The game
 
-Actions cost Action Points (AP). **Each citizen grants you 1 AP** to spend during each turn.
+Actions cost Action Points (AP). **You get 5 AP every turn**, whatever the number of citizens.
 The game is divided in turns (years), and every turn is divided in phases:
 - City-building phase: draw cards from your deck (1 AP), play cards (each one costs AP), and get resources (Food, Gold, Wood, Stone), until you burn all your AP.  
 - Upkeep phase: At the end of the turn, each villager consumes 1 unit of Food. If they can't, they die. The Food left that does not fit in the Houses and Granaries spoils. If the village has 0 villagers, you lose.
@@ -118,7 +118,7 @@ There is nothing to install or build: `run-game.bat` starts a local server and o
 - `js/board.js`: the rules of the map, and the flat board made of HTML. With the 3D board on, it is invisible but still receives the clicks.
 - `js/board3d/`: the 3D board. `main.js` is the camera and the drawing loop, `scene.js` puts the objects on the tiles, `models.js` makes their shapes, `materials.js` has the colors, the water and the sky, `lighting.js` makes the sunbeams and the mist. It reads the flat board and never changes the game.
 - `tools/cards/make_cards.py`: draws the cards and the cloth of the market, all in the same style, from the pictures in `tools/cards/originals`. Use it to add a new card.
-- `js/vendor/three/`: three.js r188 (MIT license), so that the game also works without Internet.
+- `js/vendor/three/`: three.js r188 (MIT license), minified with esbuild, so that the game also works without Internet.
 
 ---
 

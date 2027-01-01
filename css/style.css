@@ -335,23 +335,29 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   background-color: #4a8050; /* Lighter, more vibrant green (tree drawn by .oak-icon) */
 }
 
-/* Top right, from left to right: deck, menu, info. The info always has the same width, so that the buttons never move */
-#game-container { --info-w: 200px; }
-
-/* Tile info */
-#tile-info {
+/* Top right corner: one panel with the deck, the menu and the info. It always has the same width, so that the buttons never move */
+#corner-panel {
   position: absolute;
-  top: 0px;  /* Sits below the #top-bar  */
-  right: 20px;
+  top: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
   box-sizing: border-box;
-  width: var(--info-w);
+  width: 220px;
+  overflow: hidden;
   background: #1a2a3a;  /* Matches top-bar color  */
-  border: 2px solid #d4a017; /* Matches card/button borders  */
-  padding: 10px;
-  border-radius: 8px;
+  border: solid #d4a017;
+  border-width: 0 0 2px 2px;
+  border-bottom-left-radius: 10px;
   color: #f0c050;  /* Matches end-turn button text  */
   z-index: 110;  /* Higher than top-bar (100)  */
-  pointer-events: none;  /* Clicks pass through to the map  */
+  pointer-events: none;  /* Clicks on the info pass through to the map  */
+}
+#tile-info {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  padding: 8px 10px 10px;
+  border-top: 1px solid rgba(212, 160, 23, 0.5);
   font-size: 0.9em;
 }
 
@@ -379,12 +385,12 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 
 /* Woods texture */
 .tree-icon {
-  background-image: url('../assets/board/forest.png');
+  background-image: url('../assets/board/forest.webp');
 }
 
 /* Oak forest icon - lighter/warmer tree */
 .oak-icon {
-  background-image: url('../assets/board/oak.png') !important;
+  background-image: url('../assets/board/oak.webp') !important;
 }
 
 /* Mountain terrain base (color only) */
@@ -394,7 +400,7 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 
 /* Upright mountain icon */
 .mount-icon {
-  background-image: url('../assets/board/mountain.png');
+  background-image: url('../assets/board/mountain.webp');
 }
 
 /* Hex grid and background */
@@ -442,7 +448,11 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 
 /* The board drawn by three.js. The one made of HTML is above it: it is invisible, but it receives the clicks */
 #board-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
-.is-3d #board-3d { display: block; }
+.is-3d #board-3d { display: block; animation: show-board 0.5s; }
+/* While the 3D board gets ready: only the sea. If it takes long, the board made of HTML appears in the meantime */
+#board-viewport.is-preparing { background: linear-gradient(#8fb0cc, #4f86b0 45%, #3a78a8); }
+.is-preparing #board { animation: show-board 0.4s 1.5s backwards; }
+@keyframes show-board { from { opacity: 0; } }
 .is-3d .hex { background: none !important; border-color: transparent; }
 .is-3d .hex::after,
 .is-3d .tile-icon,
@@ -487,30 +497,30 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 
 
 .house-icon {
-  background-image: url('../assets/board/house.png');
+  background-image: url('../assets/board/house.webp');
 }
 
 .house_2-icon {
-  background-image: url('../assets/board/house_2.png');
+  background-image: url('../assets/board/house_2.webp');
 }
 
 .house_3-icon {
-  background-image: url('../assets/board/house_3.png');
+  background-image: url('../assets/board/house_3.webp');
 }
 
 /* Lies on the board: see getBridgeTransform. The picture has empty margins above and below */
 .bridge-icon {
   width: 168px;
   height: 160px;
-  background-image: url('../assets/board/bridge_vertical.png');
+  background-image: url('../assets/board/bridge_vertical.webp');
 }
 
 .granary-icon {
-  background-image: url('../assets/board/granary.png');
+  background-image: url('../assets/board/granary.webp');
 }
 
 .field-icon {
-  background-image: url('../assets/board/wheat_field.png');
+  background-image: url('../assets/board/wheat_field.webp');
 }
 
 /* Resource icon flying to or from the top bar. See animations.js */
@@ -1007,22 +1017,17 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 
 /* ====================== DECK WINDOW ====================== */
 #btn-show-deck, #btn-menu {
-  position: absolute;
-  top: 0;
-  right: calc(var(--info-w) + 75px);
-  box-sizing: border-box;
-  width: 84px;
-  height: 43px;
+  height: 42px;
   padding: 0;
-  background: #1a2a3a;
-  border: 2px solid #d4a017;
-  border-radius: 8px;
-  color: #f0c050;
+  background: none;
+  border: 0;
+  color: inherit;
   font: bold 0.95em 'Segoe UI', sans-serif;
   cursor: pointer;
-  z-index: 110;
+  pointer-events: auto;
 }
-#btn-menu { right: calc(var(--info-w) + 26px); width: 43px; font-size: 1.15em; }
+#btn-show-deck { flex: 1; }
+#btn-menu { width: 52px; border-left: 1px solid rgba(212, 160, 23, 0.5); font-size: 1.15em; }
 @media (hover: hover) {
   #btn-show-deck:hover, #btn-menu:hover { background: #2c4258; }
 }
@@ -1093,8 +1098,8 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
 #deck-window .card, #deck-window .market-deck-card:hover .card { transform: none; }
 
 /* Not enough room next to the resources: below them */
-@media (max-width: 1339px) {
-  #btn-show-deck, #btn-menu, #tile-info { top: 50px; }
+@media (max-width: 1199px) {
+  #corner-panel { top: 43px; border-top-width: 2px; }
 }
 
 /* ====================== CHOOSING A TILE ====================== */
@@ -1219,23 +1224,9 @@ body.dragging-card #hand .card { pointer-events: none; } /* No hover effects whi
   .forecast { display: block; font-size: 0.75em; }
   #year-info { flex-direction: column; padding: 3px 9px 5px max(8px, env(safe-area-inset-left)); font-size: 12px; }
 
-  #tile-info {
-    top: calc(var(--bar-h) + 6px);
-    right: max(8px, env(safe-area-inset-right));
-    padding: 6px 9px;
-    font-size: 12px;
-  }
-
-  #btn-show-deck, #btn-menu {
-    top: calc(var(--bar-h) + 6px);
-    right: calc(max(8px, env(safe-area-inset-right)) + var(--info-w) + 6px);
-    width: 44px;
-    height: 44px;
-    font-size: 20px;
-  }
-  #btn-menu { top: calc(var(--bar-h) + 56px); } /* No room for a row: under the deck */
-  #game-container { --info-w: 145px; }
-  #btn-show-deck .label { display: none; }
+  #corner-panel { top: var(--bar-h); width: calc(150px + env(safe-area-inset-right)); padding-right: env(safe-area-inset-right); }
+  #tile-info { padding: 6px 9px; font-size: 12px; }
+  #btn-show-deck, #btn-menu { height: 44px; font-size: 15px; }
   .window { padding: 12px 10px; }
   .window h2 { font-size: 1.25em; }
   .setting { margin: 8px 0; }

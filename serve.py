@@ -4,6 +4,8 @@ Usage: python serve.py [port] [--phone]
 --phone: also answer the other devices in the same network, not only this computer.
 """
 import functools
+import gzip
+import io
 import os
 import socket
 import sys
@@ -19,13 +21,46 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 128
 
 
+TEXT = ('.html', '.css', '.js', '.json')
+
+
+@functools.lru_cache(maxsize=128)
+def compress(path, modified):
+    with open(path, 'rb') as file:
+        return gzip.compress(file.read(), 6)
+
+
 class Handler(SimpleHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'  # Many files on the same connection
+
     def send_head(self):
         path = os.path.relpath(self.translate_path(self.path), self.directory)
         if path.split(os.sep)[0] not in PUBLIC:
             self.send_error(404)
             return None
-        return super().send_head()
+        file = self.translate_path(self.path)
+        if os.path.isdir(file):
+            file = os.path.join(file, 'index.html')
+        if not file.endswith(TEXT) or not os.path.isfile(file) or 'gzip' not in self.headers.get('Accept-Encoding', ''):
+            return super().send_head()
+
+        # Text becomes about 4 times smaller
+        modified = os.stat(file).st_mtime_ns
+        tag = f'"{modified:x}"'
+        if self.headers.get('If-None-Match') == tag:
+            self.send_response(304)
+            self.send_header('ETag', tag)
+            self.end_headers()
+            return None
+        content = compress(file, modified)
+        self.send_response(200)
+        self.send_header('Content-Type', self.guess_type(file))
+        self.send_header('Content-Encoding', 'gzip')
+        self.send_header('Vary', 'Accept-Encoding')
+        self.send_header('Content-Length', str(len(content)))
+        self.send_header('ETag', tag)
+        self.end_headers()
+        return io.BytesIO(content)
 
     def end_headers(self):
         self.send_header('Cache-Control', 'no-cache')  # Always check for newer versions of the files

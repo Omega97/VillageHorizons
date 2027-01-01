@@ -65,19 +65,22 @@ async function loadTexture(url, attempts = 3) {
 
 /** Load every texture up front, so that cards never show up blank during the game. */
 function preloadTextures() {
-  const cards = Object.keys(CARD_TEMPLATES).map(id => `${CARD_ASSETS_PATH}card_${getTextureName(id)}.webp`);
-  const tiles = BOARD_TEXTURES.map(name => `assets/board/${name}.png`);
+  const { hand } = game.deck;
+  const ids = [...new Set([...hand, ...game.player_cards, ...Object.keys(CARD_TEMPLATES)])]; // First what is on screen
+  const cards = ids.map(id => `${CARD_ASSETS_PATH}card_${getTextureName(id)}.webp`);
+  const tiles = BOARD_TEXTURES.map(name => `assets/board/${name}.webp`);
   return Promise.all([...cards, ...tiles, 'assets/textures/fabric.webp'].map(url => loadTexture(url)));
 }
 
 // ====================== GAME INITIALIZATION ======================
-window.onload = async () => {
+/** Called right away: the game does not wait for the 3D board, nor for the textures */
+async function startGame() {
   const startTime = performance.now();
+
+  document.getElementById('board-viewport').classList.toggle('is-preparing', getSetting('board') === '3D'); // See board3d/main.js
 
   const loaded = await loadCards();
   if (!loaded) return;
-
-  preloadTextures(); // Runs in the background: the game starts right away
 
   game = loadGame();
   if (!game) {
@@ -130,6 +133,10 @@ window.onload = async () => {
     };
   }
 
+  preloadTextures(); // Runs in the background
+
   const loadTime = (performance.now() - startTime).toFixed(1);
   console.log(`🎮 Village Horizons initialized in ${loadTime}ms`);
 };
+
+startGame();

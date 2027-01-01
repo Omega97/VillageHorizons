@@ -70,7 +70,7 @@
     {
       "id": "Citizen",
       "name": "Citizen",
-      "effect": "+1 Citizen (+1 AP/turn)",
+      "effect": "+1 Citizen",
       "era": 1,
       "copies": 2,
       "ap": 1,
